@@ -3,7 +3,7 @@ import "./SignUp.css"
 import GetImg from "../test.js"
 export default function SignUpComponent(){
     
-    
+
 return <div className="MainContainer">
 
 <div className="FormDiv">
@@ -21,9 +21,9 @@ return <div className="MainContainer">
 <input placeholder="Company"></input>
 
 <div><button className="SignUpButton"> Sign Up</button></div>
+<div><button className="SignUpButton"> Back to Log in</button></div>
 
 </form>
-
 
 </div>
 
