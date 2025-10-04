@@ -16,7 +16,8 @@ return <div className="LogInMain">
 <button className="LogInButton">Google</button>
 <button className="LogInButton">Facebook</button>
 </div>
-<hr/>
+
+{/* <hr/> */}
 {/* ////////////////////// */}
 
 <div className="inputClass">
@@ -37,7 +38,7 @@ return <div className="LogInMain">
 <button className="LogInButton">Log In</button>
 </div>
 
-<p>Don't have an account? <a>Create an account</a></p>
+<p>Don't have an account? <a href="">Create an account</a></p>
 </div>
 
 </div>
