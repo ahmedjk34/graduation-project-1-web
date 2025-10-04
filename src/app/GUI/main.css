@@ -1,0 +1,31 @@
+.MainContainer{
+   
+
+
+}
+
+.TopBar{
+    /* background-color: red; */
+  display: flex;
+
+}
+.TopBar > div {
+    /* background-color: blue; */
+}
+.TopBar > div > h2 {
+    margin: 0;
+    font-size:1rem;
+    font-weight:600;
+}
+
+.TopBar p{
+    margin: 0;
+    font-size: 12px;
+    /* font-size :0,75rem = 12px */
+    color:#a0a0a0;
+}
+
+.Core{
+
+
+}
