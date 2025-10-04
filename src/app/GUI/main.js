@@ -29,7 +29,6 @@ Component Recognizer
 Material
 </button>
 
-
 <button className="TopBarButton">
 Simulator
 </button>
@@ -43,12 +42,15 @@ PCB
 </div>
 
 
-<div>
+
+<div className="CoreMain">
+
+
 
 </div>
 
 
-<div></div>
+
 
 </div>
 

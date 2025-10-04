@@ -25,7 +25,7 @@ h2 {
 
 
 .CoreMain{
-position: relative;
+  position: relative;
   background: radial-gradient(
     circle at center,
     rgba(0, 102, 255, 0.6) 0%,     /* bright core blue */
