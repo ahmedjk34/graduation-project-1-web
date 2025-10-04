@@ -52,5 +52,25 @@ border-radius: 5px;
 margin-top: 20px;
 margin-bottom: 20px;
 background-color: transparent;
-color: whites;
+color: white;
 }
+
+.inputClass{
+display: flex; 
+align-items: center;
+justify-content: center;
+flex-direction: column;
+}
+
+.inputClass > input{
+  border-radius: 5px;
+  /* padding:5px ; */
+  margin: 2px;
+  width: 150%;
+height:30px ;
+}
+
+
+
+
+

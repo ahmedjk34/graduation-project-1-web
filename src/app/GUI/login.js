@@ -16,23 +16,25 @@ return <div className="LogInMain">
 <button className="LogInButton">Google</button>
 <button className="LogInButton">Facebook</button>
 </div>
-
+<hr/>
 {/* ////////////////////// */}
 
-<div>
+<div className="inputClass">
 
-{/* <input type="email"></input> */}
-{/* <input type="password"></input> */}
+<input placeholder="  Email" type="email"></input>
+<input placeholder="  Password" type="password"></input>
 
-<div>
-{/* <input type="checkbox">   </input> */}
+<div>   
+ 
+<input  type="checkBox"></input>
+ 
 </div>
 
 </div>
 
 
 <div>
-<button></button>
+<button className="LogInButton">Log In</button>
 </div>
 
 <p>Don't have an account? <a>Create an account</a></p>
