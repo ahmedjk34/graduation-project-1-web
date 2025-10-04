@@ -3,7 +3,8 @@ import "./LogIn.css"
 export default function LogInComponent (){
 
 return <div className="LogInMain">
-<div>
+<div className="CoreMain">
+
 <div>
     <h2>Log in to your Account</h2>
     <p>welcome back! Select method to log in</p>
@@ -37,6 +38,7 @@ return <div className="LogInMain">
 
 <p>Don't have an account? <a>Create an account</a></p>
 </div>
+
 </div>
 
 }
