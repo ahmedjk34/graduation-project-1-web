@@ -44,11 +44,26 @@ PCB
 
 
 <div className="CoreMain">
+<button className="AI_PoweredButton">
+    AI-Powered Circuit Design
+</button>
+
+<div className="BuildFaster">
+
+<div>
+<h1>Build </h1> 
+<h1>Circuits</h1> 
+</div>
 
 
+<div>
+<h2>Smart</h2>
+<h2>Faster</h2>
+</div>
 
 </div>
 
+</div>
 
 
 

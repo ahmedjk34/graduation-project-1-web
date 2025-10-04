@@ -52,9 +52,43 @@ width: 100dvw;
 height: 100dvh;
     background: radial-gradient(
     circle at center,
-    rgba(0, 102, 255, 0.6) 10%,     
+    rgba(0, 102, 255, 0.6) 0%,     
     rgba(11, 0, 51,1) 70%,      
     rgba(0, 0, 0, 1) 100%       
   );
-  
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+}
+
+.AI_PoweredButton{
+box-shadow: 0 0 30px #00bfff, 0 0 10px #00bfff,inset 0 0 10px rgba(0,191,255,0.3);
+    border-radius: 20px;
+    padding: 7px;
+    padding-left: 15px;
+    padding-right: 15px;
+    color: #2C63D7;
+    background-color: #000f45;
+
+}
+
+.CoreMain >div> div > h1{
+    color: white;
+    margin: 0;
+    font-size: 50;
+}
+
+.CoreMain >div> div > h2{
+    color: #2C63D7;
+    margin: 0;
+    font-size: 50;
+}
+
+
+.BuildFaster{
+ display: flex;
+    align-items: center;
 }
