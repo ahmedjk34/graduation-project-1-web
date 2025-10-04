@@ -9,14 +9,20 @@
   display: flex;
 
 }
-.TopBar > div {
-    /* background-color: blue; */
+
+.TopBar {
+background-color: #1f3A8A;
+border-radius: 10px;
+padding: 5px;
 }
+
+
 .TopBar > div > h2 {
     margin: 0;
     font-size:1rem;
-    font-weight:600;
+    /* font-weight:600; */
 }
+
 
 .TopBar p{
     margin: 0;
@@ -29,3 +35,13 @@
 
 
 }
+
+.TopBarButton{
+color: white;
+    background-color: #000835;
+    border-radius: 5px;
+    padding: 10px;
+    margin:10px;  
+}
+
+

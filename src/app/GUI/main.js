@@ -9,15 +9,43 @@ return <div>
 <Zap size={28} color="#3B82F6"/>
 
 <div>
+
 <h2>BuildCircuit</h2>
 <p>AI-Powered Circuit Design</p>
-</div>
 
 </div>
 
 
-<div></div>
 
+<button className="TopBarButton">
+Export
+</button>
+
+<button className="TopBarButton">
+Component Recognizer
+</button>
+
+<button className="TopBarButton">
+Material
+</button>
+
+
+<button className="TopBarButton">
+Simulator
+</button>
+
+
+<button className="TopBarButton">
+PCB
+</button>
+
+
+</div>
+
+
+<div>
+
+</div>
 
 
 <div></div>
