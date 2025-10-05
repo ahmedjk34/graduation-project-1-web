@@ -7,15 +7,21 @@ return<div className="ExportContainer">
 <div className="MainExport">
 
 {/*  */}
-<div>
+<div className="ProjectInfo">
 <h1>Export Project to External Simulator</h1>
+<p>Project:</p>
+<p>Author:</p>
+<p>Last Modified:</p>
 </div>
 {/*  */}
 
+<hr/>
+
+{/* point list */}
+<div>
 
 
-{/*  */}
-<div></div>
+</div>
 {/*  */}
 
 

@@ -16,4 +16,14 @@ padding: 50px;
 }
 
 
+.ProjectInfo > h1{
+   color: #2C63D7; 
+  font-family: "Verdana", sans-serif;   
 
+}
+
+.ProjectInfo>p{
+    color: white;
+  font-family: "Verdana", sans-serif;   
+
+}
