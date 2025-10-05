@@ -1,14 +1,38 @@
-import Image from "next/image";
-import styles from "./page.module.css";
-//import SignUpComponent from "./GUI/SignUp"
-// import LogInComponent from "./GUI/LogIn.js"
-//import GetMain from "./GUI/main"
-import GetExportProject from "./GUI/Export_project.js"
-export default function Home() {
-  
-  // return <SignUpComponent/>;
-  // return <LogInComponent/>
-    //  return <GetMain/>
-   return <GetExportProject/>
-  }
- 
+import styles from "./main.module.css";
+import { Zap } from "lucide-react";
+
+export default function GetMain() {
+  return (
+    <div>
+      <div className={styles.topBar}>
+        <Zap size={28} color="#3B82F6" />
+        <div>
+          <h2 className={styles.topBarTitle}>BuildCircuit</h2>
+          <p className={styles.topBarSubtitle}>AI-Powered Circuit Design</p>
+        </div>
+        <button className={styles.topBarButton}>Export</button>
+        <button className={styles.topBarButton}>Component Recognizer</button>
+        <button className={styles.topBarButton}>Material</button>
+        <button className={styles.topBarButton}>Simulator</button>
+        <button className={styles.topBarButton}>PCB</button>
+      </div>
+
+      <div className={styles.coreMain}>
+        <button className={styles.aiPoweredButton}>
+          AI-Powered Circuit Design
+        </button>
+
+        <div className={styles.buildFaster}>
+          <div>
+            <h1 className={styles.buildTitle}>Build</h1>
+            <h1 className={styles.buildTitle}>Circuits</h1>
+          </div>
+          <div>
+            <h2 className={styles.buildSubtitle}>Smart</h2>
+            <h2 className={styles.buildSubtitle}>Faster</h2>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
