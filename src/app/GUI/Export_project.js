@@ -19,6 +19,11 @@ return<div className="ExportContainer">
 
 {/* point list */}
 <div>
+<ul className="RadioList">
+ <li><input type="radio" name="lang" id="multisim"/>Multisim (.ms14)</li> 
+ <li><input type="radio" name="lang" id="proteus"/>Proteus (.DSN)</li>     
+</ul>
+
 
 
 </div>
