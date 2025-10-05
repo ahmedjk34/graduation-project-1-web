@@ -1,6 +1,19 @@
-.MainExport{
-background-color: red;
-width: 100px;
-height: 100px;
+.ExportContainer{
+display: flex;
+justify-content: center;
+align-items: center;
+height: 100dvh;
+width: 100dvw;
+background-color: blue;
+padding: 50px;
 }
+
+.MainExport{
+    height: 100dvh;
+    width: 100dvw;
+    background-color: red;
+
+}
+
+
 
