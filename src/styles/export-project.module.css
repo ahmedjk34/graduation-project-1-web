@@ -1,0 +1,83 @@
+.exportContainer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100dvh;
+  width: 100dvw;
+  background-color: black;
+  padding: 50px;
+}
+
+.mainExport {
+  height: 100dvh;
+  width: 100dvw;
+  background: radial-gradient(
+    circle at center,
+    rgba(0, 102, 255, 0.6) 0%,
+    rgba(11, 0, 51, 1) 70%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 40px;
+  border-radius: 16px;
+}
+
+.projectInfo {
+  margin-bottom: 20px;
+}
+
+.projectTitle {
+  color: #2c63d7;
+  font-family: "Verdana", sans-serif;
+  margin: 0 0 12px 0;
+}
+
+.projectText {
+  color: white;
+  font-family: "Verdana", sans-serif;
+  margin: 0 0 6px 0;
+}
+
+.radioList {
+  list-style: none;
+  padding: 0;
+  color: white;
+  font-family: "Verdana", sans-serif;
+}
+
+.radioList li {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.radioList input[type="radio"] {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid #c1c1c3;
+  border-radius: 50%;
+  background-color: white;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.radioList input[type="radio"]:checked {
+  background-color: #0a34f2;
+  border: 2px solid #0a34f2;
+}
+
+.radioList input[type="radio"]:checked::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 8px;
+  height: 8px;
+  background-color: white;
+  border-radius: 50%;
+}
