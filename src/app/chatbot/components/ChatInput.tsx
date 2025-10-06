@@ -3,13 +3,17 @@ import React, { useState } from "react";
 import styles from "@/styles/chat-bot-page.module.css";
 import { BsSend } from "react-icons/bs";
 
-type Props = {};
+interface Props {
+  onSend?: (message: string) => void;
+}
 
-function ChatInput({}: Props) {
+const ChatInput: React.FC<Props> = ({ onSend }) => {
   const [prompt, setPrompt] = useState("");
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    //we will hook this to the ui api service later
+    if (!prompt.trim()) return;
+    if (onSend) onSend(prompt.trim());
+    setPrompt("");
   }
   return (
     <form onSubmit={handleSubmit} className={styles.chatInputForm}>
@@ -25,6 +29,6 @@ function ChatInput({}: Props) {
       </button>
     </form>
   );
-}
+};
 
 export default ChatInput;
