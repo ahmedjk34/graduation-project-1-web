@@ -1,5 +1,6 @@
 import React from "react";
 import styles from "@/styles/chat-bot-page.module.css";
+import ChatInput from "./components/ChatInput";
 type Props = {};
 
 function page({}: Props) {
@@ -20,6 +21,7 @@ function page({}: Props) {
             What would you like to build today?
           </p>
         </div>
+        <ChatInput />
       </div>
     </div>
   );

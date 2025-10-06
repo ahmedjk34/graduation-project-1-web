@@ -30,3 +30,63 @@
   color: var(--muted);
   font-size: 1.2rem;
 }
+
+/*Chat input*/
+.chatInputForm {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+.chatInput {
+  width: 100%;
+  max-width: 650px;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 1rem;
+  color: var(--foreground);
+  background-color: var(--input-background);
+  transition: all 0.25s ease;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.chatInput:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-light);
+}
+.chatInput:hover {
+  transform: translateY(-2px);
+}
+
+.chatInput::placeholder {
+  color: var(--muted);
+}
+
+.sendButton {
+  margin-left: 0.5rem;
+  padding: 0.8rem 1rem;
+  background-color: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  font-size: 1.25rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.2s ease;
+}
+
+.sendButton:hover {
+  background-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.sendButton:disabled {
+  background-color: var(--muted);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
