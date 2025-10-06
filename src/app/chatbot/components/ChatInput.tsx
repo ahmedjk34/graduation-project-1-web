@@ -18,7 +18,7 @@ function ChatInput({}: Props) {
         type="text"
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
-        placeholder="Type your message..."
+        placeholder="Ask about circuits, components, or design..."
       />
       <button type="submit" className={styles.sendButton}>
         <BsSend />
