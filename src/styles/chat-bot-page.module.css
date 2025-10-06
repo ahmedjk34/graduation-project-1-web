@@ -295,3 +295,74 @@
 .mobileMenuButton {
   display: none;
 }
+
+/*Chat messages*/
+.userRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  animation: fade-in 0.3s ease;
+}
+
+.userBubble {
+  max-width: 80%;
+  border-radius: 2rem;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.userIcon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--muted);
+}
+
+.aiRow {
+  display: flex;
+  gap: 0.75rem;
+  animation: fade-in 0.3s ease;
+}
+
+.aiIcon {
+  display: flex;
+  height: 2rem;
+  width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background: var(--primary);
+}
+
+.aiSvg {
+  color: var(--primary-foreground);
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.aiBubble {
+  max-width: 80%;
+  border-radius: 2rem;
+  background: var(--chat-ai-bubble, #242c38);
+  color: var(--chat-ai-text, #b4c4d6);
+  padding: 0.75rem 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
