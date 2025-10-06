@@ -4,3 +4,10 @@ export interface Chat {
   name: string;
   timestamp: number;
 }
+
+//temp message type, would change after DB design
+export interface Message {
+  id: string;
+  role: "USER" | "AI";
+  content: string;
+}
