@@ -5,6 +5,7 @@ import ChatInput from "./components/ChatInput";
 import SideBar from "./components/SideBar";
 import ChatMessagesContainer from "./components/ChatMessagesContainer";
 import { Message } from "@/types";
+import { callGeneralLLM } from "@/services/aiService";
 
 function Page() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -13,7 +14,7 @@ function Page() {
   const greeting = hour < 12 ? "Good morning" : "Good evening";
 
   // Handler for sending a message
-  const handleSendMessage = (content: string) => {
+  const handleSendMessage = async (content: string) => {
     const userMsg: Message = {
       id: Date.now().toString(),
       role: "USER",
@@ -21,16 +22,22 @@ function Page() {
     };
     setMessages((prev) => [...prev, userMsg]);
 
-    // temp AI response simulation
-    setTimeout(() => {
+    try {
+      const answer = await callGeneralLLM(content);
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: "AI",
-        content:
-          "I understand you want to build that circuit. Let me analyze the requirements and suggest the optimal components and configuration for your design.",
+        content: answer,
       };
       setMessages((prev) => [...prev, aiMsg]);
-    }, 1000);
+    } catch (err) {
+      const aiMsg: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "AI",
+        content: "Sorry, I couldn't process your request.",
+      };
+      setMessages((prev) => [...prev, aiMsg]);
+    }
   };
 
   return (
