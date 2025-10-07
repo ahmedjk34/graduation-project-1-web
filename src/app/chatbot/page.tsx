@@ -40,13 +40,23 @@ function Page() {
     }
   };
 
+  const hasMessages = messages.length > 0;
+
   return (
     <div className={styles.sidebarLayout}>
       <SideBar />
       <div className={styles.mainContent}>
-        <div className={styles.chatPage}>
+        <div
+          className={`${styles.chatPage} ${
+            hasMessages ? styles.hasMessages : ""
+          }`}
+        >
           <div className={styles.chatContainer}>
-            <div className={styles.chatHeader}>
+            <div
+              className={`${styles.chatHeader} ${
+                hasMessages ? styles.hidden : ""
+              }`}
+            >
               <h1>
                 {greeting}, {userName}!
               </h1>
@@ -56,9 +66,9 @@ function Page() {
                 your designs. What would you like to build today?
               </p>
             </div>
-            {/* Chat Messages Section */}
-            <ChatMessagesContainer messages={messages} />
-            {/* Chat Input */}
+
+            {hasMessages && <ChatMessagesContainer messages={messages} />}
+
             <ChatInput onSend={handleSendMessage} />
           </div>
         </div>
