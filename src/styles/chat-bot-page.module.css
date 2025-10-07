@@ -393,12 +393,214 @@
 
 .aiBubble {
   max-width: 80%;
-  border-radius: 2rem;
+  border-radius: 1.5rem;
   background: var(--chat-ai-bubble, #242c38);
   color: var(--chat-ai-text, #b4c4d6);
-  padding: 0.75rem 1.25rem;
+  padding: 1.25rem 1.5rem;
   font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Markdown Styling in AI Bubble */
+.aiBubble h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin: 1.5rem 0 1rem 0;
+  color: #e8f0fa;
+  border-bottom: 2px solid rgba(100, 150, 200, 0.3);
+  padding-bottom: 0.5rem;
+}
+
+.aiBubble h1:first-child {
+  margin-top: 0;
+}
+
+.aiBubble h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 1.25rem 0 0.75rem 0;
+  color: #d9e6f5;
+  border-bottom: 1px solid rgba(100, 150, 200, 0.2);
+  padding-bottom: 0.4rem;
+}
+
+.aiBubble h2:first-child {
+  margin-top: 0;
+}
+
+.aiBubble h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 1rem 0 0.5rem 0;
+  color: #d0dff0;
+}
+
+.aiBubble h3:first-child {
+  margin-top: 0;
+}
+
+.aiBubble p {
+  margin: 0.75rem 0;
+  color: var(--chat-ai-text, #b4c4d6);
+}
+
+.aiBubble p:first-child {
+  margin-top: 0;
+}
+
+.aiBubble p:last-child {
+  margin-bottom: 0;
+}
+
+.aiBubble strong {
+  font-weight: 600;
+  color: #e0ebf7;
+}
+
+.aiBubble em {
+  font-style: italic;
+  color: #c5d8ec;
+}
+
+.aiBubble del {
+  text-decoration: line-through;
+  opacity: 0.7;
+}
+
+.aiBubble ins {
+  text-decoration: underline;
+  text-decoration-color: rgba(100, 150, 200, 0.5);
+}
+
+.aiBubble a {
+  color: #5ba3f5;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.aiBubble a:hover {
+  color: #7bb9ff;
+  border-bottom-color: #7bb9ff;
+}
+
+.aiBubble code {
+  background: rgba(0, 0, 0, 0.3);
+  color: #8dd4ff;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.25rem;
+  font-family: "Consolas", "Monaco", "Courier New", monospace;
+  font-size: 0.9em;
+  border: 1px solid rgba(100, 150, 200, 0.2);
+}
+
+.aiBubble pre {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(100, 150, 200, 0.2);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.aiBubble pre:first-child {
+  margin-top: 0;
+}
+
+.aiBubble pre:last-child {
+  margin-bottom: 0;
+}
+
+.aiBubble pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #9cd9ff;
+  font-size: 0.875rem;
   line-height: 1.5;
+  display: block;
+}
+
+.aiBubble blockquote {
+  border-left: 4px solid rgba(91, 163, 245, 0.6);
+  padding-left: 1rem;
+  margin: 1rem 0;
+  color: #a8c5e0;
+  font-style: italic;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+}
+
+.aiBubble blockquote:first-child {
+  margin-top: 0;
+}
+
+.aiBubble blockquote:last-child {
+  margin-bottom: 0;
+}
+
+.aiBubble ul,
+.aiBubble ol {
+  margin: 0.75rem 0;
+  padding-left: 1.5rem;
+}
+
+.aiBubble ul:first-child,
+.aiBubble ol:first-child {
+  margin-top: 0;
+}
+
+.aiBubble ul:last-child,
+.aiBubble ol:last-child {
+  margin-bottom: 0;
+}
+
+.aiBubble li {
+  margin: 0.5rem 0;
+  color: var(--chat-ai-text, #b4c4d6);
+}
+
+.aiBubble ul li::marker {
+  color: #5ba3f5;
+}
+
+.aiBubble ol li::marker {
+  color: #5ba3f5;
+  font-weight: 600;
+}
+
+.aiBubble img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.aiBubble img:first-child {
+  margin-top: 0;
+}
+
+.aiBubble img:last-child {
+  margin-bottom: 0;
+}
+
+.aiBubble sub {
+  font-size: 0.75em;
+  vertical-align: sub;
+}
+
+.aiBubble sup {
+  font-size: 0.75em;
+  vertical-align: super;
+}
+
+.aiBubble br {
+  display: block;
+  content: "";
+  margin: 0.5rem 0;
 }
 
 @keyframes fade-in {
