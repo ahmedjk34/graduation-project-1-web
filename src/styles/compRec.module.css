@@ -1,5 +1,29 @@
+.CompRecContainer{
+    width: 100dvw;
+    height: 100dvh;
+background:linear-gradient(180deg,#020d85,purple);
+display: flex;
+justify-content: center;
+align-items: center;
+flex-direction: column;
+} 
+
 .TopBar{
-    background-color: red;
-    width: 100px;
-    height: 100px;
+    width: 100dvw;
+    height: 20dvh;
+background:transparent;
+ display: flex;
+ justify-content: center;
+ align-items: center;
 }
+
+.CompRecContainer > input {
+    width: 40dvw;
+    height: 15dvh;
+    border-radius: 10px;
+    background: transparent;
+    color:white;
+    padding-left: 10px;
+}
+
+
