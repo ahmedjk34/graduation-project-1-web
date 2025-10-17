@@ -6,9 +6,18 @@ import { useRouter } from "next/navigation";
 
 export default function GetMain() {
 const router = useRouter();
+
 const GoToExport= ()=>{
 router.replace("/export-project")
 }  
+
+const GoToComponentRecognizer=()=>{
+//router.replace("")
+}
+
+const GoToSubject=()=>{
+  router.replace("/Subject")
+}
 
 
 
@@ -16,13 +25,13 @@ router.replace("/export-project")
     <div>
       <div className={styles.topBar}>
         <Zap size={28} color="#3B82F6" />
-        <div>
+      <div>
           <h2 className={styles.topBarTitle}>BuildCircuit</h2>
           <p className={styles.topBarSubtitle}>AI-Powered Circuit Design</p>
-        </div>
+      </div>
         <button className={styles.topBarButton} onClick={GoToExport}>Export</button>
         <button className={styles.topBarButton}>Component Recognizer</button>
-        <button className={styles.topBarButton}>Material</button>
+        <button onClick={GoToSubject} className={styles.topBarButton}>Subject</button>
         <button className={styles.topBarButton}>Simulator</button>
         <button className={styles.topBarButton}>PCB</button>
       </div>

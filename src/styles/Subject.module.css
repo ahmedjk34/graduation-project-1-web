@@ -1,0 +1,7 @@
+.BackToMainButton{
+ background: linear-gradient(135deg, blue, purple);
+border: none;
+padding: 7px;
+border-radius: 10px;
+cursor: pointer;
+}
