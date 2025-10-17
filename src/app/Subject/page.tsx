@@ -12,7 +12,15 @@ export default function GetSubject(){
  }
 
  return <div>
-    <button className="BackToMainButton" onClick={BackToMain}>BackToMain</button>
+    {/* <button className="BackToMainButton" onClick={BackToMain}>BackToMain</button> */}
+
+  <div className={styles.TopBar}></div>   
+  
+       <div className ={styles.UnderBar}></div>   
+  
+<div className = {styles.Main}></div>
+
+
  </div>   
     
 }
