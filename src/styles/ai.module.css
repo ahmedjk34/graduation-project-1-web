@@ -1,3 +1,27 @@
 .AiContainer{
     background-color: red;
 }
+
+.TopBarAi{
+/* background: linear-gradient(135deg, #000435,purple); */
+}
+
+.newChat{
+ background: linear-gradient(135deg, blue, purple);
+    width: 150px;
+    height: 40px;
+    border-radius: 8px;
+    margin: 7px;
+font-size: 20px;
+}
+
+.SideBar{
+background-color: blue;
+display: flex;
+/* display: inline-block; */
+justify-content: top;
+align-items: left;
+flex-direction: column;
+width: fit-content;
+height: 100dvh;
+}

@@ -1,7 +1,17 @@
-import styles from "./main.module.css";
+"use client"
+import styles from "../main.module.css";
 import { Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+//component = API + UI
 
 export default function GetMain() {
+const router = useRouter();
+const GoToExport= ()=>{
+router.replace("/export-project")
+}  
+
+
+
   return (
     <div>
       <div className={styles.topBar}>
@@ -10,7 +20,7 @@ export default function GetMain() {
           <h2 className={styles.topBarTitle}>BuildCircuit</h2>
           <p className={styles.topBarSubtitle}>AI-Powered Circuit Design</p>
         </div>
-        <button className={styles.topBarButton}>Export</button>
+        <button className={styles.topBarButton} onClick={GoToExport}>Export</button>
         <button className={styles.topBarButton}>Component Recognizer</button>
         <button className={styles.topBarButton}>Material</button>
         <button className={styles.topBarButton}>Simulator</button>

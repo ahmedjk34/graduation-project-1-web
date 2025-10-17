@@ -1,0 +1,43 @@
+/*Basic stylistic reset for consistency*/
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* CSS Variables */
+:root {
+  /* Main Colors */
+  --background: hsl(210, 30%, 8%); /* App background */
+  --foreground: hsl(210, 20%, 95%); /* Primary text */
+  --muted: hsl(210, 15%, 60%); /* Secondary / muted text */
+
+  /*Accents */
+  --primary: hsl(217, 91%, 60%); /* Main accent (buttons, links) */
+  --accent: hsl(250, 70%, 60%); /* Secondary accent ( rarely used  ) */
+
+  /*Chat Bubbles */
+  --chat-user: var(--primary); /* User bubble */
+  --chat-ai-bubble: hsl(217, 25%, 18%); /* AI bubble background */
+  --chat-ai-text: var(--foreground); /* AI bubble text */
+
+  /* Sidebar*/
+  --sidebar-bg: hsl(210, 25%, 10%); /* Background */
+  --sidebar-text: var(--foreground); /* Text */
+  --sidebar-active: var(--primary); /* Active chat highlight */
+
+  /* Surfaces & Borders*/
+  --card: hsl(210, 25%, 12%); /* Cards, modals */
+  --border: hsl(210, 25%, 18%); /* Dividers, outlines */
+}
+
+/*!TODO: currently, this uses my system-ui font, I'm on linux Pop_OS and I like the font, but needs to be changed later 
+for cross platform consistency*/
+html {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", sans-serif;
+  color: var(--foreground);
+}
