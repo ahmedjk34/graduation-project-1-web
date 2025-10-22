@@ -5,28 +5,26 @@ import {useRouter} from "next/navigation"
 
 export default function GetExportProject() {
 const router = useRouter();
+
 const BackToMain= ()=>{
 router.replace("main")
  }
-
-
 
   return (
     <div className={styles.exportContainer}>
      
       <div className={styles.mainExport}>
         <div className={styles.projectInfo}>
-           <button onClick={BackToMain} className={styles.BackToMainButton}>BackToMain</button>
+           <button onClick={BackToMain} className={styles.BackToMainButton}>BackToMain</button>         
           <h1 className={styles.projectTitle}>
             Export Project to External Simulator
           </h1>
+          
           <p className={styles.projectText}>Project:</p>
           <p className={styles.projectText}>Author:</p>
           <p className={styles.projectText}>Last Modified:</p>
         </div>
               
-        <hr />
-        
         <div>
           <ul className={styles.radioList}>
             <li>
@@ -39,6 +37,7 @@ router.replace("main")
             </li>
           </ul>
         </div>
+        
       </div>
     </div>
   );

@@ -14,7 +14,7 @@ export default function LogInComponent() {
 
   const sendAPI = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    
     // if (!email) return toast.error("Email is required");
     // if (!password) return toast.error("Password is required");
 
@@ -22,7 +22,7 @@ export default function LogInComponent() {
       const res = await axios.post(`${domain}/api/login`, { email, password });
       toast.success(res.data.message);
       router.replace("/main");
-    } catch (error: any) {
+    }catch (error: any) {
       toast.error(error?.response?.data?.message || "Login failed");
       console.error(error);
     }
