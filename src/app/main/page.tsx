@@ -12,13 +12,16 @@ router.replace("/export-project")
 }  
 
 const GoToComponentRecognizer=()=>{
-//router.replace("")
+router.replace("/componentRecognizer")
 }
 
 const GoToSubject=()=>{
   router.replace("/Subject")
 }
 
+const GoToLogIn=()=>{
+  router.replace("/login")
+}
 
   return (
     <div>
@@ -27,12 +30,15 @@ const GoToSubject=()=>{
       <div>
           <h2 className={styles.topBarTitle}>BuildCircuit</h2>
           <p className={styles.topBarSubtitle}>AI-Powered Circuit Design</p>
-      </div>
+       </div>
+        
         <button className={styles.topBarButton} onClick={GoToExport}>Export</button>
-        <button className={styles.topBarButton}>Component Recognizer</button>
+        <button className={styles.topBarButton} onClick={GoToComponentRecognizer}>Component Recognizer</button>
         <button onClick={GoToSubject} className={styles.topBarButton}>Subject</button>
         <button className={styles.topBarButton}>Simulator</button>
         <button className={styles.topBarButton}>PCB</button>
+        <button onClick={GoToLogIn} className={styles.topBarButton} >Log out</button>
+
       </div>
 
       <div className={styles.coreMain}>

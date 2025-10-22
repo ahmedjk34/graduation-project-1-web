@@ -21,7 +21,7 @@ export default function LogInComponent() {
     try {
       const res = await axios.post(`${domain}/api/login`, { email, password });
       toast.success(res.data.message);
-      router.replace("/");
+      router.replace("/main");
     } catch (error: any) {
       toast.error(error?.response?.data?.message || "Login failed");
       console.error(error);
