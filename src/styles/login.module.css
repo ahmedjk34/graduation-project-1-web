@@ -1,17 +1,26 @@
-.mainContainer {
-  background-image: url("/images/auth/SignUp_BG.png");
-  width: 100%;
+/* .mainContainer{
+  width: 100dvw;
   height: 100dvh;
-}
+  background: url("/images/auth/SignUp_BG.png");  
+} */
+
+
 
 .formDiv {
+  background: url("/images/auth/SignUp_BG.png");    
   display: flex;
   align-items: center;
   justify-content: center;
+  
   height: 100dvh;
   flex-direction: column;
   position: relative;
 }
+
+
+
+
+
 
 .logInYourAccount {
   /* Optional: place at the top of formDiv */
