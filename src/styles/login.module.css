@@ -60,9 +60,6 @@ flex-direction: column;
 }
 
 
-
-
-
 .subHeading {
    color: white; 
    margin: 0 0 10px 0; 
@@ -90,19 +87,24 @@ flex-direction: column;
   padding: 30px;
  
 /* animation */
-  animation: shining_border 3s ease-in-out infinite;
+  animation: shining_border 5s ease-in-out infinite;
 }
 
 @keyframes shining_border{
-  0%, 100% {
-    box-shadow: 0 0 100px green;
+  0%,100%{
+    box-shadow: 100 100 100px 10px blue;
   }
-  50% {
-    box-shadow: 0 0 100px red;
+  25% {
+    box-shadow: -100 -100 100px 10px purple;
+  }
+  50%{
+      box-shadow: 100 -100 100px 10px blue;
+  }
+  75%{
+          box-shadow: -100 100 100px 10px purple;
   }
 
 }
-
 
 .inputField {
   margin: 5px;
