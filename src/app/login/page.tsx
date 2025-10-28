@@ -27,18 +27,38 @@ export default function LogInComponent() {
       console.error(error);
     }
   };
-
+    
   return (
     <div className={styles.mainContainer}>
       <div className={styles.formDiv}>
-        <div className={styles.logInYourAccount}>
-          <h2 className={styles.heading}>Log in to your Account</h2>
+         <div className={styles.logInYourAccount}>
+          <h2 className={styles.heading}>
+               <p className={styles.jump}>L</p> 
+               <p className={styles.jump}>o</p>
+               <p className={styles.jump}>g-</p>
+               <p className={styles.jump}>I</p>
+               <p className={styles.jump}>n-</p>
+               <p className={styles.jump}>Y</p> 
+               <p className={styles.jump}>o</p> 
+               <p className={styles.jump}>u</p>
+               <p className={styles.jump}>r-</p>
+               <p className={styles.jump}>A</p>
+               <p className={styles.jump}>c</p>
+               <p className={styles.jump}>c</p>
+               <p className={styles.jump}>o</p>
+               <p className={styles.jump}>u</p>
+               <p className={styles.jump}>n</p>
+               <p className={styles.jump}>t</p>
+               </h2>
+               
+
           <h4 className={styles.subHeading}>
             Welcome back! Select method to log in
           </h4>
-        </div>
+         </div>
 
-        <form onSubmit={sendAPI} className={styles.signUpForm}>
+        <form onSubmit={sendAPI} className={styles.logInForm}>
+          
           <input
             className={styles.inputField}
             placeholder="Email"
@@ -47,6 +67,7 @@ export default function LogInComponent() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+
           <input
             className={styles.inputField}
             placeholder="Password"
@@ -55,10 +76,12 @@ export default function LogInComponent() {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          <button className={styles.signUpButton} type="submit">
+
+          <button className={styles.LogInButton} type="submit">
             Log In
           </button>
         </form>
+     
       </div>
     </div>
   );

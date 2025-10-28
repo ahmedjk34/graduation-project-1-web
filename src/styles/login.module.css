@@ -1,31 +1,28 @@
-/* .mainContainer{
-  width: 100dvw;
-  height: 100dvh;
-  background: url("/images/auth/SignUp_BG.png");  
-} */
+.formDiv{
+/* background */
+background-image: url("/images/auth/SignUp_BG.png");
 
+/* dimention */
+height: 100dvh;
 
+/* location */
+display: flex;
+justify-content: center;
+align-items: center;
+flex-direction: column;
 
-.formDiv {
-  background: url("/images/auth/SignUp_BG.png");    
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  
-  height: 100dvh;
-  flex-direction: column;
-  position: relative;
+/* position */
+/* position: relative; */
+
 }
 
-
-
-
-
-
 .logInYourAccount {
-  /* Optional: place at the top of formDiv */
+/* Optional: place at the top of formDiv */
   margin-bottom: 20px;
   text-align: center;
+
+/* background-color: red; */
+
 }
 
 .heading {
@@ -33,30 +30,79 @@
   font-weight: 700;
   color: #2b6de6;
   margin: 0;
+  display: flex;
+ text-align: center;
+  
+ /* background-color: red; */
 }
+
+.jump:hover{
+  animation:jump 2s ease infinite;
+}
+
+@keyframes jump {
+  0%{
+    transform: translateY(0);
+  }
+  30%{
+    transform:translateY(-40px);
+  }
+  50%{
+    transform:translateY(0);
+  }
+
+  70%{
+    transform:translateY(-20px);
+  }
+  100%{
+    transform: translate(0);
+  }
+}
+
+
+
+
 
 .subHeading {
-  color: white;
-  margin: 0 0 10px 0;
+   color: white; 
+   margin: 0 0 10px 0; 
+
 }
 
-.socialButtons {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-}
+.logInForm {
+/* BG */
+   background: rgba(0, 0, 0, 0.6);
 
-.signUpForm {
+   /* Border */
+  border-radius: 20px;
+  box-shadow: 0 0 30px #00bfff,0 0 10px #00bfff;
+  
+  /* Dimention */
+
+
+  /* Location */
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
+  flex-direction: column;  
+
+  /*distance  */
   padding: 30px;
-  border-radius: 20px;
-  box-shadow: 0 0 30px #00bfff, 0 0 10px #00bfff,
-    inset 0 0 10px rgba(0, 191, 255, 0.3);
-  background: rgba(0, 0, 0, 0.6);
+ 
+/* animation */
+  animation: shining_border 3s ease-in-out infinite;
 }
+
+@keyframes shining_border{
+  0%, 100% {
+    box-shadow: 0 0 100px green;
+  }
+  50% {
+    box-shadow: 0 0 100px red;
+  }
+
+}
+
 
 .inputField {
   margin: 5px;
@@ -70,7 +116,8 @@
   font-size: 1rem;
 }
 
-.signUpButton {
+
+.LogInButton {
   background-color: rgb(87, 87, 250);
   color: white;
   font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande",
@@ -83,6 +130,7 @@
   border: none;
   cursor: pointer;
   transition: background 0.2s, color 0.2s;
+ 
 }
 
 .signUpButton:hover {
