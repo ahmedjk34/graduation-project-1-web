@@ -18,7 +18,7 @@ router.replace("/componentRecognizer")
 }
 
 const GoToSubject=()=>{
-  router.replace("/Subject")
+  router.replace("/subject")
 }
 
 const GoToLogIn=()=>{

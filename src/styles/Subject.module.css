@@ -10,17 +10,36 @@ cursor: pointer;
    background-color: #0b1440;
    
    background-image:
-    radial-gradient(circle at 90% 10%, rgba(37, 131, 254, 0.6), transparent 20%), 
+      radial-gradient(circle at 90% 10%, rgba(37, 131, 254, 0.6), transparent 20%), 
     radial-gradient(circle at 70% 45%, rgba(37, 131, 254, 0.6), transparent 25%), 
-    radial-gradient(circle at 10% 90%, rgba(37, 131, 254, 0.6), transparent 20%); 
+ radial-gradient(circle at 10% 90%, rgba(37, 131, 254, 0.6), transparent 20%); 
      
-   /*90%: horizantal position  */
-   /*10%: vertical position  */
+    /*90%: horizantal position  */
+    /*10%: vertical position  */
    
     width: 100dvw;
     height: 100dvh;
 
    }
+
+.topBar{
+padding-bottom: 15px;
+}
+
+.headTopBar{
+   padding-left: 12%;
+   padding-top: 2%;   
+   font-family: "Trebuchet MS", "Lucida Sans Unicode", "Lucida Grande",
+   "Lucida Sans", Arial, sans-serif;
+   color: rgba(37, 131, 254, 0.6);
+   letter-spacing:5px;
+}
+
+.parTopBar{
+    padding-left: 12%;
+    color: #7e7e7e;
+   }
+
 .MainButton{
  /* background */
     background-color: red;
@@ -29,9 +48,30 @@ cursor: pointer;
  /* location */
  display: flex;
  flex-direction: row;
-
+ padding-top: 2px;
+ padding-bottom: 2px;
+ background-color: #2a2f4a;
+ padding-left: 10px;
+ padding-right: 10px;
+ margin-left: 12%;
+ margin-right: 12%;
+ border-radius: 5px;
+ border: 1px solid #4d4c4c;
 }
 
-.QuizDiv{
-    
+.MainButton > Button{
+padding: 6px;
+   background-color: transparent;
+color: white;
+border: none;
+width: 100%;
+border-radius: 5px;
+}
+
+.MainButton > Button:hover{
+   background-color: rgba(37, 131, 254, 0.6);
+}
+
+.QuizDiv{       
+   
 }

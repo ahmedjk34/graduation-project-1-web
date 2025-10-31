@@ -1,7 +1,8 @@
  "use client"
 import styles from "@/styles/subject.module.css";
  import {useRouter} from "next/navigation"
- 
+ import Image from 'next/image';
+
  
 export default function GetSubject(){
 
@@ -14,8 +15,10 @@ export default function GetSubject(){
  return <div className={styles.subjectContainer}>
  {/* TopBar */}
  <div className={styles.topBar}>
- <h1>SW project</h1>
- <p>Fall 2025 --- D. Haya</p>
+
+ <h1 className={styles.headTopBar}>SW project</h1>
+ <p className={styles.parTopBar}>Fall 2025 --- D. Haya</p>
+ 
  </div>
 
 {/* mainDiv */}
