@@ -8,15 +8,17 @@ import { useRouter } from "next/navigation";
 const domain = "http://localhost:3000";
 
 export default function LogInComponent() {
-  const router = useRouter();
+  
+  const router = useRouter(); 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   const sendAPI = async (e: React.FormEvent) => {
+  
     e.preventDefault();
     
-    // if (!email) return toast.error("Email is required");
-    // if (!password) return toast.error("Password is required");
+    //  if (!email) return toast.error("Email is required");
+    //  if (!password) return toast.error("Password is required");
 
     try {
       const res = await axios.post(`${domain}/api/login`, { email, password });
@@ -80,8 +82,10 @@ export default function LogInComponent() {
           <button className={styles.LogInButton} type="submit">
             Log In
           </button>
+        
         </form>
      
+<a href="signup">No account? Register Now!</a>
       </div>
     </div>
   );

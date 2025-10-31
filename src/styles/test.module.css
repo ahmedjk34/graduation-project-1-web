@@ -1,0 +1,57 @@
+.exportContainer{
+/* background */
+background-color: black;
+
+/* dimention */
+width: 100dvw;
+height:100dvh;
+
+
+/* location */
+display: flex;
+justify-content: center;
+align-items: center;
+
+}
+
+.mainOfContainer{
+/* background */
+background: radial-gradient(
+    circle at center,
+    rgba(0, 102, 255, 0.6) 0%,
+    rgba(11, 0, 51, 1) 70%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  
+
+background-color: radial-gradient(circle at center,
+rgba(0,0,0,0.5),
+blue,
+black);
+
+/* dimention */
+width: 80dvw;
+height: 85dvh;
+
+/* location */
+display: flex;
+justify-content:flex-start;
+align-items: flex-start;
+flex-direction: column;
+
+/* distance */
+padding: 30px;
+border-radius: 10px;
+
+
+}
+.programName{
+padding-left: 30px;
+background-color: green;
+}
+
+.ProgramUnorderList{
+    margin-top: 20px;
+    list-style-type: none;
+}
+

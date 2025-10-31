@@ -13,13 +13,16 @@ export async function POST(request: Request) {
      const body = await request.json();
      const { email, password } = body;
 
+     //1-page.tsx: required in input html
+     //2-page.tsx: toast in js 
+     //3- route.js: 400 in 
      if (!email || !password) {
      return NextResponse.json(      
       { message: "Email and password are required" },
         { status: 400 }
       );
      }
-       
+           
      if(email === DemoVariable.email && password === DemoVariable.password) {
       return NextResponse.json(
         { message: "Login successful", user: { email } },
@@ -38,4 +41,9 @@ export async function POST(request: Request) {
       { status: 500 }
     );
   }
+  
 }
+
+ 
+  
+

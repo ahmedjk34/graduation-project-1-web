@@ -130,12 +130,8 @@ console.error(error);
             </button>
           </div>
           <div>
-            <button
-              type="button"
-              className={styles.signUpButton}
-            >
-              Back to Log in
-            </button>
+            <a href="login" color="purple">Back To Log in!</a>
+
           </div>
         </form>
       </div>

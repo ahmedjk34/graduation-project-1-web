@@ -2,6 +2,8 @@
 import styles from "../main.module.css";
 import { Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Image from 'next/image';
+import MyImage from './src/app/assets/images/auth/electricManIcon.png';
 //component = API + UI
 
 export default function GetMain() {
@@ -55,7 +57,17 @@ const GoToLogIn=()=>{
             <h2 className={styles.buildSubtitle}>Smart</h2>
             <h2 className={styles.buildSubtitle}>Faster</h2>
           </div>
-        </div>
+{/*  */}
+        
+       <Image
+        src="/images/auth/ElectricMan2.png" 
+        alt="Electric Man Icon"
+        width={100}   
+        height={100}  
+        />
+        
+{/*  */}
+        </div>         
       </div>
     </div>
   );

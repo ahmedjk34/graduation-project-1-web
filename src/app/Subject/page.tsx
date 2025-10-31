@@ -1,5 +1,5 @@
  "use client"
- import styles from "../Subject.module.css";
+import styles from "@/styles/subject.module.css";
  import {useRouter} from "next/navigation"
  
  
@@ -11,14 +11,30 @@ export default function GetSubject(){
   router.replace("main")
  }
 
- return <div>
-    {/* <button className="BackToMainButton" onClick={BackToMain}>BackToMain</button> */}
+ return <div className={styles.subjectContainer}>
+ {/* TopBar */}
+ <div className={styles.topBar}>
 
-  <div className={styles.TopBar}></div>   
-  
-       <div className ={styles.UnderBar}></div>   
-  
-<div className = {styles.Main}></div>
+
+ </div>
+
+{/* mainDiv */}
+   <div className={styles.MainDiv}>
+{/* MainButton */}
+<div className={styles.MainButotn}>
+
+</div>
+
+
+
+<div className={styles.showingDiv}>
+
+</div>
+
+   </div>
+
+
+
 
 
  </div>   
