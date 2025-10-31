@@ -6,4 +6,32 @@ border-radius: 10px;
 cursor: pointer;
 }
 
+.subjectContainer{
+   background-color: #0b1440;
+   
+   background-image:
+    radial-gradient(circle at 90% 10%, rgba(37, 131, 254, 0.6), transparent 20%), 
+    radial-gradient(circle at 70% 45%, rgba(37, 131, 254, 0.6), transparent 25%), 
+    radial-gradient(circle at 10% 90%, rgba(37, 131, 254, 0.6), transparent 20%); 
+     
+   /*90%: horizantal position  */
+   /*10%: vertical position  */
+   
+    width: 100dvw;
+    height: 100dvh;
 
+   }
+.MainButton{
+ /* background */
+    background-color: red;
+ /* dimention */
+
+ /* location */
+ display: flex;
+ flex-direction: row;
+
+}
+
+.QuizDiv{
+    
+}
