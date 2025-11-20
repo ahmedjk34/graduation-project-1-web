@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
+import { useRouter, useSearchParams } from "next/navigation";
+import axios from "axios";
 import styles from "@/styles/authentication-page.module.css";
 import {
   loginSchema,
@@ -12,9 +14,38 @@ import {
 } from "@/schema/authSchemas";
 
 export default function AuthenticationPage() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<"login" | "signup">("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  // This is purely for oAuth, since it uses callbacks to display errors
+  useEffect(() => {
+    const errorParam = searchParams.get("error");
+    const successParam = searchParams.get("success");
+
+    if (errorParam) {
+      setError(
+        errorParam === "missing_code"
+          ? "Missing authentication code. Please try again."
+          : errorParam === "auth_failed"
+          ? "Authentication failed. Please try again."
+          : "An error occurred during authentication."
+      );
+      // Clear URL params
+      router.replace("/authentication");
+    }
+
+    if (successParam) {
+      setSuccess("Authentication successful! Redirecting...");
+      // TODO: Redirect to appropriate page based on user role
+      setTimeout(() => {
+        router.push("/");
+      }, 1500);
+    }
+  }, [searchParams, router]);
 
   const {
     register: registerLogin,
@@ -37,15 +68,81 @@ export default function AuthenticationPage() {
   });
 
   const onLogin = async (values: LoginSchema) => {
-    // PLACEHOLDER
-    await new Promise((r) => setTimeout(r, 400));
-    resetLogin();
+    try {
+      setError("");
+      const response = await axios.post("/api/authentication/login/email", {
+        email: values.email,
+        password: values.password,
+      });
+
+      if (response.data) {
+        setSuccess("Login successful! Redirecting...");
+        // TODO: Redirect to appropriate page based on user role
+        setTimeout(() => {
+          router.push("/");
+        }, 1500);
+      }
+    } catch (err: any) {
+      const errorMessage =
+        err.response?.data?.error || "Failed to log in. Please try again.";
+      setError(errorMessage);
+    }
   };
 
   const onSignup = async (values: SignupSchema) => {
-    // PLACEHOLDER
-    await new Promise((r) => setTimeout(r, 400));
-    resetSignup();
+    try {
+      setError("");
+      const response = await axios.post("/api/authentication/signup/email", {
+        fullName: values.name,
+        email: values.email,
+        password: values.password,
+        role: values.role,
+      });
+
+      if (response.data) {
+        setSuccess("Account created successfully! Redirecting...");
+        resetSignup();
+        // TODO: Redirect to appropriate page based on user role
+        setTimeout(() => {
+          router.push("/");
+        }, 1500);
+      }
+    } catch (err: any) {
+      const errorMessage =
+        err.response?.data?.error ||
+        "Failed to create account. Please try again.";
+      setError(errorMessage);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    try {
+      setError("");
+      const response = await axios.post("/api/authentication/login/google");
+      if (response.data?.url) {
+        window.location.href = response.data.url;
+      }
+    } catch (err: any) {
+      const errorMessage =
+        err.response?.data?.error ||
+        "Failed to initiate Google login. Please try again.";
+      setError(errorMessage);
+    }
+  };
+
+  const handleGoogleSignup = async () => {
+    try {
+      setError("");
+      const response = await axios.post("/api/authentication/signup/google");
+      if (response.data?.url) {
+        window.location.href = response.data.url;
+      }
+    } catch (err: any) {
+      const errorMessage =
+        err.response?.data?.error ||
+        "Failed to initiate Google signup. Please try again.";
+      setError(errorMessage);
+    }
   };
 
   return (
@@ -142,6 +239,13 @@ export default function AuthenticationPage() {
                           <p className={styles.errorText}>{error}</p>
                         </div>
                       )}
+                      {success && (
+                        <div
+                          className={`${styles.inlinePanel} ${styles.infoSurface}`}
+                        >
+                          <p className={styles.smallHeading}>{success}</p>
+                        </div>
+                      )}
                       <div
                         className={`${styles.inlinePanel} ${styles.infoSurface}`}
                       >
@@ -205,6 +309,14 @@ export default function AuthenticationPage() {
                       </button>
                       <button
                         type="button"
+                        onClick={handleGoogleLogin}
+                        disabled={isLoginSubmitting}
+                        className={`${styles.actionButton} ${styles.actionButtonBlock}`}
+                      >
+                        Continue with Google
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setShowForgotPassword(true)}
                         className={styles.linkLikeButton}
                       >
@@ -221,6 +333,20 @@ export default function AuthenticationPage() {
                     onSubmit={handleSignupSubmit(onSignup)}
                     className={styles.sectionStack}
                   >
+                    {error && (
+                      <div
+                        className={`${styles.inlinePanel} ${styles.errorSurface}`}
+                      >
+                        <p className={styles.errorText}>{error}</p>
+                      </div>
+                    )}
+                    {success && (
+                      <div
+                        className={`${styles.inlinePanel} ${styles.infoSurface}`}
+                      >
+                        <p className={styles.smallHeading}>{success}</p>
+                      </div>
+                    )}
                     <div className={styles.groupStack}>
                       <div className={styles.fieldStack}>
                         <label
@@ -335,6 +461,14 @@ export default function AuthenticationPage() {
                       {isSignupSubmitting
                         ? "Creating account..."
                         : "Create account"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignup}
+                      disabled={isSignupSubmitting}
+                      className={`${styles.actionButton} ${styles.actionButtonBlock}`}
+                    >
+                      Continue with Google
                     </button>
                   </form>
                 </div>
