@@ -1,6 +1,114 @@
 import axios from "axios";
+import { Message, RAGResponse } from "@/types";
 
 const BASE_SERVER_URL = "http://localhost:5000";
+
+//Build conversation context from message history
+//Includes last 10 messages to maintain conversation flow
+//Formats context to help RAG system understand conversation continuity
+function buildConversationContext(
+  question: string,
+  conversationHistory?: Message[]
+): string {
+  if (!conversationHistory || conversationHistory.length === 0) {
+    return question;
+  }
+
+  // BUG FIX : Take last 10 messages for context (to avoid token limits)
+  const recentMessages = conversationHistory.slice(-10);
+
+  // Build a more natural conversation context
+  // Format: Include recent conversation, then the current question
+  // This helps the LLM understand what was discussed before
+  const contextParts: string[] = [];
+
+  if (recentMessages.length > 0) {
+    // Add context about previous conversation
+    contextParts.push("Based on the following conversation context:");
+    recentMessages.forEach((msg) => {
+      const roleLabel = msg.role === "USER" ? "User" : "AI";
+      // Truncate very long messages to avoid overwhelming the context
+      const content =
+        msg.content.length > 500
+          ? msg.content.substring(0, 500) + "..."
+          : msg.content;
+      contextParts.push(`${roleLabel}: ${content}`);
+    });
+    contextParts.push(""); // Empty line separator
+  }
+
+  // Add the current question
+  contextParts.push(`Now answer this question: ${question}`);
+
+  return contextParts.join("\n");
+}
+
+// This function is used to call the RAG chat endpoint with the conversation context
+// topK is the number of top results to retrieve (default: 5)
+// useQueryExpansion is whether to use query expansion (default: true)
+// It returns the RAG response with answer, sources, and used queries
+export async function callRAGChat(
+  question: string,
+  conversationHistory?: Message[],
+  topK: number = 5,
+  useQueryExpansion: boolean = true
+): Promise<RAGResponse> {
+  if (!question || !question.trim()) {
+    throw new Error("'question' must be a non-empty string");
+  }
+
+  try {
+    // Build context-aware question
+    const contextualQuestion = buildConversationContext(
+      question,
+      conversationHistory
+    );
+
+    // Debug: Log if we have conversation history [REMOVE LATER]
+    if (conversationHistory && conversationHistory.length > 0) {
+      console.log(
+        `Sending question with ${conversationHistory.length} previous messages`
+      );
+    }
+
+    const response = await axios.post(`${BASE_SERVER_URL}/rag/chat`, {
+      question: contextualQuestion,
+      top_k: topK,
+      use_query_expansion: useQueryExpansion,
+    });
+
+    if (response.data && response.data.answer) {
+      return {
+        answer: response.data.answer,
+        question: response.data.question || question,
+        sources: response.data.sources || [],
+        used_queries: response.data.used_queries || [],
+      };
+    }
+
+    throw new Error("Invalid response format from RAG server");
+  } catch (error) {
+    // Fallback to general LLM if RAG fails
+    if (axios.isAxiosError(error) && error.response?.status !== 200) {
+      console.warn(
+        "RAG chat failed, falling back to general LLM:",
+        error.message
+      );
+      const fallbackAnswer = await callGeneralLLM(question);
+      return {
+        answer: fallbackAnswer,
+        question,
+        sources: [],
+        used_queries: [question],
+      };
+    }
+    throw new Error(
+      `Failed to call RAG chat: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
 
 export async function callGeneralLLM(prompt: string): Promise<string> {
   if (!prompt || !prompt.trim()) {
