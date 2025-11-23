@@ -1,50 +1,164 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import styles from "@/styles/chat-bot-page.module.css";
 import ChatInput from "./components/ChatInput";
 import SideBar from "./components/SideBar";
 import ChatMessagesContainer from "./components/ChatMessagesContainer";
 import { Message } from "@/types";
-import { callGeneralLLM } from "@/services/aiService";
+import axios from "axios";
+
+// TODO: Import and use AuthContext when available
+// const { user } = useAuth();
 
 function Page() {
   const [messages, setMessages] = useState<Message[]>([]);
-  const userName = "Ahmed";
+  const [currentChatId, setCurrentChatId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const searchParams = useSearchParams();
+
+  // TODO: Get user from AuthContext when available
+  const user: any = null;
+  const userName = user ? user.username : "Guest";
+
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : "Good evening";
 
+  const loadChatMessages = useCallback(async (chatId: string) => {
+    try {
+      const response = await axios.get(`/api/chat?chatId=${chatId}`);
+      if (response.data.messages) {
+        setMessages(response.data.messages);
+      }
+    } catch (error) {
+      console.error("Failed to load chat messages:", error);
+    }
+  }, []);
+
+  // Load chat messages when chatId changes
+  useEffect(() => {
+    const chatId = searchParams.get("chatId");
+    if (chatId) {
+      setCurrentChatId(chatId);
+      loadChatMessages(chatId);
+    } else {
+      setCurrentChatId(null);
+      setMessages([]);
+    }
+  }, [searchParams, loadChatMessages]);
+
   // Handler for sending a message
   const handleSendMessage = async (content: string) => {
-    const userMsg: Message = {
-      id: Date.now().toString(),
+    if (!content.trim()) return;
+
+    setIsLoading(true);
+
+    // Load a temporary user message directly, before the API call for responsiveness
+    const tempUserMsg: Message = {
+      id: `temp-${Date.now()}`,
+      chat_id: currentChatId || "",
       role: "USER",
       content,
+      created_at: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [...prev, tempUserMsg]);
 
     try {
-      const answer = await callGeneralLLM(content);
-      const aiMsg: Message = {
-        id: (Date.now() + 1).toString(),
-        role: "AI",
-        content: answer,
-      };
-      setMessages((prev) => [...prev, aiMsg]);
+      // Pass current messages as conversation history (excluding the temp message)
+      const conversationHistory = messages.filter(
+        (msg) => msg.id !== tempUserMsg.id
+      );
+
+      const response = await axios.post("/api/chat", {
+        chatId: currentChatId,
+        message: content,
+        conversationHistory: conversationHistory,
+      });
+
+      const {
+        answer,
+        chatId: newChatId,
+        sources,
+        used_queries,
+      } = response.data;
+
+      // Update chatId if a new chat was created
+      if (newChatId && newChatId !== currentChatId) {
+        setCurrentChatId(newChatId);
+        // Update URL without page reload
+        window.history.pushState({}, "", `/chatbot?chatId=${newChatId}`);
+      }
+
+      // Replace temp message and add AI response
+      setMessages((prev) => {
+        const filtered = prev.filter((msg) => msg.id !== tempUserMsg.id);
+        return [
+          ...filtered,
+          {
+            id: Date.now().toString(),
+            chat_id: newChatId || currentChatId || "",
+            role: "USER",
+            content,
+            created_at: new Date().toISOString(),
+          },
+          {
+            id: (Date.now() + 1).toString(),
+            chat_id: newChatId || currentChatId || "",
+            role: "AI",
+            content: answer,
+            created_at: new Date().toISOString(),
+            metadata: {
+              sources: sources || [],
+              used_queries: used_queries || [],
+            },
+          },
+        ];
+      });
     } catch (err) {
-      const aiMsg: Message = {
-        id: (Date.now() + 1).toString(),
-        role: "AI",
-        content: "Sorry, I couldn't process your request.",
-      };
-      setMessages((prev) => [...prev, aiMsg]);
+      // Remove temp message and show error
+      setMessages((prev) => {
+        const filtered = prev.filter((msg) => msg.id !== tempUserMsg.id);
+        return [
+          ...filtered,
+          {
+            id: (Date.now() + 1).toString(),
+            chat_id: currentChatId || "",
+            role: "AI",
+            content:
+              "Sorry, I couldn't process your request. Please try again.",
+            created_at: new Date().toISOString(),
+          },
+        ];
+      });
+      console.error("Failed to send message:", err);
+    } finally {
+      setIsLoading(false);
     }
+  };
+
+  // Handle chat selection from sidebar
+  const handleChatSelect = (chatId: string) => {
+    setCurrentChatId(chatId);
+    window.history.pushState({}, "", `/chatbot?chatId=${chatId}`);
+    loadChatMessages(chatId);
+  };
+
+  // Handle new chat creation
+  const handleNewChat = () => {
+    setCurrentChatId(null);
+    setMessages([]);
+    window.history.pushState({}, "", "/chatbot");
   };
 
   const hasMessages = messages.length > 0;
 
   return (
     <div className={styles.sidebarLayout}>
-      <SideBar />
+      <SideBar
+        currentChatId={currentChatId}
+        onChatSelect={handleChatSelect}
+        onNewChat={handleNewChat}
+      />
       <div className={styles.mainContent}>
         <div
           className={`${styles.chatPage} ${
@@ -69,7 +183,7 @@ function Page() {
 
             {hasMessages && <ChatMessagesContainer messages={messages} />}
 
-            <ChatInput onSend={handleSendMessage} />
+            <ChatInput onSend={handleSendMessage} disabled={isLoading} />
           </div>
         </div>
       </div>

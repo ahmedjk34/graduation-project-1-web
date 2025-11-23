@@ -5,13 +5,14 @@ import { BsSend } from "react-icons/bs";
 
 interface Props {
   onSend?: (message: string) => void;
+  disabled?: boolean;
 }
 
-const ChatInput: React.FC<Props> = ({ onSend }) => {
+const ChatInput: React.FC<Props> = ({ onSend, disabled = false }) => {
   const [prompt, setPrompt] = useState("");
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!prompt.trim()) return;
+    if (!prompt.trim() || disabled) return;
     if (onSend) onSend(prompt.trim());
     setPrompt("");
   }
@@ -23,8 +24,9 @@ const ChatInput: React.FC<Props> = ({ onSend }) => {
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
         placeholder="Ask about circuits, components, or design..."
+        disabled={disabled}
       />
-      <button type="submit" className={styles.sendButton}>
+      <button type="submit" className={styles.sendButton} disabled={disabled}>
         <BsSend />
       </button>
     </form>

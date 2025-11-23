@@ -17,7 +17,7 @@ function ChatMessagesContainer({ messages }: Props) {
   return (
     <div className={styles.messagesWrapper}>
       {messages.map((msg) => (
-        <ChatMessage key={msg.id} role={msg.role} content={msg.content} />
+        <ChatMessage key={msg.id} message={msg} />
       ))}
       <div ref={messagesEndRef} />
     </div>
