@@ -61,7 +61,7 @@ padding-bottom: 15px;
 
 .MainButton > Button{
 padding: 6px;
-   background-color: transparent;
+background-color: transparent;
 color: white;
 border: none;
 width: 100%;
@@ -75,3 +75,12 @@ border-radius: 5px;
 .QuizDiv{       
    
 }
+.showingDiv{
+ margin-left: 12%;
+ margin-top: 3%;
+}
+.showingDiv >div{
+   margin-top: 3%;
+   
+}
+
