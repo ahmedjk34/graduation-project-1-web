@@ -1,50 +1,55 @@
 "use client";
-import React, { useState } from "react";
-import { FaPlus, FaRegCommentDots, FaBars, FaTimes } from "react-icons/fa";
+import React, { useState, useEffect } from "react";
+import { FaPlus, FaRegCommentDots, FaBars } from "react-icons/fa";
 import styles from "@/styles/chat-bot-page.module.css";
 import { Chat } from "@/types";
+import axios from "axios";
 
-const dummyData: Chat[] = [
-  {
-    id: "1",
-    name: "Getting Started with React",
-    timestamp: Date.now() - 86400000,
-  },
-  {
-    id: "2",
-    name: "Next.js Best Practices",
-    timestamp: Date.now() - 172800000,
-  },
-  {
-    id: "3",
-    name: "TypeScript Tips and Tricks",
-    timestamp: Date.now() - 259200000,
-  },
-  {
-    id: "4",
-    name: "Building a Chat Application",
-    timestamp: Date.now() - 345600000,
-  },
-];
+// TODO: Import and use AuthContext when available
+// const { user } = useAuth();
 
-function Sidebar() {
-  const [chats, setChats] = useState<Chat[]>(dummyData);
-  const [currentChatId, setCurrentChatId] = useState<string>("1");
+interface SidebarProps {
+  currentChatId: string | null;
+  onChatSelect: (chatId: string) => void;
+  onNewChat: () => void;
+}
+
+function Sidebar({ currentChatId, onChatSelect, onNewChat }: SidebarProps) {
+  const [chats, setChats] = useState<Chat[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState(false);
+
+  // TODO: Get user from AuthContext when available
+  const user: any = null;
 
   const handleToggleSidebar = () => setSidebarOpen((open) => !open);
 
-  const handleNewChat = () => {
-    const newChat: Chat = {
-      id: Date.now().toString(),
-      name: `New Chat ${chats.length + 1}`,
-      timestamp: Date.now(),
-    };
-    setChats([newChat, ...chats]);
-    setCurrentChatId(newChat.id);
-  };
+  // Load chats when user is authenticated
+  useEffect(() => {
+    if (user) {
+      setIsLoading(true);
+      axios
+        .get("/api/chat?list=true")
+        .then((response) => {
+          if (response.data.chats) {
+            setChats(response.data.chats);
+          }
+        })
+        .catch((error) => {
+          console.error("Failed to load chats:", error);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    } else {
+      setChats([]);
+      setIsLoading(false);
+    }
+  }, [user]);
 
-  const currentChat = chats.find((chat) => chat.id === currentChatId);
+  const handleNewChatClick = () => {
+    onNewChat();
+  };
 
   return (
     <aside
@@ -54,7 +59,7 @@ function Sidebar() {
     >
       <div className={styles.newChatContainer}>
         <button
-          onClick={handleNewChat}
+          onClick={handleNewChatClick}
           className={`${styles.newChatButton} ${
             !sidebarOpen ? styles.collapsed : ""
           }`}
@@ -69,23 +74,57 @@ function Sidebar() {
       <div className={styles.separator} />
 
       <div className={styles.chatHistory}>
-        <nav className={styles.chatNav}>
-          {chats.map((chat) => (
-            <button
-              key={chat.id}
-              onClick={() => setCurrentChatId(chat.id)}
-              className={`${styles.chatItem} ${
-                currentChatId === chat.id ? styles.active : ""
-              }`}
-              title={chat.name}
-            >
-              <FaRegCommentDots />
-              {sidebarOpen && (
-                <span className={styles.chatItemText}>{chat.name}</span>
-              )}
-            </button>
-          ))}
-        </nav>
+        {isLoading ? (
+          <div
+            style={{
+              padding: "1rem",
+              textAlign: "center",
+              color: "var(--muted)",
+            }}
+          >
+            Loading...
+          </div>
+        ) : !user ? (
+          <div
+            style={{
+              padding: "1rem",
+              textAlign: "center",
+              color: "var(--muted)",
+              fontSize: "0.875rem",
+            }}
+          >
+            {sidebarOpen && "Sign in to save your chats"}
+          </div>
+        ) : chats.length === 0 ? (
+          <div
+            style={{
+              padding: "1rem",
+              textAlign: "center",
+              color: "var(--muted)",
+              fontSize: "0.875rem",
+            }}
+          >
+            {sidebarOpen && "No chats yet. Start a new conversation!"}
+          </div>
+        ) : (
+          <nav className={styles.chatNav}>
+            {chats.map((chat) => (
+              <button
+                key={chat.id}
+                onClick={() => onChatSelect(chat.id)}
+                className={`${styles.chatItem} ${
+                  currentChatId === chat.id ? styles.active : ""
+                }`}
+                title={chat.name}
+              >
+                <FaRegCommentDots />
+                {sidebarOpen && (
+                  <span className={styles.chatItemText}>{chat.name}</span>
+                )}
+              </button>
+            ))}
+          </nav>
+        )}
       </div>
 
       <div className={styles.separator} />
