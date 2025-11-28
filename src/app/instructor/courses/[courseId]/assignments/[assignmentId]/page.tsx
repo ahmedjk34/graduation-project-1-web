@@ -13,6 +13,7 @@ import {
   LuExternalLink,
   LuDownload,
 } from "react-icons/lu";
+import { formatAssignmentGrade } from "@/utils/uiUtils";
 
 export default function InstructorAssignmentDetail() {
   const params = useParams();
@@ -26,9 +27,15 @@ export default function InstructorAssignmentDetail() {
     dueDate: "2024-01-20",
     status: "Published",
     description:
-      "Design and analyze an RC low-pass filter with a cutoff frequency of 1kHz. Calculate the time constant and verify using simulation.",
+      "This assignment covers RC circuit analysis and filter design principles. Students will learn to analyze first-order circuits and understand frequency response characteristics.",
+    instructions:
+      "Design and analyze an RC low-pass filter with a cutoff frequency of 1kHz. Calculate the time constant and verify using simulation. Submit your circuit design and analysis report.",
     templateName: "Lab 2: RC circuit template",
   };
+
+  // Note: Assignment grades are numeric scores out of max_points (100 or 10)
+  // NOT letter grades - those are only for overall course grades
+  const maxPoints = 100; // From assignment.max_points in DB
 
   const submissions = [
     {
@@ -36,28 +43,28 @@ export default function InstructorAssignmentDetail() {
       studentName: "Ahmed Mohammed",
       submittedAt: "2024-01-14 16:45",
       status: "Graded",
-      grade: "92/100",
+      score: 92, // Score out of maxPoints
     },
     {
       id: "2",
       studentName: "Sara Ali",
       submittedAt: "2024-01-15 10:20",
       status: "Graded",
-      grade: "88/100",
+      score: 88, // Score out of maxPoints
     },
     {
       id: "3",
       studentName: "Omar Hassan",
       submittedAt: "2024-01-16 14:30",
       status: "Submitted",
-      grade: "—",
+      score: null,
     },
     {
       id: "4",
       studentName: "Layla Ibrahim",
       submittedAt: "2024-01-17 09:15",
       status: "Submitted",
-      grade: "—",
+      score: null,
     },
   ];
 
@@ -156,9 +163,16 @@ export default function InstructorAssignmentDetail() {
                             </span>
                           </td>
                           <td>
-                            <span className={styles.gradeText}>
-                              {submission.grade}
-                            </span>
+                            {submission.score !== null ? (
+                              <span className={styles.gradeText}>
+                                {formatAssignmentGrade(
+                                  submission.score,
+                                  maxPoints
+                                )}
+                              </span>
+                            ) : (
+                              <span className={styles.muted}>—</span>
+                            )}
                           </td>
                           <td>
                             <Link
@@ -180,8 +194,37 @@ export default function InstructorAssignmentDetail() {
             <div className={styles.detailsColumn}>
               {/* Instructions Card */}
               <div className={styles.card}>
-                <h3 className={styles.cardTitleSmall}>Instructions</h3>
-                <p className={styles.description}>{assignment.description}</p>
+                <h3 className={styles.cardTitleSmall}>Assignment Details</h3>
+
+                <div style={{ marginBottom: "1.5rem" }}>
+                  <h4
+                    style={{
+                      fontSize: "0.875rem",
+                      fontWeight: 600,
+                      marginBottom: "0.5rem",
+                      color: "var(--muted-foreground)",
+                    }}
+                  >
+                    Description
+                  </h4>
+                  <p className={styles.description}>{assignment.description}</p>
+                </div>
+
+                <div style={{ marginBottom: "1.5rem" }}>
+                  <h4
+                    style={{
+                      fontSize: "0.875rem",
+                      fontWeight: 600,
+                      marginBottom: "0.5rem",
+                      color: "var(--muted-foreground)",
+                    }}
+                  >
+                    Instructions
+                  </h4>
+                  <p className={styles.description}>
+                    {assignment.instructions}
+                  </p>
+                </div>
 
                 {assignment.templateName && (
                   <div className={styles.attachmentBox}>
