@@ -4,8 +4,50 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--background);
+  background: radial-gradient(
+    circle at top right,
+    color-mix(in srgb, var(--primary) 5%, transparent),
+    var(--background)
+  );
   color: var(--foreground);
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Decorative background elements */
+.authPageContainer::before {
+  content: "";
+  position: absolute;
+  top: -100px;
+  left: -100px;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--secondary) 40%, transparent) 0%,
+    transparent 70%
+  );
+  opacity: 0.6;
+  z-index: 0;
+  filter: blur(60px);
+}
+
+.authPageContainer::after {
+  content: "";
+  position: absolute;
+  bottom: -50px;
+  right: -50px;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--primary) 15%, transparent) 0%,
+    transparent 70%
+  );
+  opacity: 0.4;
+  z-index: 0;
+  filter: blur(50px);
 }
 
 .contentArea {
@@ -14,18 +56,74 @@
   align-items: center;
   justify-content: center;
   padding: 48px 24px;
+  position: relative;
+  z-index: 1;
 }
 
 .contentWrapper {
   width: 100%;
-  max-width: 480px;
+  max-width: 440px;
+  animation: fadeIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.headerSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.brandIcon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 16px;
+  color: var(--primary);
+  filter: drop-shadow(
+    0 0 8px color-mix(in srgb, var(--primary) 40%, transparent)
+  );
+}
+
+.brandTitle {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+  background: linear-gradient(
+    135deg,
+    var(--foreground) 0%,
+    var(--muted-foreground) 100%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brandSubtitle {
+  font-size: 16px;
+  color: var(--muted-foreground);
+  font-weight: 400;
 }
 
 .panel {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05),
+    0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.02);
+  backdrop-filter: blur(12px);
 }
 
 .tabRoot {
@@ -35,36 +133,50 @@
 .tabHeader {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 20px;
-  background: transparent;
+  gap: 6px;
+  margin-bottom: 32px;
+  background: var(--secondary);
+  padding: 4px;
+  border-radius: 14px;
 }
 
 .toggleButton {
   appearance: none;
-  border: 1px solid var(--border);
+  border: none;
   background: transparent;
-  color: var(--foreground);
-  padding: 10px 12px;
-  border-radius: 8px;
+  color: var(--muted-foreground);
+  padding: 10px;
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.2px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .toggleButton:hover {
-  border-color: var(--primary);
+  color: var(--foreground);
 }
 
 .toggleButtonActive {
-  background: color-mix(in oklab, var(--primary) 15%, transparent);
-  border-color: color-mix(in oklab, var(--primary) 60%, var(--border));
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .tabPanel {
   width: 100%;
+  animation: fadeInPanel 0.4s ease-out;
+}
+
+@keyframes fadeInPanel {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .sectionStack {
@@ -74,7 +186,7 @@
 
 .groupStack {
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 
 .fieldStack {
@@ -83,48 +195,95 @@
 }
 
 .sectionTitle {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
   color: var(--foreground);
+  text-align: center;
 }
 
 .subText {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 14px;
+  color: var(--muted-foreground);
+  line-height: 1.5;
+  text-align: center;
+  margin-bottom: 8px;
 }
 
 .fieldLabel {
   font-size: 13px;
+  font-weight: 500;
   color: var(--foreground);
+  margin-left: 2px;
+}
+
+.inputGroup {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.inputIcon {
+  position: absolute;
+  left: 14px;
+  color: var(--muted-foreground);
+  pointer-events: none;
+  width: 18px;
+  height: 18px;
+  z-index: 10;
+  transition: color 0.2s ease;
+}
+
+.textInput:focus ~ .inputIcon,
+.textInput:not(:placeholder-shown) ~ .inputIcon {
+  color: var(--primary);
 }
 
 .textInput {
   width: 100%;
-  padding: 10px 12px;
+  padding: 12px 16px;
+  padding-left: 44px;
   background: var(--background);
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--input);
+  border-radius: 12px;
   font-size: 14px;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: all 0.2s ease;
 }
 
 .textInput:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
+}
+
+.textInput::placeholder {
+  color: var(--muted-foreground);
+  opacity: 0.6;
 }
 
 .selectInput {
   width: 100%;
-  padding: 10px 12px;
-  background: var(--card);
+  padding: 12px 16px;
+  padding-left: 44px;
+  background: var(--background);
   color: var(--foreground);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--input);
+  border-radius: 12px;
   font-size: 14px;
   outline: none;
+  transition: all 0.2s ease;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+  background-position: right 1rem center;
+  background-repeat: no-repeat;
+  background-size: 1.5em 1.5em;
+  cursor: pointer;
+}
+
+.selectInput:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .actions {
@@ -135,30 +294,51 @@
 
 .actionButton {
   appearance: none;
-  border: 1px solid var(--border);
+  border: 1px solid transparent;
   background: var(--primary);
-  color: white;
-  padding: 10px 12px;
-  border-radius: 8px;
+  color: var(--primary-foreground);
+  padding: 12px 20px;
+  border-radius: 12px;
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.2px;
   cursor: pointer;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease,
-    transform 0.02s ease;
-  user-select: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
 }
 
 .actionButton:hover {
-  filter: brightness(1.05);
+  opacity: 0.95;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--primary) 30%, transparent);
 }
 
 .actionButton:active {
-  transform: translateY(1px);
+  transform: translateY(0);
 }
 
 .actionButtonBlock {
   width: 100%;
+}
+
+.actionButtonSecondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  box-shadow: none;
+}
+
+.actionButtonSecondary:hover {
+  background: var(--secondary);
+  border-color: var(--border);
+  transform: translateY(-1px);
+}
+
+.buttonIcon {
+  width: 18px;
+  height: 18px;
 }
 
 .linkLikeButton {
@@ -166,72 +346,137 @@
   text-align: center;
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--muted-foreground);
   font-size: 13px;
   cursor: pointer;
   padding: 4px 0;
+  transition: all 0.2s ease;
 }
 
 .linkLikeButton:hover {
+  color: var(--primary);
   text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .inlinePanel {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
+  background: var(--secondary);
+  border-radius: 12px;
+  padding: 16px;
 }
 
 .infoSurface {
-  background: color-mix(in oklab, var(--primary) 10%, var(--card));
-  border-color: color-mix(in oklab, var(--primary) 30%, var(--border));
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .footnoteSurface {
-  background: color-mix(in oklab, var(--foreground) 5%, var(--card));
-  border-color: var(--border);
-  margin-top: 16px;
+  background: transparent;
+  border: none;
+  margin-top: 24px;
+  padding: 0;
 }
 
 .errorSurface {
-  background: color-mix(in oklab, crimson 10%, var(--card));
-  border-color: color-mix(in oklab, crimson 30%, var(--border));
+  background: color-mix(in srgb, var(--destructive) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--destructive) 20%, transparent);
 }
 
 .errorText {
-  color: #ff8686;
+  color: var(--destructive);
   font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .smallHeading {
   font-size: 13px;
   font-weight: 600;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   color: var(--foreground);
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .hintList {
   list-style: none;
   display: grid;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+
+.hintList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hintList li::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  flex-shrink: 0;
 }
 
 .hintNote {
-  padding-top: 4px;
+  margin-top: 4px;
   font-style: italic;
-  color: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  opacity: 0.8;
 }
 
 .helperText {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--muted-foreground);
+  margin-top: 4px;
+  margin-left: 2px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.errorHelperText {
+  color: var(--destructive);
+  font-weight: 500;
 }
 
 .footerNote {
   text-align: center;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--muted-foreground);
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin: 16px 0;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--border);
+}
+
+.divider span {
+  padding: 0 12px;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
 }
