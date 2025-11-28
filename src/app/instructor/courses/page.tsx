@@ -1,0 +1,145 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import styles from "@/styles/instructor-courses.module.css";
+import {
+  LuSearch,
+  LuPlus,
+  LuBook,
+  LuUsers,
+  LuFileText,
+  LuChevronRight,
+} from "react-icons/lu";
+
+export default function InstructorCourses() {
+  const [search, setSearch] = useState("");
+
+  //ai generated dummy data
+  const courses = [
+    {
+      id: "1",
+      name: "Electrical Circuits I",
+      code: "ECOM2301",
+      semester: "Spring 2024",
+      students: 45,
+      assignments: 8,
+      color: "var(--primary)",
+    },
+    {
+      id: "2",
+      name: "Digital Logic Design",
+      code: "ECOM2302",
+      semester: "Spring 2024",
+      students: 38,
+      assignments: 6,
+      color: "var(--accent)",
+    },
+  ];
+
+  return (
+    <div className={styles.page}>
+      <Header />
+
+      <main className={styles.main}>
+        <div className={styles.container}>
+          <div className={styles.header}>
+            <div>
+              <h1 className={styles.title}>Your Courses</h1>
+              <p className={styles.subtitle}>
+                Manage your curriculum and student cohorts.
+              </p>
+            </div>
+            <button className={styles.createButton}>
+              <LuPlus size={20} />
+              <span>New Course</span>
+            </button>
+          </div>
+
+          <div className={styles.controls}>
+            <div className={styles.searchWrapper}>
+              <LuSearch className={styles.searchIcon} size={18} />
+              <input
+                type="text"
+                placeholder="Search courses by name or code..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className={styles.searchInput}
+              />
+            </div>
+          </div>
+
+          <div className={styles.card}>
+            <div className={styles.tableWrapper}>
+              <table className={styles.table}>
+                <thead>
+                  <tr className={styles.tableHeaderRow}>
+                    <th className={styles.tableHeader}>Course</th>
+                    <th className={styles.tableHeader}>Semester</th>
+                    <th className={styles.tableHeader}>Stats</th>
+                    <th className={styles.tableHeader}></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {courses.map((course) => (
+                    <tr key={course.id} className={styles.tableRow}>
+                      <td className={styles.tableCell}>
+                        <div className={styles.courseCell}>
+                          <div
+                            className={styles.courseIcon}
+                            style={{
+                              backgroundColor: `color-mix(in srgb, ${course.color} 15%, transparent)`,
+                              color: course.color,
+                            }}
+                          >
+                            <LuBook size={20} />
+                          </div>
+                          <div>
+                            <p className={styles.courseName}>{course.name}</p>
+                            <span className={styles.courseCode}>
+                              {course.code}
+                            </span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className={styles.tableCell}>
+                        <span className={styles.semesterBadge}>
+                          {course.semester}
+                        </span>
+                      </td>
+                      <td className={styles.tableCell}>
+                        <div className={styles.statsGroup}>
+                          <div className={styles.statItem} title="Students">
+                            <LuUsers size={16} />
+                            <span>{course.students}</span>
+                          </div>
+                          <div className={styles.statItem} title="Assignments">
+                            <LuFileText size={16} />
+                            <span>{course.assignments}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td className={styles.tableCell}>
+                        <Link
+                          href={`/instructor/courses/${course.id}`}
+                          className={styles.actionButton}
+                        >
+                          <span>Open</span>
+                          <LuChevronRight size={16} />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
