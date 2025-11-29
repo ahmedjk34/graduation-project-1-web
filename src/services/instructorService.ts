@@ -1,6 +1,11 @@
 "use server";
 import { createAnonClient } from "@/lib/supabase/server";
 import type { Course, Assignment, ActivityLogEntry } from "@/types";
+import type {
+  DashboardCourseRow,
+  DashboardAssignment,
+  DashboardActivity,
+} from "@/types/serviceTypes";
 
 interface DashboardData {
   activeCourses: Course[];
@@ -34,44 +39,55 @@ export async function getInstructorDashboardData(
     };
   }
 
-  const activeCourses: Course[] = data.map((row: any) => ({
+  const rows = data as DashboardCourseRow[];
+
+  const activeCourses: Course[] = rows.map((row) => ({
     id: row.course_id,
     code: row.course_code,
     name: row.course_name,
-    description: null,
-    semester: null,
+    description: row.course_description,
+    semester: row.course_semester,
     instructor_id: instructorId,
     status: row.course_status,
-    created_at: "",
-    updated_at: "",
+    created_at: row.course_created_at,
+    updated_at: row.course_updated_at,
+    student_count: row.student_count ?? 0,
+    total_assignments: row.total_assignments ?? 0,
+    total_modules: row.total_modules ?? 0,
+    published_modules: row.published_modules ?? 0,
   }));
 
-  const assignments: Assignment[] = data.flatMap((row: any) =>
-    (row.assignments || []).map((a: any) => ({
+  const assignments: Assignment[] = rows.flatMap((row) =>
+    (row.assignments ?? []).map((a: DashboardAssignment) => ({
       id: a.assignment_id,
       course_id: row.course_id,
       title: a.title,
       description: null,
       instructions: null,
-      due_date: a.due_date,
+      due_date: a.due_date ?? null,
       max_points: a.max_points,
       status: a.status,
       template_id: a.template_id,
-      created_at: "",
-      updated_at: "",
+      ungraded_count: a.ungraded_count ?? 0,
+      submission_count: a.submission_count ?? 0,
+      graded_count: a.graded_count ?? 0,
+      course_code: a.course_code ?? row.course_code,
+      course_name: a.course_name ?? row.course_name,
     }))
   );
 
-  const activities: ActivityLogEntry[] = data.flatMap((row: any) =>
-    (row.activity || []).map((a: any) => ({
+  const activities: ActivityLogEntry[] = rows.flatMap((row) =>
+    (row.activity ?? []).map((a: DashboardActivity) => ({
       id: a.activity_id,
-      user_id: null,
+      user_id: a.user_id,
       course_id: a.course_id ?? row.course_id,
       assignment_id: a.assignment_id,
       template_id: a.template_id,
       activity_type: a.activity_type,
       description: a.description,
       created_at: a.created_at,
+      course_code: a.course_code ?? row.course_code,
+      course_name: a.course_name ?? row.course_name,
     }))
   );
 
