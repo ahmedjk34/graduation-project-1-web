@@ -60,6 +60,14 @@ export interface Course {
   status: CourseStatus;
   created_at: string;
   updated_at: string;
+  /** Aggregated from course_enrollments */
+  student_count?: number;
+  /** Aggregated from assignments */
+  total_assignments?: number;
+  /** Aggregated from course_modules */
+  total_modules?: number;
+  /** Aggregated from course_modules */
+  published_modules?: number;
 }
 export interface Assignment {
   id: string;
@@ -73,6 +81,16 @@ export interface Assignment {
   template_id?: string | null;
   created_at?: string;
   updated_at?: string;
+  /** Aggregated from submissions */
+  ungraded_count?: number;
+  /** Aggregated from submissions */
+  submission_count?: number;
+  /** Aggregated from submissions */
+  graded_count?: number;
+  /** Aggregated from courses */
+  course_code?: string;
+  /** Aggregated from courses */
+  course_name?: string;
 }
 
 export interface ActivityLogEntry {
@@ -84,4 +102,8 @@ export interface ActivityLogEntry {
   activity_type: string;
   description: string;
   created_at: string;
+  /** Aggregated from courses */
+  course_code?: string;
+  /** Aggregated from courses */
+  course_name?: string;
 }
