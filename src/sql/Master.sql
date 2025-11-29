@@ -2,14 +2,16 @@
 create type public.user_role as enum ('student', 'instructor', 'admin');
 
 -- Create table for profiles [users]
-create table public.profiles (
-  -- use auth.users.id as the primary key
-  id uuid not null primary key
-    references auth.users (id) on delete cascade,
-
-  full_name    text,
-  role         public.user_role,
-  created_at   timestamptz not null default now()
+CREATE TABLE public.profiles (
+    id          UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    role        public.app_role NOT NULL DEFAULT 'student',
+    full_name   TEXT NOT NULL,
+    email       TEXT NOT NULL UNIQUE,
+    avatar_url  TEXT,
+    bio         TEXT,
+    last_active TIMESTAMPTZ,  -- Tracks when user was last active on the platform
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- Create table for chats 
