@@ -12,60 +12,50 @@ import {
   LuArrowRight,
   LuGrip,
 } from "react-icons/lu";
+import axios from "axios";
+import { useEffect, useState } from "react";
+import { ActivityLogEntry, Assignment, Course } from "@/types";
+
+type DashboardData = {
+  activeCourses: Course[];
+  assignments: Assignment[];
+  activities: ActivityLogEntry[];
+};
 
 export default function InstructorDashboard() {
-  //ai generated dummy data
-  const courses = [
-    {
-      id: "ecom2301",
-      name: "Electrical Circuits I",
-      code: "ECOM2301",
-      students: 45,
-      color: "var(--primary)",
-    },
-    {
-      id: "ecom3301",
-      name: "Electronics I",
-      code: "ECOM3301",
-      students: 38,
-      color: "var(--accent)",
-    },
-  ];
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(
+    null
+  );
+  //static for now, will be dynamic after changing auth system
+  const instructorId = "4db83b82-a4dc-4f36-8542-39295d6fbc5d";
 
-  const assignments = [
-    {
-      id: "1",
-      name: "Lab 2: RC Circuit Analysis",
-      course: "ECOM2301",
-      ungraded: 12,
-      due: "2 days ago",
-    },
-    {
-      id: "2",
-      name: "Homework 3: Diode Circuits",
-      course: "ECOM3301",
-      ungraded: 8,
-      due: "Yesterday",
-    },
-  ];
+  // Use API data or fallback to empty arrays
+  const courses = dashboardData?.activeCourses ?? [];
+  const assignments = dashboardData?.assignments ?? [];
+  const activity = dashboardData?.activities ?? [];
 
-  const activity = [
-    {
-      text: "Ahmed Mohammed submitted Assignment 2",
-      time: "2h ago",
-      type: "submission",
-    },
-    {
-      text: "Fatima Ali used your 'RC Circuit' template",
-      time: "4h ago",
-      type: "usage",
-    },
-    {
-      text: "15 students completed Module 4",
-      time: "5h ago",
-      type: "milestone",
-    },
-  ];
+  useEffect(() => {
+    (async function () {
+      try {
+        const response = await axios.get("/api/instructor/dashboard", {
+          headers: {
+            "Content-Type": "application/json",
+          },
+          params: { instructorId },
+        });
+        // Axios puts data in response.data
+        const data = response.data;
+
+        if (response.status !== 200) {
+          throw new Error("Failed to fetch dashboard data");
+        }
+        setDashboardData(data);
+        console.log("Dashboard data:", data);
+      } catch (error) {
+        console.error("Error fetching dashboard data:", error);
+      }
+    })();
+  }, []);
 
   return (
     <div className={styles.page}>
@@ -102,17 +92,18 @@ export default function InstructorDashboard() {
                   <div key={course.id} className={styles.courseItem}>
                     <div
                       className={styles.courseBanner}
-                      style={{ backgroundColor: course.color }}
+                      style={{ backgroundColor: "var(--primary)" }}
                     />
                     <div className={styles.courseContent}>
                       <div className={styles.courseInfo}>
                         <h3 className={styles.courseName}>{course.name}</h3>
                         <p className={styles.courseCode}>{course.code}</p>
                       </div>
+                      {/* You may want to fetch student count separately */}
                       <div className={styles.courseMeta}>
                         <div className={styles.metaItem}>
                           <LuUsers size={14} />
-                          <span>{course.students} students</span>
+                          <span>students</span>
                         </div>
                       </div>
                       <Link
@@ -142,28 +133,26 @@ export default function InstructorDashboard() {
                 {assignments.map((assignment) => (
                   <Link
                     key={assignment.id}
-                    href={`/instructor/courses/${assignment.course.toLowerCase()}/assignments/${
-                      assignment.id
-                    }`}
+                    href={`/instructor/courses/${assignment.course_id}/assignments/${assignment.id}`}
                     className={styles.assignmentItem}
                   >
                     <div className={styles.assignmentContent}>
-                      <p className={styles.assignmentName}>{assignment.name}</p>
+                      <p className={styles.assignmentName}>
+                        {assignment.title}
+                      </p>
                       <p className={styles.assignmentCourse}>
-                        {assignment.course}
+                        {courses.find((c) => c.id === assignment.course_id)
+                          ?.code ?? assignment.course_id}
                       </p>
                       <div className={styles.assignmentMeta}>
                         <span className={styles.dueBadge}>
-                          {assignment.due}
+                          {assignment.due_date
+                            ? new Date(assignment.due_date).toLocaleDateString()
+                            : "No due date"}
                         </span>
                       </div>
                     </div>
-                    <div className={styles.ungradedBadge}>
-                      <span className={styles.ungradedCount}>
-                        {assignment.ungraded}
-                      </span>
-                      <span className={styles.ungradedLabel}>ungraded</span>
-                    </div>
+                    {/* You may want to fetch ungraded count separately */}
                   </Link>
                 ))}
                 {assignments.length === 0 && (
@@ -189,8 +178,12 @@ export default function InstructorDashboard() {
                     <div className={styles.timelineLine} />
                     <div className={styles.timelineDot} />
                     <div className={styles.activityContent}>
-                      <p className={styles.activityText}>{item.text}</p>
-                      <p className={styles.activityTime}>{item.time}</p>
+                      <p className={styles.activityText}>{item.description}</p>
+                      <p className={styles.activityTime}>
+                        {item.created_at
+                          ? new Date(item.created_at).toLocaleTimeString()
+                          : ""}
+                      </p>
                     </div>
                   </div>
                 ))}
