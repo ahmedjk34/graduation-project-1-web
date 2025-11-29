@@ -366,23 +366,6 @@ export default function AuthenticationPage() {
                         />
                         Google
                       </button>
-
-                      <div
-                        className={`${styles.inlinePanel} ${styles.infoSurface}`}
-                        style={{ marginTop: "16px" }}
-                      >
-                        <p className={styles.smallHeading}>
-                          <LuInfo className={styles.buttonIcon} /> Test accounts
-                        </p>
-                        <ul className={styles.hintList}>
-                          <li>Student: ahmed@najah.edu</li>
-                          <li>Professor: sarah@najah.edu</li>
-                          <li>Admin: admin@najah.edu</li>
-                          <li className={styles.hintNote}>
-                            Any password works
-                          </li>
-                        </ul>
-                      </div>
                     </form>
                   )}
                 </div>
@@ -484,7 +467,7 @@ export default function AuthenticationPage() {
                               Select your role
                             </option>
                             <option value="student">Student</option>
-                            <option value="professor">Professor</option>
+                            <option value="instructor">Instructor</option>
                           </select>
                         </div>
                         {signupErrors.role && (

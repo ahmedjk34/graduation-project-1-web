@@ -25,7 +25,7 @@ export const signupSchema = yup
       .email("Enter a valid email"),
     role: yup
       .string()
-      .oneOf(["student", "professor"], "Select a role")
+      .oneOf(["student", "instructor"], "Select a role")
       .required("Select a role"),
     password: yup
       .string()
