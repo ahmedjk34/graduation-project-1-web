@@ -15,3 +15,12 @@ As for Supabase Auth implementation, I implemented it in many projects before, I
 [https://supabase.com/docs/guides/getting-started/tutorials/with-nextjs]
 
 ---
+
+for nextjs api routes:
+[https://nextjs.org/docs/app/api-reference/file-conventions/route]
+[https://nextjs.org/docs/app/getting-started/route-handlers]
+
+---
+
+for supabase RPC functions call (creating them is via basic psql, but calling them from js is via rpc method):
+[https://supabase.com/docs/reference/javascript/rpc]
