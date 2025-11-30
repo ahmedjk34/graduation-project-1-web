@@ -20,6 +20,7 @@ import {
 import axios from "axios";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { ActivityLogEntry, Assignment, Course } from "@/types";
+import { formatDate, formatTime } from "@/utils/generalUtils";
 
 type DashboardData = {
   activeCourses: Course[];
@@ -123,22 +124,6 @@ export default function InstructorDashboard() {
         behavior: "smooth",
       });
     }
-  };
-
-  const formatDate = (dateString?: string | null) => {
-    if (!dateString) return "No date";
-    return new Date(dateString).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  const formatTime = (dateString?: string | null) => {
-    if (!dateString) return "";
-    return new Date(dateString).toLocaleTimeString("en-US", {
-      hour: "2-digit",
-      minute: "2-digit",
-    });
   };
 
   return (
@@ -400,7 +385,6 @@ export default function InstructorDashboard() {
                           <div className={styles.activityMeta}>
                             <span className={styles.activityTime}>
                               {formatDate(item.created_at)} •{" "}
-                              {formatTime(item.created_at)}
                             </span>
                             {item.course_code && (
                               <span className={styles.activityCourseBadge}>
