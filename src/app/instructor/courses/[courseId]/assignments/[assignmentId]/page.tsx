@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
@@ -14,59 +15,130 @@ import {
   LuDownload,
 } from "react-icons/lu";
 import { formatAssignmentGrade } from "@/utils/uiUtils";
+import type { Assignment, Submission } from "@/types";
 
 export default function InstructorAssignmentDetail() {
   const params = useParams();
   const courseId = params.courseId as string;
   const assignmentId = params.assignmentId as string;
 
-  const assignment = {
-    id: assignmentId,
-    title: "RC Circuit Analysis",
-    course: "ECOM2301 - Electrical Circuits I",
-    dueDate: "2024-01-20",
-    status: "Published",
-    description:
-      "This assignment covers RC circuit analysis and filter design principles. Students will learn to analyze first-order circuits and understand frequency response characteristics.",
-    instructions:
-      "Design and analyze an RC low-pass filter with a cutoff frequency of 1kHz. Calculate the time constant and verify using simulation. Submit your circuit design and analysis report.",
-    templateName: "Lab 2: RC circuit template",
+  const [assignment, setAssignment] = useState<Assignment | null>(null);
+  const [submissions, setSubmissions] = useState<Submission[]>([]);
+
+  useEffect(() => {
+    async function fetchAssignmentDetail() {
+      if (!assignmentId) return;
+      try {
+        const response = await fetch(
+          `/api/instructor/courses/${courseId}/assignments/${assignmentId}`
+        );
+        if (!response.ok) throw new Error("Failed to fetch assignment");
+        const data = await response.json();
+        setAssignment(data.assignment);
+        setSubmissions(data.submissions ?? []);
+      } catch (error) {
+        console.error("Error fetching assignment:", error);
+        setAssignment(null);
+        setSubmissions([]);
+      }
+    }
+
+    fetchAssignmentDetail();
+  }, [courseId, assignmentId]);
+
+  const maxPoints = assignment?.max_points ?? 100;
+
+  const courseLabel = assignment
+    ? [assignment.course_code, assignment.course_name]
+        .filter(Boolean)
+        .join(" - ")
+    : "";
+
+  const dueDateLabel = assignment?.due_date
+    ? new Date(assignment.due_date).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : "No due date";
+
+  const totalSubmissions = submissions.length;
+  const gradedCount = submissions.filter(
+    (submission) => submission.status === "graded"
+  ).length;
+  const toGradeCount = totalSubmissions - gradedCount;
+  const averageScore = useMemo(() => {
+    const graded = submissions.filter(
+      (submission) =>
+        submission.status === "graded" && submission.grade !== null
+    );
+    if (graded.length === 0) return null;
+    const total = graded.reduce(
+      (sum, submission) => sum + (submission.grade ?? 0),
+      0
+    );
+    return total / graded.length;
+  }, [submissions]);
+
+  const lateCount =
+    assignment?.due_date && submissions.length
+      ? submissions.filter((submission) => {
+          if (!submission.submitted_at) return false;
+          return (
+            new Date(submission.submitted_at) >
+            new Date(assignment.due_date as string)
+          );
+        }).length
+      : 0;
+
+  const formatSubmittedAt = (submittedAt?: string | null) => {
+    if (!submittedAt) return "Not submitted";
+    return new Date(submittedAt).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
-  // Note: Assignment grades are numeric scores out of max_points (100 or 10)
-  // NOT letter grades - those are only for overall course grades
-  const maxPoints = 100; // From assignment.max_points in DB
+  const formatSubmissionStatus = (status: Submission["status"]) => {
+    switch (status) {
+      case "graded":
+        return "Graded";
+      case "submitted":
+        return "Submitted";
+      case "in_progress":
+        return "In Progress";
+      case "not_started":
+      default:
+        return "Not Started";
+    }
+  };
 
-  const submissions = [
-    {
-      id: "1",
-      studentName: "Ahmed Mohammed",
-      submittedAt: "2024-01-14 16:45",
-      status: "Graded",
-      score: 92, // Score out of maxPoints
-    },
-    {
-      id: "2",
-      studentName: "Sara Ali",
-      submittedAt: "2024-01-15 10:20",
-      status: "Graded",
-      score: 88, // Score out of maxPoints
-    },
-    {
-      id: "3",
-      studentName: "Omar Hassan",
-      submittedAt: "2024-01-16 14:30",
-      status: "Submitted",
-      score: null,
-    },
-    {
-      id: "4",
-      studentName: "Layla Ibrahim",
-      submittedAt: "2024-01-17 09:15",
-      status: "Submitted",
-      score: null,
-    },
-  ];
+  if (!assignment) {
+    return (
+      <div className={styles.page}>
+        <Header />
+        <main className={styles.main}>
+          <div className={styles.container}>
+            <div className={styles.card}>
+              <p>Assignment not found.</p>
+              <Link
+                href={`/instructor/courses/${courseId}/assignments`}
+                className={styles.backLink}
+              >
+                <LuArrowLeft size={16} />
+                <span>Back to Assignments</span>
+              </Link>
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>
@@ -95,11 +167,11 @@ export default function InstructorAssignmentDetail() {
               <div className={styles.metaRow}>
                 <div className={styles.metaItem}>
                   <LuFileText size={16} />
-                  <span>{assignment.course}</span>
+                  <span>{courseLabel || "Course"}</span>
                 </div>
                 <div className={styles.metaItem}>
                   <LuClock size={16} />
-                  <span>Due {assignment.dueDate}</span>
+                  <span>Due {dueDateLabel}</span>
                 </div>
               </div>
             </div>
@@ -117,10 +189,14 @@ export default function InstructorAssignmentDetail() {
                   <h2 className={styles.sectionTitle}>Student Submissions</h2>
                   <div className={styles.filterTabs}>
                     <button className={`${styles.tab} ${styles.activeTab}`}>
-                      All (38)
+                      All ({totalSubmissions})
                     </button>
-                    <button className={styles.tab}>To Grade (6)</button>
-                    <button className={styles.tab}>Graded (32)</button>
+                    <button className={styles.tab}>
+                      To Grade ({Math.max(toGradeCount, 0)})
+                    </button>
+                    <button className={styles.tab}>
+                      Graded ({gradedCount})
+                    </button>
                   </div>
                 </div>
 
@@ -136,54 +212,72 @@ export default function InstructorAssignmentDetail() {
                       </tr>
                     </thead>
                     <tbody>
-                      {submissions.map((submission) => (
-                        <tr key={submission.id}>
-                          <td>
-                            <div className={styles.studentCell}>
-                              <div className={styles.avatar}>
-                                {submission.studentName.charAt(0)}
+                      {submissions.map((submission) => {
+                        const studentName =
+                          submission.student_name ?? "Unknown Student";
+                        const statusLabel = formatSubmissionStatus(
+                          submission.status
+                        );
+                        const isGraded = submission.status === "graded";
+                        return (
+                          <tr key={submission.id}>
+                            <td>
+                              <div className={styles.studentCell}>
+                                <div className={styles.avatar}>
+                                  {studentName.charAt(0)}
+                                </div>
+                                <span className={styles.studentName}>
+                                  {studentName}
+                                </span>
                               </div>
-                              <span className={styles.studentName}>
-                                {submission.studentName}
+                            </td>
+                            <td className={styles.cellMuted}>
+                              {formatSubmittedAt(submission.submitted_at)}
+                            </td>
+                            <td>
+                              <span
+                                className={`${styles.statusTag} ${
+                                  isGraded
+                                    ? styles.tagSuccess
+                                    : styles.tagWarning
+                                }`}
+                              >
+                                {statusLabel}
                               </span>
+                            </td>
+                            <td>
+                              {submission.grade !== null &&
+                              submission.grade !== undefined ? (
+                                <span className={styles.gradeText}>
+                                  {formatAssignmentGrade(
+                                    Number(submission.grade),
+                                    maxPoints
+                                  )}
+                                </span>
+                              ) : (
+                                <span className={styles.muted}>—</span>
+                              )}
+                            </td>
+                            <td>
+                              <Link
+                                href={`/submissions/${submission.id}`}
+                                className={styles.actionLink}
+                              >
+                                Review
+                              </Link>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {submissions.length === 0 && (
+                        <tr>
+                          <td colSpan={5}>
+                            <div className={styles.emptyState}>
+                              No submissions yet.
                             </div>
                           </td>
-                          <td className={styles.cellMuted}>
-                            {submission.submittedAt}
-                          </td>
-                          <td>
-                            <span
-                              className={`${styles.statusTag} ${
-                                submission.status === "Graded"
-                                  ? styles.tagSuccess
-                                  : styles.tagWarning
-                              }`}
-                            >
-                              {submission.status}
-                            </span>
-                          </td>
-                          <td>
-                            {submission.score !== null ? (
-                              <span className={styles.gradeText}>
-                                {formatAssignmentGrade(
-                                  submission.score,
-                                  maxPoints
-                                )}
-                              </span>
-                            ) : (
-                              <span className={styles.muted}>—</span>
-                            )}
-                          </td>
-                          <td>
-                            <Link
-                              href={`/submissions/${submission.id}`}
-                              className={styles.actionLink}
-                            >
-                              Review
-                            </Link>
-                          </td>
                         </tr>
-                      ))}
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -196,37 +290,21 @@ export default function InstructorAssignmentDetail() {
               <div className={styles.card}>
                 <h3 className={styles.cardTitleSmall}>Assignment Details</h3>
 
-                <div style={{ marginBottom: "1.5rem" }}>
-                  <h4
-                    style={{
-                      fontSize: "0.875rem",
-                      fontWeight: 600,
-                      marginBottom: "0.5rem",
-                      color: "var(--muted-foreground)",
-                    }}
-                  >
-                    Description
-                  </h4>
-                  <p className={styles.description}>{assignment.description}</p>
-                </div>
-
-                <div style={{ marginBottom: "1.5rem" }}>
-                  <h4
-                    style={{
-                      fontSize: "0.875rem",
-                      fontWeight: 600,
-                      marginBottom: "0.5rem",
-                      color: "var(--muted-foreground)",
-                    }}
-                  >
-                    Instructions
-                  </h4>
+                <div className={styles.detailSection}>
+                  <h4 className={styles.detailLabel}>Description</h4>
                   <p className={styles.description}>
-                    {assignment.instructions}
+                    {assignment.description || "No description provided."}
                   </p>
                 </div>
 
-                {assignment.templateName && (
+                <div className={styles.detailSection}>
+                  <h4 className={styles.detailLabel}>Instructions</h4>
+                  <p className={styles.description}>
+                    {assignment.instructions || "No instructions provided."}
+                  </p>
+                </div>
+
+                {assignment.template_id && (
                   <div className={styles.attachmentBox}>
                     <div className={styles.attachmentIcon}>
                       <LuCircleCheck size={20} />
@@ -236,7 +314,7 @@ export default function InstructorAssignmentDetail() {
                         Linked Template
                       </span>
                       <span className={styles.attachmentName}>
-                        {assignment.templateName}
+                        Template ID: {assignment.template_id}
                       </span>
                     </div>
                     <button className={styles.iconButton}>
@@ -251,15 +329,17 @@ export default function InstructorAssignmentDetail() {
                 <h3 className={styles.cardTitleSmall}>Performance</h3>
                 <div className={styles.statsGrid}>
                   <div className={styles.statBox}>
-                    <span className={styles.statValue}>88.5</span>
+                    <span className={styles.statValue}>
+                      {averageScore !== null ? averageScore.toFixed(1) : "—"}
+                    </span>
                     <span className={styles.statLabel}>Avg Score</span>
                   </div>
                   <div className={styles.statBox}>
-                    <span className={styles.statValue}>38</span>
+                    <span className={styles.statValue}>{totalSubmissions}</span>
                     <span className={styles.statLabel}>Submitted</span>
                   </div>
                   <div className={styles.statBox}>
-                    <span className={styles.statValue}>7</span>
+                    <span className={styles.statValue}>{lateCount}</span>
                     <span className={styles.statLabel}>Late</span>
                   </div>
                 </div>
