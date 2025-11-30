@@ -5,15 +5,14 @@ import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter, useSearchParams } from "next/navigation";
 import axios from "axios";
-import { 
-  LuMail, 
-  LuLock, 
-  LuUser, 
-  LuGraduationCap, 
+import {
+  LuMail,
+  LuLock,
+  LuUser,
+  LuGraduationCap,
   LuCpu,
   LuArrowRight,
-  LuAlertCircle,
-  LuInfo
+  LuInfo,
 } from "react-icons/lu";
 import styles from "@/styles/authentication-page.module.css";
 import {
@@ -159,11 +158,12 @@ export default function AuthenticationPage() {
     <div className={styles.authPageContainer}>
       <main className={styles.contentArea}>
         <div className={styles.contentWrapper}>
-          
           <div className={styles.headerSection}>
             <LuCpu className={styles.brandIcon} />
             <h1 className={styles.brandTitle}>CircuitAI</h1>
-            <p className={styles.brandSubtitle}>Intelligent Circuit Simulation & Analysis</p>
+            <p className={styles.brandSubtitle}>
+              Intelligent Circuit Simulation & Analysis
+            </p>
           </div>
 
           <section className={styles.panel}>
@@ -257,7 +257,7 @@ export default function AuthenticationPage() {
                           className={`${styles.inlinePanel} ${styles.errorSurface}`}
                         >
                           <p className={styles.errorText}>
-                            <LuAlertCircle />
+                            <LuInfo />
                             {error}
                           </p>
                         </div>
@@ -269,7 +269,7 @@ export default function AuthenticationPage() {
                           <p className={styles.smallHeading}>{success}</p>
                         </div>
                       )}
-                      
+
                       <div className={styles.groupStack}>
                         <div className={styles.fieldStack}>
                           <label
@@ -289,8 +289,10 @@ export default function AuthenticationPage() {
                             />
                           </div>
                           {loginErrors.email && (
-                            <p className={`${styles.helperText} ${styles.errorHelperText}`}>
-                              <LuAlertCircle size={12} />
+                            <p
+                              className={`${styles.helperText} ${styles.errorHelperText}`}
+                            >
+                              <LuInfo size={12} />
                               {loginErrors.email.message}
                             </p>
                           )}
@@ -312,8 +314,10 @@ export default function AuthenticationPage() {
                             />
                           </div>
                           {loginErrors.password && (
-                            <p className={`${styles.helperText} ${styles.errorHelperText}`}>
-                              <LuAlertCircle size={12} />
+                            <p
+                              className={`${styles.helperText} ${styles.errorHelperText}`}
+                            >
+                              <LuInfo size={12} />
                               {loginErrors.password.message}
                             </p>
                           )}
@@ -325,13 +329,16 @@ export default function AuthenticationPage() {
                         disabled={isLoginSubmitting}
                         className={`${styles.actionButton} ${styles.actionButtonBlock}`}
                       >
-                        {isLoginSubmitting ? "Logging in..." : (
+                        {isLoginSubmitting ? (
+                          "Logging in..."
+                        ) : (
                           <>
-                            Log in <LuArrowRight className={styles.buttonIcon} />
+                            Log in{" "}
+                            <LuArrowRight className={styles.buttonIcon} />
                           </>
                         )}
                       </button>
-                      
+
                       <button
                         type="button"
                         onClick={() => setShowForgotPassword(true)}
@@ -350,32 +357,15 @@ export default function AuthenticationPage() {
                         disabled={isLoginSubmitting}
                         className={`${styles.actionButton} ${styles.actionButtonBlock} ${styles.actionButtonSecondary}`}
                       >
-                        <img 
-                          src="https://www.google.com/favicon.ico" 
-                          alt="" 
-                          width="20" 
-                          height="20" 
-                          style={{marginRight: '8px', opacity: 0.8}} 
+                        <img
+                          src="https://www.google.com/favicon.ico"
+                          alt=""
+                          width="20"
+                          height="20"
+                          style={{ marginRight: "8px", opacity: 0.8 }}
                         />
                         Google
                       </button>
-
-                      <div
-                        className={`${styles.inlinePanel} ${styles.infoSurface}`}
-                        style={{ marginTop: '16px' }}
-                      >
-                        <p className={styles.smallHeading}>
-                          <LuInfo className={styles.buttonIcon} /> Test accounts
-                        </p>
-                        <ul className={styles.hintList}>
-                          <li>Student: ahmed@najah.edu</li>
-                          <li>Professor: sarah@najah.edu</li>
-                          <li>Admin: admin@najah.edu</li>
-                          <li className={styles.hintNote}>
-                            Any password works
-                          </li>
-                        </ul>
-                      </div>
                     </form>
                   )}
                 </div>
@@ -392,7 +382,7 @@ export default function AuthenticationPage() {
                         className={`${styles.inlinePanel} ${styles.errorSurface}`}
                       >
                         <p className={styles.errorText}>
-                          <LuAlertCircle />
+                          <LuInfo />
                           {error}
                         </p>
                       </div>
@@ -422,8 +412,10 @@ export default function AuthenticationPage() {
                           />
                         </div>
                         {signupErrors.name && (
-                          <p className={`${styles.helperText} ${styles.errorHelperText}`}>
-                            <LuAlertCircle size={12} />
+                          <p
+                            className={`${styles.helperText} ${styles.errorHelperText}`}
+                          >
+                            <LuInfo size={12} />
                             {signupErrors.name.message}
                           </p>
                         )}
@@ -449,8 +441,10 @@ export default function AuthenticationPage() {
                           Use your An-Najah email if possible
                         </p>
                         {signupErrors.email && (
-                          <p className={`${styles.helperText} ${styles.errorHelperText}`}>
-                            <LuAlertCircle size={12} />
+                          <p
+                            className={`${styles.helperText} ${styles.errorHelperText}`}
+                          >
+                            <LuInfo size={12} />
                             {signupErrors.email.message}
                           </p>
                         )}
@@ -473,12 +467,14 @@ export default function AuthenticationPage() {
                               Select your role
                             </option>
                             <option value="student">Student</option>
-                            <option value="professor">Professor</option>
+                            <option value="instructor">Instructor</option>
                           </select>
                         </div>
                         {signupErrors.role && (
-                          <p className={`${styles.helperText} ${styles.errorHelperText}`}>
-                            <LuAlertCircle size={12} />
+                          <p
+                            className={`${styles.helperText} ${styles.errorHelperText}`}
+                          >
+                            <LuInfo size={12} />
                             {signupErrors.role.message}
                           </p>
                         )}
@@ -500,8 +496,10 @@ export default function AuthenticationPage() {
                           />
                         </div>
                         {signupErrors.password && (
-                          <p className={`${styles.helperText} ${styles.errorHelperText}`}>
-                            <LuAlertCircle size={12} />
+                          <p
+                            className={`${styles.helperText} ${styles.errorHelperText}`}
+                          >
+                            <LuInfo size={12} />
                             {signupErrors.password.message}
                           </p>
                         )}
@@ -523,26 +521,29 @@ export default function AuthenticationPage() {
                           />
                         </div>
                         {signupErrors.confirm && (
-                          <p className={`${styles.helperText} ${styles.errorHelperText}`}>
-                            <LuAlertCircle size={12} />
+                          <p
+                            className={`${styles.helperText} ${styles.errorHelperText}`}
+                          >
+                            <LuInfo size={12} />
                             {signupErrors.confirm.message}
                           </p>
                         )}
                       </div>
                     </div>
-                    
+
                     <button
                       type="submit"
                       disabled={isSignupSubmitting}
                       className={`${styles.actionButton} ${styles.actionButtonBlock}`}
                     >
-                      {isSignupSubmitting
-                        ? "Creating account..."
-                        : (
-                          <>
-                            Create account <LuArrowRight className={styles.buttonIcon} />
-                          </>
-                        )}
+                      {isSignupSubmitting ? (
+                        "Creating account..."
+                      ) : (
+                        <>
+                          Create account{" "}
+                          <LuArrowRight className={styles.buttonIcon} />
+                        </>
+                      )}
                     </button>
 
                     <div className={styles.divider}>
@@ -555,12 +556,12 @@ export default function AuthenticationPage() {
                       disabled={isSignupSubmitting}
                       className={`${styles.actionButton} ${styles.actionButtonBlock} ${styles.actionButtonSecondary}`}
                     >
-                      <img 
-                        src="https://www.google.com/favicon.ico" 
-                        alt="" 
-                        width="20" 
-                        height="20" 
-                        style={{marginRight: '8px', opacity: 0.8}} 
+                      <img
+                        src="https://www.google.com/favicon.ico"
+                        alt=""
+                        width="20"
+                        height="20"
+                        style={{ marginRight: "8px", opacity: 0.8 }}
                       />
                       Google
                     </button>
