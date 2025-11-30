@@ -1,0 +1,448 @@
+.page {
+  --page-bg: var(--background);
+  --text-main: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --border-color: var(--border);
+  --card-bg: var(--card);
+  --primary-color: var(--primary);
+  --secondary-bg: var(--secondary);
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--page-bg);
+  color: var(--text-main);
+}
+
+.main {
+  flex: 1;
+  padding: 3rem 1.5rem;
+}
+
+.container {
+  width: 100%;
+  margin: 0 auto;
+  max-width: 1400px;
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+}
+
+.header {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.headerContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--text-main);
+  background: linear-gradient(
+    135deg,
+    var(--text-main) 0%,
+    color-mix(in srgb, var(--text-main) 80%, var(--primary-color)) 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.2;
+}
+
+.subtitle {
+  font-size: 1.125rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2rem;
+  animation: fadeInUp 0.8s ease-out;
+}
+
+.card {
+  position: relative;
+  background-color: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
+  overflow: hidden;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  isolation: isolate;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  padding: 2px;
+  background: linear-gradient(135deg, transparent, transparent);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.card:hover::before {
+  opacity: 1;
+}
+
+.card:hover {
+  transform: translateY(-8px) scale(1.02);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.25);
+  border-color: transparent;
+}
+
+.cardGradient {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 120px;
+  opacity: 0.15;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.card:hover .cardGradient {
+  opacity: 0.25;
+}
+
+.cardContent {
+  position: relative;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  z-index: 1;
+}
+
+.cardIconWrapper {
+  display: flex;
+  align-items: flex-start;
+}
+
+.cardIcon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.cardIcon::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  opacity: 0.2;
+  transition: opacity 0.4s ease;
+}
+
+.card:hover .cardIcon {
+  transform: scale(1.1) rotate(5deg);
+}
+
+.cardText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.cardTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-main);
+  transition: color 0.3s ease;
+  letter-spacing: -0.01em;
+}
+
+.cardDescription {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  font-weight: 400;
+}
+
+.cardAction {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-top: auto;
+  transition: all 0.3s ease;
+}
+
+.card:hover .cardAction {
+  color: var(--text-main);
+  transform: translateX(4px);
+}
+
+.cardActionText {
+  transition: transform 0.3s ease;
+}
+
+.card:hover .cardActionText {
+  transform: translateX(2px);
+}
+
+/* Users Card - Blue Theme */
+.cardUsers {
+  --card-theme: #3b82f6;
+  --card-theme-light: #60a5fa;
+  --card-theme-dark: #2563eb;
+}
+
+.cardUsers .cardGradient {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 50%,
+    var(--card-theme-dark) 100%
+  );
+}
+
+.cardUsers::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+}
+
+.cardUsers .cardIcon {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+  color: white;
+  box-shadow: 0 8px 24px -4px color-mix(in srgb, var(--card-theme) 40%, transparent);
+}
+
+.cardUsers .cardIcon::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme-light) 0%,
+    var(--card-theme) 100%
+  );
+}
+
+.cardUsers:hover {
+  box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
+}
+
+/* Courses Card - Purple Theme */
+.cardCourses {
+  --card-theme: #8b5cf6;
+  --card-theme-light: #a78bfa;
+  --card-theme-dark: #7c3aed;
+}
+
+.cardCourses .cardGradient {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 50%,
+    var(--card-theme-dark) 100%
+  );
+}
+
+.cardCourses::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+}
+
+.cardCourses .cardIcon {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+  color: white;
+  box-shadow: 0 8px 24px -4px color-mix(in srgb, var(--card-theme) 40%, transparent);
+}
+
+.cardCourses .cardIcon::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme-light) 0%,
+    var(--card-theme) 100%
+  );
+}
+
+.cardCourses:hover {
+  box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
+}
+
+/* System Health Card - Green Theme */
+.cardHealth {
+  --card-theme: #10b981;
+  --card-theme-light: #34d399;
+  --card-theme-dark: #059669;
+}
+
+.cardHealth .cardGradient {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 50%,
+    var(--card-theme-dark) 100%
+  );
+}
+
+.cardHealth::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+}
+
+.cardHealth .cardIcon {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+  color: white;
+  box-shadow: 0 8px 24px -4px color-mix(in srgb, var(--card-theme) 40%, transparent);
+}
+
+.cardHealth .cardIcon::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme-light) 0%,
+    var(--card-theme) 100%
+  );
+}
+
+.cardHealth:hover {
+  box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
+}
+
+/* Analytics Card - Orange/Amber Theme */
+.cardAnalytics {
+  --card-theme: #f59e0b;
+  --card-theme-light: #fbbf24;
+  --card-theme-dark: #d97706;
+}
+
+.cardAnalytics .cardGradient {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 50%,
+    var(--card-theme-dark) 100%
+  );
+}
+
+.cardAnalytics::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+}
+
+.cardAnalytics .cardIcon {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+  color: white;
+  box-shadow: 0 8px 24px -4px color-mix(in srgb, var(--card-theme) 40%, transparent);
+}
+
+.cardAnalytics .cardIcon::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme-light) 0%,
+    var(--card-theme) 100%
+  );
+}
+
+.cardAnalytics:hover {
+  box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Stagger animation for cards */
+.grid > *:nth-child(1) {
+  animation-delay: 0.1s;
+}
+
+.grid > *:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.grid > *:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.grid > *:nth-child(4) {
+  animation-delay: 0.4s;
+}
+
+@media (max-width: 768px) {
+  .main {
+    padding: 2rem 1rem;
+  }
+
+  .title {
+    font-size: 2rem;
+  }
+
+  .subtitle {
+    font-size: 1rem;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .cardContent {
+    padding: 1.5rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
