@@ -1,6 +1,13 @@
 "use server";
 import { createAnonClient } from "@/lib/supabase/server";
-import type { Course, Assignment, ActivityLogEntry, Submission } from "@/types";
+import type {
+  Course,
+  Assignment,
+  ActivityLogEntry,
+  Submission,
+  CourseModule,
+  CircuitTemplate,
+} from "@/types";
 import type {
   DashboardCourseRow,
   DashboardAssignment,
@@ -16,6 +23,13 @@ interface DashboardData {
 interface AssignmentDetail {
   assignment: Assignment;
   submissions: Submission[];
+}
+
+interface CourseDetail {
+  course: Course;
+  modules: CourseModule[];
+  assignments: Assignment[];
+  templates: CircuitTemplate[];
 }
 
 export async function getInstructorDashboardData(
@@ -73,6 +87,8 @@ export async function getInstructorDashboardData(
       max_points: a.max_points,
       status: a.status,
       template_id: a.template_id,
+      created_at: a.created_at,
+      updated_at: a.updated_at,
       ungraded_count: a.ungraded_count ?? 0,
       submission_count: a.submission_count ?? 0,
       graded_count: a.graded_count ?? 0,
@@ -173,18 +189,80 @@ export async function getAssignmentInfoInstructor(
     id: s.id,
     assignment_id: s.assignment_id,
     student_id: s.student_id,
+    circuit_id: s.circuit_id,
     status: s.status,
     submitted_at: s.submitted_at,
     grade: s.grade ? Number(s.grade) : null,
     feedback: s.feedback,
     graded_at: s.graded_at,
     graded_by: s.graded_by,
-    circuit_id: s.circuit_id,
+    created_at: s.created_at,
+    updated_at: s.updated_at,
     student_name: s.student?.full_name ?? null,
   }));
 
   return {
     assignment: assignmentData as Assignment,
     submissions,
+  };
+}
+
+export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
+  const supabase = await createAnonClient();
+
+  // Fetch course from view (includes student_count, total_assignments)
+  const { data: courseData, error: courseError } = await supabase
+    .from("courses_with_counts")
+    .select("*")
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error fetching course: " + courseError.message);
+  }
+
+  if (!courseData) {
+    throw new Error("Course not found");
+  }
+
+  // Fetch modules ordered by order_index
+  const { data: modulesData, error: modulesError } = await supabase
+    .from("course_modules")
+    .select("*")
+    .eq("course_id", courseId)
+    .order("order_index", { ascending: true, nullsFirst: false });
+
+  if (modulesError) {
+    throw new Error("Error fetching modules: " + modulesError.message);
+  }
+
+  // Fetch assignments from view (includes submission_count, student_count)
+  const { data: assignmentsData, error: assignmentsError } = await supabase
+    .from("instructor_assignments_with_stats")
+    .select("*")
+    .eq("course_id", courseId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  if (assignmentsError) {
+    throw new Error("Error fetching assignments: " + assignmentsError.message);
+  }
+
+  // Fetch templates for this course
+  const { data: templatesData, error: templatesError } = await supabase
+    .from("circuit_templates")
+    .select("*")
+    .eq("course_id", courseId)
+    .order("created_at", { ascending: false });
+
+  if (templatesError) {
+    throw new Error("Error fetching templates: " + templatesError.message);
+  }
+
+  return {
+    course: courseData as Course,
+    modules: (modulesData ?? []) as CourseModule[],
+    assignments: (assignmentsData ?? []) as Assignment[],
+    templates: (templatesData ?? []) as CircuitTemplate[],
   };
 }
