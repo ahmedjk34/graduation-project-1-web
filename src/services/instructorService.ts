@@ -1,6 +1,6 @@
 "use server";
 import { createAnonClient } from "@/lib/supabase/server";
-import type { Course, Assignment, ActivityLogEntry } from "@/types";
+import type { Course, Assignment, ActivityLogEntry, Submission } from "@/types";
 import type {
   DashboardCourseRow,
   DashboardAssignment,
@@ -11,6 +11,11 @@ interface DashboardData {
   activeCourses: Course[];
   assignments: Assignment[];
   activities: ActivityLogEntry[];
+}
+
+interface AssignmentDetail {
+  assignment: Assignment;
+  submissions: Submission[];
 }
 
 export async function getInstructorDashboardData(
@@ -129,7 +134,57 @@ export async function getInstructorAssignmentsData(
     throw new Error("Error fetching instructor assignments: " + error.message);
   }
 
-  console.log("Fetched assignments data:", data);
-
   return (data ?? []) as Assignment[];
+}
+
+export async function getAssignmentInfoInstructor(
+  assignmentId: string
+): Promise<AssignmentDetail> {
+  const supabase = await createAnonClient();
+
+  const { data: assignmentData, error: assignmentError } = await supabase
+    .from("instructor_assignments_with_stats")
+    .select("*")
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  if (assignmentError) {
+    throw new Error("Error fetching assignment: " + assignmentError.message);
+  }
+
+  if (!assignmentData) {
+    throw new Error("Assignment not found");
+  }
+
+  // Fetch submissions with ordering: submitted first, graded last
+  const { data: submissionsData, error: submissionsError } = await supabase
+    .from("submissions")
+    .select("*, student:profiles!submissions_student_id_fkey(full_name)")
+    .eq("assignment_id", assignmentId)
+    .order("status", { ascending: false }) // submitted comes before graded (desc order)
+    .order("submitted_at", { ascending: false, nullsFirst: false });
+
+  if (submissionsError) {
+    throw new Error("Error fetching submissions: " + submissionsError.message);
+  }
+
+  // Map submissions
+  const submissions: Submission[] = (submissionsData ?? []).map((s) => ({
+    id: s.id,
+    assignment_id: s.assignment_id,
+    student_id: s.student_id,
+    status: s.status,
+    submitted_at: s.submitted_at,
+    grade: s.grade ? Number(s.grade) : null,
+    feedback: s.feedback,
+    graded_at: s.graded_at,
+    graded_by: s.graded_by,
+    circuit_id: s.circuit_id,
+    student_name: s.student?.full_name ?? null,
+  }));
+
+  return {
+    assignment: assignmentData as Assignment,
+    submissions,
+  };
 }
