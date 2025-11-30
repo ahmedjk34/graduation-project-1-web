@@ -101,6 +101,20 @@ export interface Assignment {
   student_count?: number;
 }
 
+export interface Submission {
+  id: string;
+  assignment_id: string;
+  student_id: string;
+  status: SubmissionStatus;
+  submitted_at?: string | null;
+  grade?: number | null;
+  feedback?: string | null;
+  graded_at?: string | null;
+  graded_by?: string | null;
+  circuit_id?: string | null;
+  student_name?: string | null;
+}
+
 export interface ActivityLogEntry {
   id: string;
   user_id?: string | null;

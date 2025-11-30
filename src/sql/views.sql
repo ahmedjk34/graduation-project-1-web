@@ -26,10 +26,14 @@ LEFT JOIN (
 -- This view will be used to simplify the fetching for assignment info, whether in /assignments or assignment details
 -- It includes submission stats and course info
 -- This will help reduce complex joins in application queries
-CREATE VIEW public.instructor_assignments_with_stats AS
+CREATE OR REPLACE VIEW public.instructor_assignments_with_stats AS
 SELECT
   a.*,
   c.instructor_id,
+  c.code AS course_code,
+  c.name AS course_name,
+  c.semester AS course_semester,
+  c.description AS course_description,
 
   -- number of students enrolled in the course for this assignment
   (
