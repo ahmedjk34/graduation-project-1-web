@@ -45,7 +45,7 @@ BEGIN
 	RETURN QUERY
 	WITH active_courses AS (
 		SELECT c.*
-		FROM public.courses c
+		FROM public.courses_with_counts c
 		WHERE c.instructor_id = p_instructor_id
 		  AND c.status = 'active'
 	),
@@ -87,15 +87,11 @@ BEGIN
 	course_stats AS (
 		SELECT
 			ac.id AS course_id,
-			COUNT(DISTINCT ce.student_id)::INT AS student_count,
-			COUNT(DISTINCT ia.id)::INT AS total_assignments,
 			COUNT(DISTINCT cm.id)::INT AS total_modules,
 			(
 				COUNT(DISTINCT cm.id) FILTER (WHERE cm.status = 'Published')
 			)::INT AS published_modules
 		FROM active_courses ac
-		LEFT JOIN public.course_enrollments ce ON ce.course_id = ac.id
-		LEFT JOIN instructor_assignments ia ON ia.course_id = ac.id
 		LEFT JOIN public.course_modules cm ON cm.course_id = ac.id
 		GROUP BY ac.id
 	),
@@ -115,8 +111,8 @@ BEGIN
 		ac.semester AS course_semester,
 		ac.created_at AS course_created_at,
 		ac.updated_at AS course_updated_at,
-		COALESCE(cs.student_count, 0) AS student_count,
-		COALESCE(cs.total_assignments, 0) AS total_assignments,
+		COALESCE(ac.student_count, 0) AS student_count,
+		COALESCE(ac.total_assignments, 0) AS total_assignments,
 		COALESCE(cs.total_modules, 0) AS total_modules,
 		COALESCE(cs.published_modules, 0) AS published_modules,
 		COALESCE(
@@ -178,4 +174,3 @@ BEGIN
 	ORDER BY ac.created_at DESC;
 END;
 $$;
-
