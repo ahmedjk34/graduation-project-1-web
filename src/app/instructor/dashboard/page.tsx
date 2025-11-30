@@ -78,6 +78,8 @@ export default function InstructorDashboard() {
     fetchData();
   }, []);
 
+  // https://www.geeksforgeeks.org/reactjs/difference-between-useeffect-and-uselayouteffect-hook-in-reactjs/
+  // Main purprose is to read layout and set a dynamic height to the activity panel, so the design looks good
   useLayoutEffect(() => {
     if (isLoading) return;
 
