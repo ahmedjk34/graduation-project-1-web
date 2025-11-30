@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -16,9 +16,17 @@ import {
 import { Course } from "@/types";
 
 export default function InstructorCourses() {
+  const [courses, setCourses] = useState<Course[]>([]);
+
   const [search, setSearch] = useState("");
 
-  const [courses, setCourses] = useState<Course[]>([]);
+  //https://www.youtube.com/watch?v=E1cklb4aeXA [this video was one of my favs, I always remember it when i need to filter :) ]
+
+  const filteredCourses = courses.filter(
+    (course) =>
+      course.name.toLowerCase().includes(search.toLowerCase()) ||
+      course.code.toLowerCase().includes(search.toLowerCase())
+  );
 
   const instructorId = "4db83b82-a4dc-4f36-8542-39295d6fbc5d";
 
@@ -79,24 +87,30 @@ export default function InstructorCourses() {
               <table className={styles.table}>
                 <thead>
                   <tr className={styles.tableHeaderRow}>
-                    <th className={styles.tableHeader}>Course</th>
-                    <th className={styles.tableHeader}>Semester</th>
-                    <th className={styles.tableHeader}>Stats</th>
-                    <th className={styles.tableHeader}></th>
+                    <th className={`${styles.tableHeader} ${styles.alignLeft}`}>
+                      Course
+                    </th>
+                    <th
+                      className={`${styles.tableHeader} ${styles.alignCenter}`}
+                    >
+                      Semester
+                    </th>
+                    <th
+                      className={`${styles.tableHeader} ${styles.alignCenter}`}
+                    >
+                      Stats
+                    </th>
+                    <th
+                      className={`${styles.tableHeader} ${styles.alignRight}`}
+                    ></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {courses.map((course) => (
+                  {filteredCourses.map((course) => (
                     <tr key={course.id} className={styles.tableRow}>
-                      <td className={styles.tableCell}>
+                      <td className={`${styles.tableCell} ${styles.alignLeft}`}>
                         <div className={styles.courseCell}>
-                          <div
-                            className={styles.courseIcon}
-                            // style={{
-                            //   backgroundColor: `color-mix(in srgb, ${course.color} 15%, transparent)`,
-                            //   color: course.color,
-                            // }}
-                          >
+                          <div className={styles.courseIcon}>
                             <LuBook size={20} />
                           </div>
                           <div>
@@ -107,12 +121,16 @@ export default function InstructorCourses() {
                           </div>
                         </div>
                       </td>
-                      <td className={styles.tableCell}>
+                      <td
+                        className={`${styles.tableCell} ${styles.alignCenter}`}
+                      >
                         <span className={styles.semesterBadge}>
                           {course.semester}
                         </span>
                       </td>
-                      <td className={styles.tableCell}>
+                      <td
+                        className={`${styles.tableCell} ${styles.alignCenter}`}
+                      >
                         <div className={styles.statsGroup}>
                           <div className={styles.statItem} title="Students">
                             <LuUsers size={16} />
@@ -124,7 +142,9 @@ export default function InstructorCourses() {
                           </div>
                         </div>
                       </td>
-                      <td className={styles.tableCell}>
+                      <td
+                        className={`${styles.tableCell} ${styles.alignRight}`}
+                      >
                         <Link
                           href={`/instructor/courses/${course.id}`}
                           className={styles.actionButton}
