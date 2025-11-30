@@ -114,3 +114,22 @@ export async function getInstructorCoursesData(
 
   return data ?? [];
 }
+
+export async function getInstructorAssignmentsData(
+  course_id: string
+): Promise<Assignment[]> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("instructor_assignments_with_stats")
+    .select("*")
+    .eq("course_id", course_id);
+
+  if (error) {
+    throw new Error("Error fetching instructor assignments: " + error.message);
+  }
+
+  console.log("Fetched assignments data:", data);
+
+  return (data ?? []) as Assignment[];
+}

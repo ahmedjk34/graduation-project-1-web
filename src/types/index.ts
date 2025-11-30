@@ -69,6 +69,7 @@ export interface Course {
   /** Aggregated from course_modules */
   published_modules?: number;
 }
+
 export interface Assignment {
   id: string;
   course_id?: string;
@@ -91,6 +92,8 @@ export interface Assignment {
   course_code?: string;
   /** Aggregated from courses */
   course_name?: string;
+  /** Aggregated from course_enrollments (per course) */
+  student_count?: number;
 }
 
 export interface ActivityLogEntry {
