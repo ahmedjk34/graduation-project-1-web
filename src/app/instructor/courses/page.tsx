@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -13,31 +13,34 @@ import {
   LuFileText,
   LuChevronRight,
 } from "react-icons/lu";
+import { Course } from "@/types";
 
 export default function InstructorCourses() {
   const [search, setSearch] = useState("");
 
-  //ai generated dummy data
-  const courses = [
-    {
-      id: "1",
-      name: "Electrical Circuits I",
-      code: "ECOM2301",
-      semester: "Spring 2024",
-      students: 45,
-      assignments: 8,
-      color: "var(--primary)",
-    },
-    {
-      id: "2",
-      name: "Digital Logic Design",
-      code: "ECOM2302",
-      semester: "Spring 2024",
-      students: 38,
-      assignments: 6,
-      color: "var(--accent)",
-    },
-  ];
+  const [courses, setCourses] = useState<Course[]>([]);
+
+  const instructorId = "4db83b82-a4dc-4f36-8542-39295d6fbc5d";
+
+  useEffect(() => {
+    (async function () {
+      try {
+        const response = await fetch(
+          `/api/instructor/courses?instructorId=${instructorId}`
+        );
+        const data = await response.json();
+
+        console.log("Courses data:", data);
+
+        if (response.status !== 200) {
+          throw new Error("Failed to fetch dashboard data");
+        }
+        setCourses(data);
+      } catch (error) {
+        console.error("Error fetching courses:", error);
+      }
+    })();
+  }, []);
 
   return (
     <div className={styles.page}>
@@ -89,10 +92,10 @@ export default function InstructorCourses() {
                         <div className={styles.courseCell}>
                           <div
                             className={styles.courseIcon}
-                            style={{
-                              backgroundColor: `color-mix(in srgb, ${course.color} 15%, transparent)`,
-                              color: course.color,
-                            }}
+                            // style={{
+                            //   backgroundColor: `color-mix(in srgb, ${course.color} 15%, transparent)`,
+                            //   color: course.color,
+                            // }}
                           >
                             <LuBook size={20} />
                           </div>
@@ -113,11 +116,11 @@ export default function InstructorCourses() {
                         <div className={styles.statsGroup}>
                           <div className={styles.statItem} title="Students">
                             <LuUsers size={16} />
-                            <span>{course.students}</span>
+                            <span>{course.student_count}</span>
                           </div>
                           <div className={styles.statItem} title="Assignments">
                             <LuFileText size={16} />
-                            <span>{course.assignments}</span>
+                            <span>{course.total_assignments}</span>
                           </div>
                         </div>
                       </td>
