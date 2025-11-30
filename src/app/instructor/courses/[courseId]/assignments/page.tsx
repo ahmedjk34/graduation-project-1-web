@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
@@ -14,38 +14,54 @@ import {
   LuFileText,
   LuEllipsis,
 } from "react-icons/lu";
+import { Assignment } from "@/types";
+import { formatDate } from "@/utils/generalUtils";
 
 export default function InstructorAssignments() {
   const params = useParams();
   const courseId = params.courseId as string;
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
 
-  const assignments = [
-    {
-      id: "1",
-      title: "RC Circuit Analysis",
-      dueDate: "2024-01-20",
-      status: "Published",
-      submissions: 38,
-      total: 45,
-    },
-    {
-      id: "2",
-      title: "Voltage Divider Design",
-      dueDate: "2024-01-27",
-      status: "Published",
-      submissions: 12,
-      total: 45,
-    },
-    {
-      id: "3",
-      title: "Op-Amp Circuit Design",
-      dueDate: "2024-02-03",
-      status: "Draft",
-      submissions: 0,
-      total: 45,
-    },
-  ];
+  const [search, setSearch] = useState("");
+  const filteredAssignments = assignments.filter((assignment) =>
+    assignment.title.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const instructorId = "4db83b82-a4dc-4f36-8542-39295d6fbc5d";
+
+  const getStatusClass = (status: string) => {
+    switch (status.toLowerCase()) {
+      case "published":
+        return styles.statusPublished;
+      case "draft":
+        return styles.statusDraft;
+      case "closed":
+        return styles.statusClosed;
+      default:
+        return styles.statusDraft;
+    }
+  };
+
+  useEffect(() => {
+    (async function () {
+      try {
+        const response = await fetch(
+          `/api/instructor/courses/${courseId}/assignments?instructorId=${instructorId}`
+        );
+        const data = await response.json();
+
+        console.log("Assignments data:", data);
+
+        if (response.status !== 200) {
+          throw new Error("Failed to fetch assignments data");
+        }
+        setAssignments(data);
+      } catch (error) {
+        console.error("Error fetching assignments:", error);
+      }
+    })();
+  }, []);
 
   return (
     <div className={styles.page}>
@@ -119,6 +135,8 @@ export default function InstructorAssignments() {
                 type="text"
                 placeholder="Search assignments..."
                 className={styles.searchInput}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             <button className={styles.filterButton}>
@@ -129,7 +147,7 @@ export default function InstructorAssignments() {
 
           {/* Assignments List */}
           <div className={styles.listContainer}>
-            {assignments.map((assignment) => (
+            {filteredAssignments.map((assignment) => (
               <div key={assignment.id} className={styles.assignmentCard}>
                 <div className={styles.cardLeft}>
                   <div className={styles.iconBox}>
@@ -140,17 +158,16 @@ export default function InstructorAssignments() {
                     <div className={styles.cardMeta}>
                       <div className={styles.metaItem}>
                         <LuCalendar size={14} />
-                        <span>Due {assignment.dueDate}</span>
+                        <span>Due {formatDate(assignment.due_date)}</span>
                       </div>
                       <div className={styles.metaDivider} />
                       <span
-                        className={`${styles.statusBadge} ${
-                          assignment.status === "Published"
-                            ? styles.statusPublished
-                            : styles.statusDraft
-                        }`}
+                        className={`${styles.statusBadge} ${getStatusClass(
+                          assignment.status
+                        )}`}
                       >
-                        {assignment.status}
+                        {assignment.status.charAt(0).toUpperCase() +
+                          assignment.status.slice(1)}
                       </span>
                     </div>
                   </div>
@@ -163,14 +180,16 @@ export default function InstructorAssignments() {
                         className={styles.progressFill}
                         style={{
                           width: `${
-                            (assignment.submissions / assignment.total) * 100
+                            ((assignment.submission_count || 0) /
+                              (assignment.student_count || 1)) *
+                            100
                           }%`,
                         }}
                       />
                     </div>
                     <span className={styles.statsText}>
-                      <strong>{assignment.submissions}</strong>/
-                      {assignment.total} submitted
+                      <strong>{assignment.submission_count || 0}</strong>/
+                      {assignment.student_count || 0} submitted
                     </span>
                   </div>
 
