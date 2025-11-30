@@ -1,48 +1,150 @@
-// account types
+// Enum types matching database ENUMs
 export type UserRole = "student" | "instructor" | "admin";
-
 export type AssignmentStatus = "draft" | "published" | "closed";
-
 export type SubmissionStatus =
   | "not_started"
   | "in_progress"
   | "submitted"
   | "graded";
-
+export type TemplateDifficulty = "beginner" | "intermediate" | "advanced";
 export type CourseStatus = "active" | "archived" | "draft";
+export type ModuleType = "Lecture" | "Lab" | "Quiz" | "Assignment";
+export type ModuleStatus = "Published" | "Draft";
 
+// Profile - matches profiles table
 export interface Profile {
-  id: string;
-  fullName: string;
-  role: UserRole;
-  createdAt: string;
+  id: string; // UUID
+  role: UserRole; // NOT NULL DEFAULT 'student'
+  full_name: string; // NOT NULL (DB uses full_name, not fullName)
+  email: string; // NOT NULL UNIQUE
+  avatar_url: string | null;
+  bio: string | null;
+  last_active: string | null; // TIMESTAMPTZ
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
 }
 
-//Chatbot types
+// Course - matches courses table
+export interface Course {
+  id: string; // UUID
+  code: string; // NOT NULL UNIQUE
+  name: string; // NOT NULL
+  description: string | null;
+  semester: string | null;
+  instructor_id: string; // UUID NOT NULL
+  status: CourseStatus; // NOT NULL DEFAULT 'active'
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
+  // Aggregated fields (from views)
+  student_count?: number; // From course_enrollments
+  total_assignments?: number; // From assignments
+  total_modules?: number; // From course_modules
+  published_modules?: number; // From course_modules
+}
 
+// Assignment - matches assignments table
+export interface Assignment {
+  id: string; // UUID
+  course_id: string; // UUID NOT NULL (required in DB)
+  title: string; // NOT NULL
+  description: string | null;
+  instructions: string | null;
+  due_date: string | null; // TIMESTAMPTZ
+  max_points: number; // NOT NULL DEFAULT 100
+  status: AssignmentStatus; // NOT NULL DEFAULT 'draft'
+  template_id: string | null; // UUID
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
+  // Aggregated fields (from views)
+  ungraded_count?: number; // From submissions
+  submission_count?: number; // From submissions
+  graded_count?: number; // From submissions
+  course_code?: string; // From courses join
+  course_name?: string; // From courses join
+  student_count?: number; // From course_enrollments
+}
+
+// Submission - matches submissions table
+export interface Submission {
+  id: string; // UUID
+  assignment_id: string; // UUID NOT NULL
+  student_id: string; // UUID NOT NULL
+  circuit_id: string | null; // UUID
+  status: SubmissionStatus; // NOT NULL DEFAULT 'not_started'
+  submitted_at: string | null; // TIMESTAMPTZ
+  grade: number | null; // DECIMAL(5,2)
+  feedback: string | null;
+  graded_at: string | null; // TIMESTAMPTZ
+  graded_by: string | null; // UUID
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
+  // Aggregated field (from join)
+  student_name?: string | null; // From profiles join
+}
+
+// CourseModule - matches course_modules table
+export interface CourseModule {
+  id: string; // UUID
+  course_id: string; // UUID NOT NULL
+  title: string; // NOT NULL
+  type: ModuleType; // NOT NULL
+  status: ModuleStatus; // NOT NULL DEFAULT 'Draft'
+  content: string | null;
+  order_index: number | null;
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
+}
+
+// CircuitTemplate - matches circuit_templates table
+export interface CircuitTemplate {
+  id: string; // UUID
+  name: string; // NOT NULL
+  description: string | null;
+  course_id: string | null; // UUID
+  difficulty: TemplateDifficulty; // NOT NULL DEFAULT 'beginner'
+  circuit_data: any; // JSONB NOT NULL
+  thumbnail_url: string | null;
+  is_public: boolean; // NOT NULL DEFAULT TRUE
+  created_by: string; // UUID NOT NULL
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
+}
+
+// ActivityLogEntry - matches activity_log table
+export interface ActivityLogEntry {
+  id: string; // UUID
+  user_id: string | null; // UUID
+  course_id: string | null; // UUID
+  assignment_id: string | null; // UUID
+  template_id: string | null; // UUID
+  activity_type: string; // NOT NULL
+  description: string; // NOT NULL
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  // Aggregated fields (from joins)
+  course_code?: string; // From courses join
+  course_name?: string; // From courses join
+}
+
+// Chat - matches chats table
 export interface Chat {
-  id: string;
-  user_id: string | null;
-  name: string;
-  created_at: string;
-  updated_at: string;
+  id: string; // UUID
+  user_id: string; // UUID NOT NULL
+  name: string; // NOT NULL
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
 }
 
+// Message - matches messages table
 export interface Message {
-  id: string;
-  chat_id: string;
-  role: "USER" | "AI";
-  content: string;
-  created_at: string;
-  metadata?: {
-    sources?: RAGSource[];
-    used_queries?: string[];
-    [key: string]: any;
-  };
+  id: string; // UUID
+  chat_id: string; // UUID NOT NULL
+  role: "USER" | "AI"; // NOT NULL CHECK
+  content: string; // NOT NULL
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  metadata?: any; // JSONB
 }
 
-//Response types inspired from backend API
-
+// RAG types (for chatbot)
 export interface RAGSource {
   page: number;
   source: string;
@@ -53,79 +155,4 @@ export interface RAGResponse {
   question: string;
   sources: RAGSource[];
   used_queries: string[];
-}
-
-export interface Course {
-  id: string;
-  code: string;
-  name: string;
-  description: string | null;
-  semester: string | null;
-  instructor_id: string;
-  status: CourseStatus;
-  created_at: string;
-  updated_at: string;
-  /** Aggregated from course_enrollments */
-  student_count?: number;
-  /** Aggregated from assignments */
-  total_assignments?: number;
-  /** Aggregated from course_modules */
-  total_modules?: number;
-  /** Aggregated from course_modules */
-  published_modules?: number;
-}
-
-export interface Assignment {
-  id: string;
-  course_id?: string;
-  title: string;
-  description?: string | null;
-  instructions?: string | null;
-  due_date?: string | null;
-  max_points: number;
-  status: AssignmentStatus;
-  template_id?: string | null;
-  created_at?: string;
-  updated_at?: string;
-  /** Aggregated from submissions */
-  ungraded_count?: number;
-  /** Aggregated from submissions */
-  submission_count?: number;
-  /** Aggregated from submissions */
-  graded_count?: number;
-  /** Aggregated from courses */
-  course_code?: string;
-  /** Aggregated from courses */
-  course_name?: string;
-  /** Aggregated from course_enrollments (per course) */
-  student_count?: number;
-}
-
-export interface Submission {
-  id: string;
-  assignment_id: string;
-  student_id: string;
-  status: SubmissionStatus;
-  submitted_at?: string | null;
-  grade?: number | null;
-  feedback?: string | null;
-  graded_at?: string | null;
-  graded_by?: string | null;
-  circuit_id?: string | null;
-  student_name?: string | null;
-}
-
-export interface ActivityLogEntry {
-  id: string;
-  user_id?: string | null;
-  course_id?: string | null;
-  assignment_id?: string | null;
-  template_id?: string | null;
-  activity_type: string;
-  description: string;
-  created_at: string;
-  /** Aggregated from courses */
-  course_code?: string;
-  /** Aggregated from courses */
-  course_name?: string;
 }
