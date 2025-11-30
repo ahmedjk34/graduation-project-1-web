@@ -1,6 +1,16 @@
 // account types
 export type UserRole = "student" | "instructor" | "admin";
 
+export type AssignmentStatus = "draft" | "published" | "closed";
+
+export type SubmissionStatus =
+  | "not_started"
+  | "in_progress"
+  | "submitted"
+  | "graded";
+
+export type CourseStatus = "active" | "archived" | "draft";
+
 export interface Profile {
   id: string;
   fullName: string;
@@ -44,11 +54,6 @@ export interface RAGResponse {
   sources: RAGSource[];
   used_queries: string[];
 }
-
-// General Table Types
-export type CourseStatus = "active" | "archived" | "draft";
-
-export type AssignmentStatus = "draft" | "published" | "closed";
 
 export interface Course {
   id: string;
