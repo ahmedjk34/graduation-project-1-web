@@ -97,3 +97,20 @@ export async function getInstructorDashboardData(
     activities,
   };
 }
+
+export async function getInstructorCoursesData(
+  instructorId: string
+): Promise<Course[]> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("courses_with_counts")
+    .select("*")
+    .eq("instructor_id", instructorId);
+
+  if (error) {
+    throw new Error("Error fetching instructor courses: " + error.message);
+  }
+
+  return data ?? [];
+}
