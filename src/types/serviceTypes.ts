@@ -8,6 +8,8 @@ export interface DashboardAssignment {
   due_date: string | null;
   max_points: number;
   template_id: string | null;
+  created_at: string;
+  updated_at: string;
   course_code?: string;
   course_name?: string;
   ungraded_count: number;

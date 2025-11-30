@@ -119,21 +119,23 @@ BEGIN
 			(
 				SELECT jsonb_agg(to_jsonb(assignment_row) ORDER BY assignment_row.due_date)
 				FROM (
-					SELECT
-						da.id             AS assignment_id,
-						da.title          AS title,
-						da.status         AS status,
-						da.due_date       AS due_date,
-						da.max_points     AS max_points,
-						da.template_id    AS template_id,
-						ac.code          AS course_code,
-						ac.name          AS course_name,
-						COALESCE(ast.ungraded_count, 0) AS ungraded_count,
-						COALESCE(ast.submission_count, 0) AS submission_count,
-						COALESCE(ast.graded_count, 0) AS graded_count,
-						(da.due_date < NOW()) AS is_overdue,
-						FLOOR(EXTRACT(EPOCH FROM (da.due_date - NOW())) / 86400)::INT AS days_until_due
-					FROM due_assignments da
+				SELECT
+					da.id             AS assignment_id,
+					da.title          AS title,
+					da.status         AS status,
+					da.due_date       AS due_date,
+					da.max_points     AS max_points,
+					da.template_id    AS template_id,
+					da.created_at     AS created_at,
+					da.updated_at     AS updated_at,
+					ac.code          AS course_code,
+					ac.name          AS course_name,
+					COALESCE(ast.ungraded_count, 0) AS ungraded_count,
+					COALESCE(ast.submission_count, 0) AS submission_count,
+					COALESCE(ast.graded_count, 0) AS graded_count,
+					(da.due_date < NOW()) AS is_overdue,
+					FLOOR(EXTRACT(EPOCH FROM (da.due_date - NOW())) / 86400)::INT AS days_until_due
+				FROM due_assignments da
 					LEFT JOIN assignment_stats ast ON ast.assignment_id = da.id
 					WHERE da.course_id = ac.id
 				) AS assignment_row
