@@ -6,6 +6,7 @@ import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-users.module.css";
 import { LuSearch, LuX, LuGraduationCap } from "react-icons/lu";
 import { Profile } from "@/types";
+import { CreateStudentAdminModal } from "@/components/modals";
 
 // Placeholder workaround: Status based on last_active field
 function getStatusDisplay(
@@ -27,25 +28,29 @@ export default function AdminStudents() {
   const [search, setSearch] = useState("");
   // ID of the student being edited - used to open/close the edit form
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  // State for create modal
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [students, setStudents] = useState<Profile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    (async function () {
-      try {
-        const response = await fetch("/api/admin/students");
-        const data = await response.json();
+  const fetchStudents = async () => {
+    try {
+      const response = await fetch("/api/admin/students");
+      const data = await response.json();
 
-        if (response.status !== 200) {
-          throw new Error("Failed to fetch students data");
-        }
-        setStudents(data);
-      } catch (error) {
-        console.error("Error fetching students:", error);
-      } finally {
-        setIsLoading(false);
+      if (response.status !== 200) {
+        throw new Error("Failed to fetch students data");
       }
-    })();
+      setStudents(data);
+    } catch (error) {
+      console.error("Error fetching students:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStudents();
   }, []);
 
   const filteredStudents = students.filter(
@@ -75,6 +80,13 @@ export default function AdminStudents() {
                 className={styles.searchInput}
               />
             </div>
+            <button
+              className={styles.createButton}
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              Create +
+            </button>
           </div>
 
           <div className={styles.tableCard}>
@@ -208,6 +220,17 @@ export default function AdminStudents() {
       </main>
 
       <Footer />
+
+      {/* Create Student Modal */}
+      <CreateStudentAdminModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSuccess={() => {
+          // Refresh students list after successful creation
+          setIsLoading(true);
+          fetchStudents();
+        }}
+      />
     </div>
   );
 }

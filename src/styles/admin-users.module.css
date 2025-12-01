@@ -318,6 +318,26 @@
   gap: 0.5rem;
 }
 
+.createButton {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.createButton:hover {
+  background-color: color-mix(in srgb, var(--primary-color) 90%, black);
+  transform: translateY(-1px) scale(1.03);
+}
+
 .buttonSmall {
   padding: 0.5rem 1rem;
   font-size: 0.75rem;
