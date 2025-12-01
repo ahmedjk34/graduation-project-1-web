@@ -176,3 +176,142 @@ BEGIN
 	ORDER BY ac.created_at DESC;
 END;
 $$;
+
+-- function 2
+-- Admin Analytics Dashboard - One-shot fetch for all analytics data
+CREATE OR REPLACE FUNCTION public.get_admin_analytics()
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+	result JSONB;
+BEGIN
+	WITH 
+	-- Overview Metrics
+	overview_metrics AS (
+		SELECT
+			(SELECT COUNT(*) FROM public.profiles)::INT AS total_users,
+			(SELECT COUNT(*) FROM public.profiles WHERE last_active >= NOW() - INTERVAL '1 hour')::INT AS active_users,
+			(SELECT COUNT(*) FROM public.courses)::INT AS total_courses,
+			(SELECT COUNT(*) FROM public.courses WHERE status = 'active')::INT AS active_courses,
+			(SELECT COUNT(*) FROM public.assignments)::INT AS total_assignments,
+			(SELECT COUNT(*) FROM public.assignments WHERE status = 'published')::INT AS published_assignments,
+			(SELECT COUNT(*) FROM public.submissions)::INT AS total_submissions,
+			(SELECT COUNT(*) FROM public.submissions WHERE status = 'graded')::INT AS graded_submissions,
+			(SELECT COUNT(*) FROM public.chats)::INT AS total_chats,
+			(SELECT COUNT(*) FROM public.messages)::INT AS total_messages
+	),
+	-- User Engagement Metrics
+	user_engagement AS (
+		SELECT
+			(SELECT COUNT(*) FROM public.profiles WHERE last_active >= NOW() - INTERVAL '1 day')::INT AS daily_active,
+			(SELECT COUNT(*) FROM public.profiles WHERE last_active >= NOW() - INTERVAL '7 days')::INT AS weekly_active,
+			(SELECT COUNT(*) FROM public.profiles WHERE last_active >= NOW() - INTERVAL '30 days')::INT AS monthly_active,
+			(SELECT COUNT(*) FROM public.profiles WHERE created_at >= CURRENT_DATE)::INT AS new_users_today,
+			(SELECT COUNT(*) FROM public.profiles WHERE created_at >= CURRENT_DATE - INTERVAL '7 days')::INT AS new_users_this_week,
+			(SELECT COUNT(*) FROM public.profiles WHERE created_at >= CURRENT_DATE - INTERVAL '30 days')::INT AS new_users_this_month,
+			(SELECT COUNT(*) FROM public.profiles WHERE role = 'student')::INT AS students_count,
+			(SELECT COUNT(*) FROM public.profiles WHERE role = 'instructor')::INT AS instructors_count,
+			(SELECT COUNT(*) FROM public.profiles WHERE role = 'admin')::INT AS admins_count
+	),
+	-- Course Popularity
+	course_popularity AS (
+		SELECT
+			c.id::TEXT AS course_id,
+			c.code AS course_code,
+			c.name AS course_name,
+			COALESCE(COUNT(DISTINCT ce.student_id), 0)::INT AS student_count,
+			COALESCE(COUNT(DISTINCT a.id), 0)::INT AS assignment_count,
+			COALESCE(COUNT(DISTINCT s.id) FILTER (WHERE s.status IN ('submitted', 'graded')), 0)::INT AS submission_count,
+			COALESCE(AVG(s.grade) FILTER (WHERE s.status = 'graded' AND s.grade IS NOT NULL), NULL)::NUMERIC(5,2) AS average_grade
+		FROM public.courses c
+		LEFT JOIN public.course_enrollments ce ON ce.course_id = c.id
+		LEFT JOIN public.assignments a ON a.course_id = c.id
+		LEFT JOIN public.submissions s ON s.assignment_id = a.id
+		GROUP BY c.id, c.code, c.name
+		ORDER BY student_count DESC
+	),
+	-- Submission Trends (Last 7 Days)
+	submission_trends AS (
+		SELECT
+			TO_CHAR(DATE(s.created_at), 'YYYY-MM-DD') AS date,
+			COUNT(*) FILTER (WHERE s.status = 'not_started')::INT AS not_started,
+			COUNT(*) FILTER (WHERE s.status = 'in_progress')::INT AS in_progress,
+			COUNT(*) FILTER (WHERE s.status = 'submitted')::INT AS submitted,
+			COUNT(*) FILTER (WHERE s.status = 'graded')::INT AS graded
+		FROM public.submissions s
+		WHERE s.created_at >= CURRENT_DATE - INTERVAL '7 days'
+		GROUP BY DATE(s.created_at)
+		ORDER BY DATE(s.created_at) DESC
+	),
+	-- Submission Status Breakdown
+	submission_status AS (
+		SELECT
+			COUNT(*) FILTER (WHERE status = 'not_started')::INT AS not_started,
+			COUNT(*) FILTER (WHERE status = 'in_progress')::INT AS in_progress,
+			COUNT(*) FILTER (WHERE status = 'submitted')::INT AS submitted,
+			COUNT(*) FILTER (WHERE status = 'graded')::INT AS graded,
+			COUNT(*)::INT AS total
+		FROM public.submissions
+	),
+	-- Chat/AI Usage Statistics
+	chat_stats AS (
+		SELECT
+			(SELECT COUNT(*) FROM public.chats)::INT AS total_chats,
+			(SELECT COUNT(*) FROM public.messages)::INT AS total_messages,
+			CASE 
+				WHEN (SELECT COUNT(*) FROM public.chats) > 0 
+				THEN ROUND((SELECT COUNT(*)::NUMERIC FROM public.messages) / (SELECT COUNT(*)::NUMERIC FROM public.chats), 1)
+				ELSE 0
+			END AS average_messages_per_chat,
+			(SELECT COUNT(DISTINCT user_id) FROM public.chats)::INT AS unique_users_with_chats,
+			(SELECT COUNT(*) FROM public.messages WHERE created_at >= CURRENT_DATE)::INT AS messages_today,
+			(SELECT COUNT(*) FROM public.messages WHERE created_at >= CURRENT_DATE - INTERVAL '7 days')::INT AS messages_this_week,
+			(SELECT COUNT(*) FROM public.messages WHERE created_at >= CURRENT_DATE - INTERVAL '30 days')::INT AS messages_this_month,
+			(SELECT COUNT(*) FROM public.messages WHERE role = 'USER')::INT AS user_messages,
+			(SELECT COUNT(*) FROM public.messages WHERE role = 'AI')::INT AS ai_messages
+	),
+	-- Course Status Breakdown
+	course_status AS (
+		SELECT
+			COUNT(*) FILTER (WHERE status = 'active')::INT AS active,
+			COUNT(*) FILTER (WHERE status = 'archived')::INT AS archived,
+			COUNT(*) FILTER (WHERE status = 'draft')::INT AS draft
+		FROM public.courses
+	),
+	-- Assignment Status Breakdown
+	assignment_status AS (
+		SELECT
+			COUNT(*) FILTER (WHERE status = 'draft')::INT AS draft,
+			COUNT(*) FILTER (WHERE status = 'published')::INT AS published,
+			COUNT(*) FILTER (WHERE status = 'closed')::INT AS closed
+		FROM public.assignments
+	)
+	SELECT jsonb_build_object(
+		'overviewMetrics', (SELECT row_to_json(om.*) FROM overview_metrics om),
+		'userEngagement', jsonb_build_object(
+			'dailyActive', ue.daily_active,
+			'weeklyActive', ue.weekly_active,
+			'monthlyActive', ue.monthly_active,
+			'newUsersToday', ue.new_users_today,
+			'newUsersThisWeek', ue.new_users_this_week,
+			'newUsersThisMonth', ue.new_users_this_month,
+			'usersByRole', jsonb_build_object(
+				'students', ue.students_count,
+				'instructors', ue.instructors_count,
+				'admins', ue.admins_count
+			)
+		),
+		'coursePopularity', (SELECT jsonb_agg(row_to_json(cp.*)) FROM course_popularity cp),
+		'submissionTrends', (SELECT jsonb_agg(row_to_json(st.*)) FROM submission_trends st),
+		'submissionStatus', (SELECT row_to_json(ss.*) FROM submission_status ss),
+		'chatStats', (SELECT row_to_json(cs.*) FROM chat_stats cs),
+		'courseStatus', (SELECT row_to_json(cst.*) FROM course_status cst),
+		'assignmentStatus', (SELECT row_to_json(ast.*) FROM assignment_status ast)
+	) INTO result
+	FROM user_engagement ue, submission_status ss, chat_stats cs, course_status cst, assignment_status ast;
+	
+	RETURN result;
+END;
+$$;
