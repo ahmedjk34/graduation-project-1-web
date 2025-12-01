@@ -68,3 +68,30 @@ export async function getAdminAnalyticsData() {
 
   return data;
 }
+
+// POST FUNCTIONS
+
+export async function createNewStudent(
+  full_name: string,
+  email: string,
+  password: string
+): Promise<Profile> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .insert([
+      {
+        full_name,
+        email,
+        role: "student",
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error creating new student: " + error.message);
+  }
+  return data as Profile;
+}

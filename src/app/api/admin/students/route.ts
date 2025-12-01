@@ -1,4 +1,7 @@
-import { getAdminStudentsData } from "@/services/adminService";
+import {
+  createNewStudent,
+  getAdminStudentsData,
+} from "@/services/adminService";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -12,6 +15,26 @@ export async function GET() {
     return NextResponse.json(
       {
         error: "Failed to fetch students data",
+        message: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const { full_name, email, password } = await request.json();
+
+    const newStudent = await createNewStudent(full_name, email, password);
+
+    return NextResponse.json(newStudent, { status: 201 });
+  } catch (error) {
+    console.error("Error in POST /api/admin/students:", error);
+
+    return NextResponse.json(
+      {
+        error: "Failed to create student",
         message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
