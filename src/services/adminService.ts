@@ -56,3 +56,15 @@ export async function getAdminTeachersData(): Promise<Profile[]> {
 
   return (data ?? []) as Profile[];
 }
+
+export async function getAdminAnalyticsData() {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase.rpc("get_admin_analytics");
+
+  if (error) {
+    throw new Error("Error fetching admin analytics: " + error.message);
+  }
+
+  return data;
+}
