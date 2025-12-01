@@ -11,6 +11,9 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .dialog::backdrop {
@@ -28,7 +31,6 @@
   display: flex;
   flex-direction: column;
   max-height: 90vh;
-  margin: auto;
   animation: slideIn 0.3s ease-out;
   overflow: hidden;
 }
@@ -149,22 +151,26 @@
 }
 
 @media (max-width: 768px) {
+  .dialog {
+    padding: 1rem;
+  }
+
   .modalContent {
-    margin: 1rem;
     max-height: calc(100vh - 2rem);
     border-radius: calc(var(--radius) * 0.75);
+    width: 100%;
   }
 
   .dialog.sm .modalContent,
   .dialog.md .modalContent,
   .dialog.lg .modalContent,
   .dialog.xl .modalContent {
-    max-width: calc(100% - 2rem);
+    max-width: 100%;
   }
 
   .dialog.full .modalContent {
-    width: calc(100% - 2rem);
-    max-width: calc(100% - 2rem);
+    width: 100%;
+    max-width: 100%;
     height: calc(100vh - 2rem);
   }
 
