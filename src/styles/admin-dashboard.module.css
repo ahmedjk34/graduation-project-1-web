@@ -206,14 +206,14 @@
   transform: translateX(2px);
 }
 
-/* Users Card - Blue Theme */
-.cardUsers {
+/* Students Card - Blue Theme */
+.cardStudents {
   --card-theme: #3b82f6;
   --card-theme-light: #60a5fa;
   --card-theme-dark: #2563eb;
 }
 
-.cardUsers .cardGradient {
+.cardStudents .cardGradient {
   background: linear-gradient(
     135deg,
     var(--card-theme) 0%,
@@ -222,7 +222,7 @@
   );
 }
 
-.cardUsers::before {
+.cardStudents::before {
   background: linear-gradient(
     135deg,
     var(--card-theme) 0%,
@@ -230,7 +230,7 @@
   );
 }
 
-.cardUsers .cardIcon {
+.cardStudents .cardIcon {
   background: linear-gradient(
     135deg,
     var(--card-theme) 0%,
@@ -240,7 +240,7 @@
   box-shadow: 0 8px 24px -4px color-mix(in srgb, var(--card-theme) 40%, transparent);
 }
 
-.cardUsers .cardIcon::before {
+.cardStudents .cardIcon::before {
   background: linear-gradient(
     135deg,
     var(--card-theme-light) 0%,
@@ -248,7 +248,53 @@
   );
 }
 
-.cardUsers:hover {
+.cardStudents:hover {
+  box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
+}
+
+/* Teachers Card - Indigo Theme */
+.cardTeachers {
+  --card-theme: #6366f1;
+  --card-theme-light: #818cf8;
+  --card-theme-dark: #4f46e5;
+}
+
+.cardTeachers .cardGradient {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 50%,
+    var(--card-theme-dark) 100%
+  );
+}
+
+.cardTeachers::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+}
+
+.cardTeachers .cardIcon {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme) 0%,
+    var(--card-theme-light) 100%
+  );
+  color: white;
+  box-shadow: 0 8px 24px -4px color-mix(in srgb, var(--card-theme) 40%, transparent);
+}
+
+.cardTeachers .cardIcon::before {
+  background: linear-gradient(
+    135deg,
+    var(--card-theme-light) 0%,
+    var(--card-theme) 100%
+  );
+}
+
+.cardTeachers:hover {
   box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
 }
 
@@ -295,52 +341,6 @@
 }
 
 .cardCourses:hover {
-  box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
-}
-
-/* System Health Card - Green Theme */
-.cardHealth {
-  --card-theme: #10b981;
-  --card-theme-light: #34d399;
-  --card-theme-dark: #059669;
-}
-
-.cardHealth .cardGradient {
-  background: linear-gradient(
-    135deg,
-    var(--card-theme) 0%,
-    var(--card-theme-light) 50%,
-    var(--card-theme-dark) 100%
-  );
-}
-
-.cardHealth::before {
-  background: linear-gradient(
-    135deg,
-    var(--card-theme) 0%,
-    var(--card-theme-light) 100%
-  );
-}
-
-.cardHealth .cardIcon {
-  background: linear-gradient(
-    135deg,
-    var(--card-theme) 0%,
-    var(--card-theme-light) 100%
-  );
-  color: white;
-  box-shadow: 0 8px 24px -4px color-mix(in srgb, var(--card-theme) 40%, transparent);
-}
-
-.cardHealth .cardIcon::before {
-  background: linear-gradient(
-    135deg,
-    var(--card-theme-light) 0%,
-    var(--card-theme) 100%
-  );
-}
-
-.cardHealth:hover {
   box-shadow: 0 20px 40px -12px color-mix(in srgb, var(--card-theme) 30%, transparent);
 }
 

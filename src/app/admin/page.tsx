@@ -6,10 +6,10 @@ import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-dashboard.module.css";
 import {
   LuBookOpen,
-  LuUsers,
-  LuActivity,
+  LuGraduationCap,
   LuChartBar,
   LuArrowRight,
+  LuUserCog,
 } from "react-icons/lu";
 
 export default function AdminDashboard() {
@@ -24,7 +24,8 @@ export default function AdminDashboard() {
               <div>
                 <h1 className={styles.title}>Admin Dashboard</h1>
                 <p className={styles.subtitle}>
-                  Manage your platform, users, and monitor system health
+                  Manage courses, students, teachers, and view platform
+                  analytics
                 </p>
               </div>
             </div>
@@ -32,25 +33,49 @@ export default function AdminDashboard() {
 
           <div className={styles.grid}>
             <Link
-              href="/admin/users"
-              className={`${styles.card} ${styles.cardUsers}`}
+              href="/admin/students"
+              className={`${styles.card} ${styles.cardStudents}`}
             >
               <div className={styles.cardGradient} />
               <div className={styles.cardContent}>
                 <div className={styles.cardIconWrapper}>
                   <div className={styles.cardIcon}>
-                    <LuUsers size={32} />
+                    <LuGraduationCap size={32} />
                   </div>
                 </div>
                 <div className={styles.cardText}>
-                  <h2 className={styles.cardTitle}>Users</h2>
+                  <h2 className={styles.cardTitle}>Students</h2>
                   <p className={styles.cardDescription}>
-                    Manage user accounts, roles, and permissions across the
-                    platform
+                    Manage student accounts, view enrollment, and track activity
                   </p>
                 </div>
                 <div className={styles.cardAction}>
-                  <span className={styles.cardActionText}>Manage users</span>
+                  <span className={styles.cardActionText}>Manage students</span>
+                  <LuArrowRight size={18} />
+                </div>
+              </div>
+            </Link>
+
+            <Link
+              href="/admin/teachers"
+              className={`${styles.card} ${styles.cardTeachers}`}
+            >
+              <div className={styles.cardGradient} />
+              <div className={styles.cardContent}>
+                <div className={styles.cardIconWrapper}>
+                  <div className={styles.cardIcon}>
+                    <LuUserCog size={32} />
+                  </div>
+                </div>
+                <div className={styles.cardText}>
+                  <h2 className={styles.cardTitle}>Teachers</h2>
+                  <p className={styles.cardDescription}>
+                    Manage instructor accounts, courses, and teaching
+                    assignments
+                  </p>
+                </div>
+                <div className={styles.cardAction}>
+                  <span className={styles.cardActionText}>Manage teachers</span>
                   <LuArrowRight size={18} />
                 </div>
               </div>
@@ -75,30 +100,6 @@ export default function AdminDashboard() {
                 </div>
                 <div className={styles.cardAction}>
                   <span className={styles.cardActionText}>View courses</span>
-                  <LuArrowRight size={18} />
-                </div>
-              </div>
-            </Link>
-
-            <Link
-              href="/admin/system-health"
-              className={`${styles.card} ${styles.cardHealth}`}
-            >
-              <div className={styles.cardGradient} />
-              <div className={styles.cardContent}>
-                <div className={styles.cardIconWrapper}>
-                  <div className={styles.cardIcon}>
-                    <LuActivity size={32} />
-                  </div>
-                </div>
-                <div className={styles.cardText}>
-                  <h2 className={styles.cardTitle}>System Health</h2>
-                  <p className={styles.cardDescription}>
-                    Monitor services, uptime, and system performance metrics
-                  </p>
-                </div>
-                <div className={styles.cardAction}>
-                  <span className={styles.cardActionText}>Check status</span>
                   <LuArrowRight size={18} />
                 </div>
               </div>

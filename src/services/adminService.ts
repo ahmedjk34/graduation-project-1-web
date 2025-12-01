@@ -22,33 +22,36 @@ export async function getAdminCoursesData(): Promise<Course[]> {
     throw new Error("Error fetching admin courses: " + error.message);
   }
 
-  const courses: Course[] = (data ?? []).map((course: any) => ({
-    id: course.id,
-    code: course.code,
-    name: course.name,
-    description: course.description,
-    semester: course.semester,
-    instructor_id: course.instructor_id,
-    status: course.status,
-    created_at: course.created_at,
-    updated_at: course.updated_at,
-    instructor_name: course.instructor?.full_name ?? null,
-    instructor_email: course.instructor?.email ?? null,
-  }));
-
-  return courses;
+  return (data ?? []) as Course[];
 }
 
-export async function getAdminUsersData(): Promise<Profile[]> {
+export async function getAdminStudentsData(): Promise<Profile[]> {
   const supabase = await createAnonClient();
 
   const { data, error } = await supabase
     .from("profiles")
     .select("*")
+    .eq("role", "student")
     .order("created_at", { ascending: false });
 
   if (error) {
-    throw new Error("Error fetching admin users: " + error.message);
+    throw new Error("Error fetching admin students: " + error.message);
+  }
+
+  return (data ?? []) as Profile[];
+}
+
+export async function getAdminTeachersData(): Promise<Profile[]> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("role", "instructor")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error("Error fetching admin teachers: " + error.message);
   }
 
   return (data ?? []) as Profile[];
