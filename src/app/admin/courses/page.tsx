@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-courses.module.css";
-import { LuPlus, LuX } from "react-icons/lu";
+import { LuPlus } from "react-icons/lu";
 import { Course } from "@/types";
+import { CreateCourseAdminModal } from "@/components/modals/admin/course/CreateCourseAdminModal";
 
 function getStatusDisplay(status: string) {
   switch (status) {
@@ -21,26 +22,28 @@ function getStatusDisplay(status: string) {
 }
 
 export default function AdminCourses() {
-  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [courses, setCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    (async function () {
-      try {
-        const response = await fetch("/api/admin/courses");
-        const data = await response.json();
+  const fetchCourses = async () => {
+    try {
+      const response = await fetch("/api/admin/courses");
+      const data = await response.json();
 
-        if (response.status !== 200) {
-          throw new Error("Failed to fetch courses data");
-        }
-        setCourses(data);
-      } catch (error) {
-        console.error("Error fetching courses:", error);
-      } finally {
-        setIsLoading(false);
+      if (response.status !== 200) {
+        throw new Error("Failed to fetch courses data");
       }
-    })();
+      setCourses(data);
+    } catch (error) {
+      console.error("Error fetching courses:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchCourses();
   }, []);
 
   return (
@@ -53,97 +56,14 @@ export default function AdminCourses() {
             <div className={styles.headerContent}>
               <h1 className={styles.title}>Course Catalog</h1>
               <button
-                onClick={() => setShowCreateForm(!showCreateForm)}
+                onClick={() => setIsCreateModalOpen(true)}
                 className={styles.createButton}
               >
-                {showCreateForm ? (
-                  <>
-                    <LuX size={18} />
-                    <span>Cancel</span>
-                  </>
-                ) : (
-                  <>
-                    <LuPlus size={18} />
-                    <span>Create course</span>
-                  </>
-                )}
+                <LuPlus size={18} />
+                <span>Create course</span>
               </button>
             </div>
           </div>
-
-          {showCreateForm && (
-            <div className={styles.formCard}>
-              <h3 className={styles.formTitle}>New Course</h3>
-              <div className={styles.formContent}>
-                <div className={styles.formRow}>
-                  <div className={styles.formField}>
-                    <label htmlFor="name" className={styles.label}>
-                      Course Name
-                    </label>
-                    <input
-                      id="name"
-                      type="text"
-                      placeholder="Electrical Circuits I"
-                      className={styles.input}
-                    />
-                  </div>
-                  <div className={styles.formField}>
-                    <label htmlFor="code" className={styles.label}>
-                      Course Code
-                    </label>
-                    <input
-                      id="code"
-                      type="text"
-                      placeholder="ECOM2301"
-                      className={styles.input}
-                    />
-                  </div>
-                </div>
-                <div className={styles.formRow}>
-                  <div className={styles.formField}>
-                    <label htmlFor="semester" className={styles.label}>
-                      Semester
-                    </label>
-                    <input
-                      id="semester"
-                      type="text"
-                      placeholder="Spring 2024"
-                      className={styles.input}
-                    />
-                  </div>
-                  <div className={styles.formField}>
-                    <label htmlFor="instructor" className={styles.label}>
-                      Instructor
-                    </label>
-                    <select id="instructor" className={styles.select}>
-                      <option value="">Select instructor</option>
-                      <option value="sarah">Dr. Sarah Ahmad</option>
-                      <option value="mohammad">Dr. Mohammad Ali</option>
-                    </select>
-                  </div>
-                </div>
-                <div className={styles.formField}>
-                  <label htmlFor="status" className={styles.label}>
-                    Status
-                  </label>
-                  <select id="status" className={styles.select}>
-                    <option value="active">Active</option>
-                    <option value="archived">Archived</option>
-                    <option value="draft">Draft</option>
-                  </select>
-                </div>
-                <div className={styles.formActions}>
-                  <button className={styles.button}>Create course</button>
-                  <button
-                    className={styles.buttonOutline}
-                    onClick={() => setShowCreateForm(false)}
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
           <div className={styles.tableCard}>
             <div className={styles.tableWrapper}>
@@ -222,6 +142,15 @@ export default function AdminCourses() {
       </main>
 
       <Footer />
+
+      <CreateCourseAdminModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSuccess={() => {
+          setIsLoading(true);
+          fetchCourses();
+        }}
+      />
     </div>
   );
 }
