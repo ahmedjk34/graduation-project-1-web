@@ -10,7 +10,7 @@ export async function getAdminCoursesData(): Promise<Course[]> {
     .select(
       `
       *,
-      instructor:profiles!courses_instructor_id_fkey(
+      instructor:profiles!instructor_id(
         full_name,
         email
       )
@@ -22,7 +22,16 @@ export async function getAdminCoursesData(): Promise<Course[]> {
     throw new Error("Error fetching admin courses: " + error.message);
   }
 
-  return (data ?? []) as Course[];
+  if (!data) return [];
+
+  return data.map((course: any) => {
+    const instructor = course.instructor;
+    return {
+      ...course,
+      instructor_name: instructor?.full_name || null,
+      instructor_email: instructor?.email || null,
+    };
+  }) as Course[];
 }
 
 export async function getAdminStudentsData(): Promise<Profile[]> {
@@ -94,4 +103,35 @@ export async function createNewStudent(
     throw new Error("Error creating new student: " + error.message);
   }
   return data as Profile;
+}
+
+export async function createNewCourse(
+  code: string,
+  name: string,
+  description: string | null,
+  semester: string | null,
+  instructor_id: string,
+  status: string = "active"
+): Promise<Course> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("courses")
+    .insert([
+      {
+        code,
+        name,
+        description,
+        semester,
+        instructor_id,
+        status,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error creating new course: " + error.message);
+  }
+  return data as Course;
 }
