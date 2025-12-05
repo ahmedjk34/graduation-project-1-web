@@ -1,6 +1,7 @@
 import {
   createNewStudent,
   getAdminStudentsData,
+  updateStudent,
 } from "@/services/adminService";
 import { NextResponse } from "next/server";
 
@@ -39,5 +40,17 @@ export async function POST(request: Request) {
       },
       { status: 500 }
     );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const { id, full_name, email, password } = await request.json();
+
+    const updatedStudent = await updateStudent(id, full_name, email, password);
+
+    return NextResponse.json(updatedStudent, { status: 200 });
+  } catch (error) {
+    console.error("Error in PATCH /api/admin/students:", error);
   }
 }

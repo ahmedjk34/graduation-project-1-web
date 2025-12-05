@@ -135,3 +135,35 @@ export async function createNewCourse(
   }
   return data as Course;
 }
+
+//PATCH FUNCTIONS
+export async function updateStudent(
+  id: string,
+  full_name: string,
+  email: string,
+  password: string
+): Promise<Profile> {
+  const supabase = await createAnonClient();
+
+  const fieldsToUpdate: Record<string, any> = {
+    full_name: full_name.trim(),
+    email: email.trim(),
+  };
+
+  // Only update password if it's not empty
+  if (password.trim().length > 0) {
+    fieldsToUpdate.password = password.trim();
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(fieldsToUpdate)
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error updating student: " + error.message);
+  }
+  return data as Profile;
+}

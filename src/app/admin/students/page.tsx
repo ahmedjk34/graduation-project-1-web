@@ -4,9 +4,12 @@ import { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-users.module.css";
-import { LuSearch, LuX, LuGraduationCap } from "react-icons/lu";
+import { LuSearch, LuGraduationCap } from "react-icons/lu";
 import { Profile } from "@/types";
-import { CreateStudentAdminModal } from "@/components/modals";
+import {
+  CreateStudentAdminModal,
+  EditStudentAdminModal,
+} from "@/components/modals";
 
 // Placeholder workaround: Status based on last_active field
 function getStatusDisplay(
@@ -157,65 +160,6 @@ export default function AdminStudents() {
             </div>
           </div>
 
-          {/* Edit form - opens when editingStudentId is set */}
-          {editingStudentId &&
-            (() => {
-              const student = students.find((s) => s.id === editingStudentId);
-              if (!student) return null;
-
-              return (
-                <div className={styles.formCard}>
-                  <div className={styles.formHeader}>
-                    <h3 className={styles.formTitle}>Edit Student</h3>
-                    <button
-                      onClick={() => setEditingStudentId(null)}
-                      className={styles.closeButton}
-                      aria-label="Close"
-                    >
-                      <LuX size={20} />
-                    </button>
-                  </div>
-                  <div className={styles.formContent}>
-                    <div className={styles.formRow}>
-                      <div className={styles.formField}>
-                        <label htmlFor="name" className={styles.label}>
-                          Name
-                        </label>
-                        <input
-                          id="name"
-                          type="text"
-                          defaultValue={student.full_name}
-                          className={styles.input}
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label htmlFor="email" className={styles.label}>
-                          Email
-                        </label>
-                        <input
-                          id="email"
-                          type="email"
-                          defaultValue={student.email}
-                          className={styles.input}
-                        />
-                      </div>
-                    </div>
-                    <div className={styles.formActions}>
-                      <button className={styles.button}>Save changes</button>
-                      <button
-                        className={styles.buttonOutline}
-                        onClick={() => setEditingStudentId(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button className={styles.buttonGhost}>
-                        Reset password
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
         </div>
       </main>
 
@@ -230,6 +174,22 @@ export default function AdminStudents() {
           setIsLoading(true);
           fetchStudents();
         }}
+      />
+
+      {/* Edit Student Modal */}
+      <EditStudentAdminModal
+        isOpen={editingStudentId !== null}
+        onClose={() => setEditingStudentId(null)}
+        onSuccess={() => {
+          // Refresh students list after successful update
+          setIsLoading(true);
+          fetchStudents();
+        }}
+        student={
+          editingStudentId
+            ? students.find((s) => s.id === editingStudentId) || null
+            : null
+        }
       />
     </div>
   );
