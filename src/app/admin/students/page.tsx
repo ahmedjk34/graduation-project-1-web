@@ -4,11 +4,13 @@ import { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-users.module.css";
+import dangerStyles from "@/components/modals/DangerModalBase.module.css";
 import { LuSearch, LuGraduationCap } from "react-icons/lu";
 import { Profile } from "@/types";
 import {
   CreateStudentAdminModal,
   EditStudentAdminModal,
+  DeleteStudentAdminModal,
 } from "@/components/modals";
 
 // Placeholder workaround: Status based on last_active field
@@ -31,6 +33,10 @@ export default function AdminStudents() {
   const [search, setSearch] = useState("");
   // ID of the student being edited - used to open/close the edit form
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  // ID of the student being deleted - used to open/close the delete modal
+  const [deletingStudentId, setDeletingStudentId] = useState<string | null>(
+    null
+  );
   // State for create modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [students, setStudents] = useState<Profile[]>([]);
@@ -146,8 +152,11 @@ export default function AdminStudents() {
                               >
                                 Edit
                               </button>
-                              <button className={styles.buttonSmall}>
-                                {status === "Active" ? "Disable" : "Enable"}
+                              <button
+                                className={`${styles.buttonSmall} ${dangerStyles.buttonDanger}`}
+                                onClick={() => setDeletingStudentId(student.id)}
+                              >
+                                Delete
                               </button>
                             </div>
                           </td>
@@ -159,7 +168,6 @@ export default function AdminStudents() {
               </table>
             </div>
           </div>
-
         </div>
       </main>
 
@@ -188,6 +196,22 @@ export default function AdminStudents() {
         student={
           editingStudentId
             ? students.find((s) => s.id === editingStudentId) || null
+            : null
+        }
+      />
+
+      {/* Delete Student Modal */}
+      <DeleteStudentAdminModal
+        isOpen={deletingStudentId !== null}
+        onClose={() => setDeletingStudentId(null)}
+        onSuccess={() => {
+          // Refresh students list after successful deletion
+          setIsLoading(true);
+          fetchStudents();
+        }}
+        student={
+          deletingStudentId
+            ? students.find((s) => s.id === deletingStudentId) || null
             : null
         }
       />
