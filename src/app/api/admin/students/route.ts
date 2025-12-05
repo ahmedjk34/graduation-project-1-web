@@ -1,5 +1,6 @@
 import {
   createNewStudent,
+  deleteStudent,
   getAdminStudentsData,
   updateStudent,
 } from "@/services/adminService";
@@ -52,5 +53,17 @@ export async function PATCH(request: Request) {
     return NextResponse.json(updatedStudent, { status: 200 });
   } catch (error) {
     console.error("Error in PATCH /api/admin/students:", error);
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const { id } = await request.json();
+
+    const deletedStudent = await deleteStudent(id);
+
+    return NextResponse.json(deletedStudent, { status: 200 });
+  } catch (error) {
+    console.error("Error in DELETE /api/admin/students:", error);
   }
 }

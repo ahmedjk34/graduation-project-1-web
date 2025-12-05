@@ -167,3 +167,19 @@ export async function updateStudent(
   }
   return data as Profile;
 }
+
+export async function deleteStudent(id: string): Promise<Profile> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .delete()
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error deleting student: " + error.message);
+  }
+  return data as Profile;
+}
