@@ -1,6 +1,6 @@
 import * as yup from "yup";
 
-export const createStudentSchema = yup.object({
+export const createUserSchema = yup.object({
   full_name: yup
     .string()
     .required("Full name is required")
@@ -8,16 +8,15 @@ export const createStudentSchema = yup.object({
   email: yup
     .string()
     .required("Email is required")
-    .email("Enter a valid email"),
+    .email("Enter a valid email")
+    .matches(/@najah\.edu$/, "Email must be a najah.edu address"),
   password: yup
     .string()
     .required("Password is required")
     .min(6, "Password must be at least 6 characters"),
 });
 
-export type CreateStudentSchema = yup.InferType<typeof createStudentSchema>;
-
-export const editStudentSchema = yup.object({
+export const editUserSchema = yup.object({
   full_name: yup
     .string()
     .required("Full name is required")
@@ -25,7 +24,8 @@ export const editStudentSchema = yup.object({
   email: yup
     .string()
     .required("Email is required")
-    .email("Enter a valid email"),
+    .email("Enter a valid email")
+    .matches(/@najah\.edu$/, "Email must be a najah.edu address"),
   password: yup
     .string()
     .test(
@@ -35,4 +35,8 @@ export const editStudentSchema = yup.object({
     ),
 });
 
-export type EditStudentSchema = yup.InferType<typeof editStudentSchema>;
+export type CreateTeacherSchema = yup.InferType<typeof createUserSchema>;
+export type CreateStudentSchema = yup.InferType<typeof createUserSchema>;
+
+export type EditStudentSchema = yup.InferType<typeof editUserSchema>;
+export type EditTeacherSchema = yup.InferType<typeof editUserSchema>;

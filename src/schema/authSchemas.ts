@@ -4,7 +4,8 @@ export const loginSchema = yup.object({
   email: yup
     .string()
     .required("Email is required")
-    .email("Enter a valid email"),
+    .email("Enter a valid email")
+    .matches(/@najah\.edu$/, "Email must be a najah.edu address"),
   password: yup
     .string()
     .required("Password is required")
@@ -22,7 +23,8 @@ export const signupSchema = yup
     email: yup
       .string()
       .required("Email is required")
-      .email("Enter a valid email"),
+      .email("Enter a valid email")
+      .matches(/@najah\.edu$/, "Email must be a najah.edu address"),
     role: yup
       .string()
       .oneOf(["student", "instructor"], "Select a role")
