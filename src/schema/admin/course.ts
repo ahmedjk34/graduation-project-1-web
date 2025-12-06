@@ -35,3 +35,5 @@ export const createCourseSchema = yup.object({
 });
 
 export type CreateCourseSchema = yup.InferType<typeof createCourseSchema>;
+// Edit uses the same schema as create
+export type EditCourseSchema = CreateCourseSchema;

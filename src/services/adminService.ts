@@ -169,6 +169,30 @@ export async function updateUser(
   return data as Profile;
 }
 
+export async function updateCourse(
+  id: string,
+  code: string,
+  name: string,
+  description: string | null,
+  semester: string | null,
+  instructor_id: string,
+  status: string
+): Promise<Course> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("courses")
+    .update({ code, name, description, semester, instructor_id, status })
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error updating course: " + error.message);
+  }
+  return data as Course;
+}
+
 //DELETE FUNCTIONS
 export async function deleteUser(id: string): Promise<Profile> {
   const supabase = await createAnonClient();
@@ -184,4 +208,20 @@ export async function deleteUser(id: string): Promise<Profile> {
     throw new Error("Error deleting user: " + error.message);
   }
   return data as Profile;
+}
+
+export async function deleteCourse(id: string): Promise<Course> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("courses")
+    .delete()
+    .eq("id", id)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error deleting course: " + error.message);
+  }
+  return data as Course;
 }
