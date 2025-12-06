@@ -1,4 +1,4 @@
-## Authentication
+## Authentication [DEPCRECATED , SUPABASE]
 
 I used react-hook-form library for dealing with all forms / manage states for inputs
 
@@ -16,6 +16,8 @@ As for Supabase Auth implementation, I implemented it in many projects before, I
 
 ---
 
+## ROUTES HANDLERS & SUPABASE RPC
+
 for nextjs api routes:
 [https://nextjs.org/docs/app/api-reference/file-conventions/route]
 [https://nextjs.org/docs/app/getting-started/route-handlers]
@@ -27,7 +29,7 @@ for supabase RPC functions call (creating them is via basic psql, but calling th
 
 ---
 
-AUTHENTICATION
+## AUTHENTICATION [JWT]
 
 [https://nextjs.org/docs/app/guides/authentication]
 [https://www.npmjs.com/package/bcryptjs]
@@ -41,3 +43,15 @@ creating the auth context (already done it in previous apps thro a youtube tutor
 
 [https://nextjs.org/docs/13/app/building-your-application/routing/middleware]
 [https://medium.com/@turingvang/nextjs-middleware-auth-56a2da4ea341]
+
+---
+
+## SUPABASE BUCKET
+
+Goal: Store PDF / docs, store images mainly. will not be used for videos. will be using Google Drive API for that.
+Note: will be creating the buckets themselves via Supabase dashboard, even though it can be done with code [https://supabase.com/docs/guides/storage/buckets/creating-buckets], you can see the dashboard guide, in the same link above, it's super simple.
+
+[https://supabase.com/docs/guides/storage/uploads/standard-uploads]
+[https://supabase.com/docs/guides/storage/serving/downloads]
+[https://supabase.com/docs/guides/storage/management/delete-objects]
+[https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types]
