@@ -23,6 +23,7 @@ import {
 } from "@/schema/authSchemas";
 
 export default function AuthenticationPage() {
+  const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, signup, error: authError, isLoading } = useAuth();
@@ -30,6 +31,13 @@ export default function AuthenticationPage() {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  //if already logged in, redirect to home
+  useEffect(() => {
+    if (user) {
+      router.push("/");
+    }
+  }, [user]);
 
   // Sync auth error from context
   useEffect(() => {
@@ -95,8 +103,7 @@ export default function AuthenticationPage() {
         router.push("/");
       }, 1500);
     } catch (err: any) {
-      const errorMessage =
-        err.message || "Failed to log in. Please try again.";
+      const errorMessage = err.message || "Failed to log in. Please try again.";
       setError(errorMessage);
     }
   };
