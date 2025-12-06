@@ -4,9 +4,14 @@ import { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-courses.module.css";
+import dangerStyles from "@/components/modals/DangerModalBase.module.css";
 import { LuPlus } from "react-icons/lu";
 import { Course } from "@/types";
-import { CreateCourseAdminModal } from "@/components/modals/admin/course/CreateCourseAdminModal";
+import {
+  CreateCourseAdminModal,
+  EditCourseAdminModal,
+  DeleteCourseAdminModal,
+} from "@/components/modals";
 
 function getStatusDisplay(status: string) {
   switch (status) {
@@ -23,6 +28,10 @@ function getStatusDisplay(status: string) {
 
 export default function AdminCourses() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  // ID of the course being edited - used to open/close the edit form
+  const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
+  // ID of the course being deleted - used to open/close the delete modal
+  const [deletingCourseId, setDeletingCourseId] = useState<string | null>(null);
   const [courses, setCourses] = useState<Course[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -121,13 +130,15 @@ export default function AdminCourses() {
                           <div className={styles.actionButtons}>
                             <button
                               className={`${styles.buttonSmall} ${styles.buttonOutline}`}
+                              onClick={() => setEditingCourseId(course.id)}
                             >
                               Edit
                             </button>
-                            <button className={styles.buttonSmall}>
-                              {course.status === "active"
-                                ? "Archive"
-                                : "Activate"}
+                            <button
+                              className={`${styles.buttonSmall} ${dangerStyles.buttonDanger}`}
+                              onClick={() => setDeletingCourseId(course.id)}
+                            >
+                              Delete
                             </button>
                           </div>
                         </td>
@@ -147,9 +158,39 @@ export default function AdminCourses() {
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={() => {
-          setIsLoading(true);
+          setIsCreateModalOpen(false);
           fetchCourses();
         }}
+      />
+
+      {/* Edit Course Modal */}
+      <EditCourseAdminModal
+        isOpen={!!editingCourseId}
+        onClose={() => setEditingCourseId(null)}
+        onSuccess={() => {
+          setEditingCourseId(null);
+          fetchCourses();
+        }}
+        course={
+          editingCourseId
+            ? courses.find((c) => c.id === editingCourseId) || null
+            : null
+        }
+      />
+
+      {/* Delete Course Modal */}
+      <DeleteCourseAdminModal
+        isOpen={!!deletingCourseId}
+        onClose={() => setDeletingCourseId(null)}
+        onSuccess={() => {
+          setDeletingCourseId(null);
+          fetchCourses();
+        }}
+        course={
+          deletingCourseId
+            ? courses.find((c) => c.id === deletingCourseId) || null
+            : null
+        }
       />
     </div>
   );

@@ -27,3 +27,9 @@ export type { DeleteTeacherAdminModalProps } from "./admin/teacher/DeleteTeacher
 
 export { CreateCourseAdminModal } from "./admin/course/CreateCourseAdminModal";
 export type { CreateCourseAdminModalProps } from "./admin/course/CreateCourseAdminModal";
+
+export { EditCourseAdminModal } from "./admin/course/EditCourseAdminModal";
+export type { EditCourseAdminModalProps } from "./admin/course/EditCourseAdminModal";
+
+export { DeleteCourseAdminModal } from "./admin/course/DeleteCourseAdminModal";
+export type { DeleteCourseAdminModalProps } from "./admin/course/DeleteCourseAdminModal";
