@@ -1,13 +1,19 @@
-import { getCurrentUser } from "@/lib/session";
-import { emailSignIn, logout } from "@/services/authService";
+"use client";
+import { emailSignIn, emailSignUp, logout } from "@/services/authService";
 import { Profile } from "@/types";
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
 type AuthContextType = {
   user: Profile | null;
   isLoading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
+  signup: (
+    email: string,
+    password: string,
+    fullName: string,
+    role: string
+  ) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -17,8 +23,27 @@ export const AuthContext = createContext<AuthContextType | undefined>(
 
 const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<Profile | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // Start as true to check session
   const [error, setError] = useState<string | null>(null);
+
+  // Initialize user from session on mount
+  useEffect(() => {
+    const initializeUser = async () => {
+      try {
+        const response = await fetch("/api/auth/me");
+        const data = await response.json();
+        if (data.user) {
+          setUser(data.user);
+        }
+      } catch (err) {
+        console.error("Failed to initialize user:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initializeUser();
+  }, []);
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
@@ -26,14 +51,42 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       await emailSignIn(email, password);
 
-      const currentUser = await getCurrentUser();
-      if (!currentUser) {
+      // Refresh user from session after login
+      const response = await fetch("/api/auth/me");
+      const data = await response.json();
+      if (data.user) {
+        setUser(data.user);
+      } else {
         throw new Error("User not found");
       }
-
-      setUser(currentUser);
     } catch (err: any) {
       setError(err.message || "Login failed");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const signup = async (
+    email: string,
+    password: string,
+    fullName: string,
+    role: string
+  ) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await emailSignUp(email, password, fullName, role);
+
+      // Refresh user from session after signup
+      const response = await fetch("/api/auth/me");
+      const data = await response.json();
+      if (data.user) {
+        setUser(data.user);
+      } else {
+        throw new Error("User not found");
+      }
+    } catch (err: any) {
+      setError(err.message || "Signup failed");
     } finally {
       setIsLoading(false);
     }
@@ -52,7 +105,14 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const value = { user, isLoading, error, login, logout: logoutAuthContext };
+  const value = {
+    user,
+    isLoading,
+    error,
+    login,
+    signup,
+    logout: logoutAuthContext,
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
