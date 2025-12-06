@@ -24,3 +24,10 @@ for nextjs api routes:
 
 for supabase RPC functions call (creating them is via basic psql, but calling them from js is via rpc method):
 [https://supabase.com/docs/reference/javascript/rpc]
+
+---
+
+AUTHENTICATION
+
+[https://nextjs.org/docs/app/guides/authentication]
+[https://www.npmjs.com/package/bcryptjs]

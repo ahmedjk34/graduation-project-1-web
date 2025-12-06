@@ -1,4 +1,6 @@
-import type { AssignmentStatus, CourseStatus } from "./index";
+import type { AssignmentStatus, CourseStatus, UserRole } from "./index";
+
+// Admin service types
 
 // what the RPC function returns
 export interface DashboardAssignment {
@@ -47,4 +49,21 @@ export interface DashboardCourseRow {
   published_modules: number;
   assignments: DashboardAssignment[] | null;
   activity: DashboardActivity[] | null;
+}
+
+//Auth service types
+
+export interface JWTProfile {
+  id: string;
+  email: string;
+  role: UserRole;
+  full_name: string;
+  avatar_url: string | null;
+  bio: string | null;
+  last_active: string | null;
+  iat?: number; //issued at
+  exp?: number; //expires at
+  [key: string]: any; // Add this index signature
+  //note: this is a workaround to avoid type errors when using the JWT library
+  //this covers all the needed signatures that we don't actually use, so type script does not complain
 }
