@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter, useSearchParams } from "next/navigation";
-import axios from "axios";
+import { useAuth } from "@/context/AuthContext";
 import {
   LuMail,
   LuLock,
@@ -25,36 +25,45 @@ import {
 export default function AuthenticationPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { login, signup, error: authError, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<"login" | "signup">("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // This is purely for oAuth, since it uses callbacks to display errors
+  // Sync auth error from context
   useEffect(() => {
-    const errorParam = searchParams.get("error");
-    const successParam = searchParams.get("success");
-
-    if (errorParam) {
-      setError(
-        errorParam === "missing_code"
-          ? "Missing authentication code. Please try again."
-          : errorParam === "auth_failed"
-          ? "Authentication failed. Please try again."
-          : "An error occurred during authentication."
-      );
-      // Clear URL params
-      router.replace("/authentication");
+    if (authError) {
+      setError(authError);
     }
+  }, [authError]);
 
-    if (successParam) {
-      setSuccess("Authentication successful! Redirecting...");
-      // TODO: Redirect to appropriate page based on user role
-      setTimeout(() => {
-        router.push("/");
-      }, 1500);
-    }
-  }, [searchParams, router]);
+  // This is purely for oAuth, since it uses callbacks to display errors
+  // OLD SUPABASE AUTH - COMMENTED OUT
+  // useEffect(() => {
+  //   const errorParam = searchParams.get("error");
+  //   const successParam = searchParams.get("success");
+
+  //   if (errorParam) {
+  //     setError(
+  //       errorParam === "missing_code"
+  //         ? "Missing authentication code. Please try again."
+  //         : errorParam === "auth_failed"
+  //         ? "Authentication failed. Please try again."
+  //         : "An error occurred during authentication."
+  //     );
+  //     // Clear URL params
+  //     router.replace("/authentication");
+  //   }
+
+  //   if (successParam) {
+  //     setSuccess("Authentication successful! Redirecting...");
+  //     // TODO: Redirect to appropriate page based on user role
+  //     setTimeout(() => {
+  //       router.push("/");
+  //     }, 1500);
+  //   }
+  // }, [searchParams, router]);
 
   const {
     register: registerLogin,
@@ -79,21 +88,15 @@ export default function AuthenticationPage() {
   const onLogin = async (values: LoginSchema) => {
     try {
       setError("");
-      const response = await axios.post("/api/authentication/login/email", {
-        email: values.email,
-        password: values.password,
-      });
-
-      if (response.data) {
-        setSuccess("Login successful! Redirecting...");
-        // TODO: Redirect to appropriate page based on user role
-        setTimeout(() => {
-          router.push("/");
-        }, 1500);
-      }
+      await login(values.email, values.password);
+      setSuccess("Login successful! Redirecting...");
+      // TODO: Redirect to appropriate page based on user role
+      setTimeout(() => {
+        router.push("/");
+      }, 1500);
     } catch (err: any) {
       const errorMessage =
-        err.response?.data?.error || "Failed to log in. Please try again.";
+        err.message || "Failed to log in. Please try again.";
       setError(errorMessage);
     }
   };
@@ -101,58 +104,50 @@ export default function AuthenticationPage() {
   const onSignup = async (values: SignupSchema) => {
     try {
       setError("");
-      const response = await axios.post("/api/authentication/signup/email", {
-        fullName: values.name,
-        email: values.email,
-        password: values.password,
-        role: values.role,
-      });
-
-      if (response.data) {
-        setSuccess("Account created successfully! Redirecting...");
-        resetSignup();
-        // TODO: Redirect to appropriate page based on user role
-        setTimeout(() => {
-          router.push("/");
-        }, 1500);
-      }
+      await signup(values.email, values.password, values.name, values.role);
+      setSuccess("Account created successfully! Redirecting...");
+      resetSignup();
+      // TODO: Redirect to appropriate page based on user role
+      setTimeout(() => {
+        router.push("/");
+      }, 1500);
     } catch (err: any) {
       const errorMessage =
-        err.response?.data?.error ||
-        "Failed to create account. Please try again.";
+        err.message || "Failed to create account. Please try again.";
       setError(errorMessage);
     }
   };
 
-  const handleGoogleLogin = async () => {
-    try {
-      setError("");
-      const response = await axios.post("/api/authentication/login/google");
-      if (response.data?.url) {
-        window.location.href = response.data.url;
-      }
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.error ||
-        "Failed to initiate Google login. Please try again.";
-      setError(errorMessage);
-    }
-  };
+  // OLD SUPABASE AUTH - COMMENTED OUT
+  // const handleGoogleLogin = async () => {
+  //   try {
+  //     setError("");
+  //     const response = await axios.post("/api/authentication/login/google");
+  //     if (response.data?.url) {
+  //       window.location.href = response.data.url;
+  //     }
+  //   } catch (err: any) {
+  //     const errorMessage =
+  //       err.response?.data?.error ||
+  //       "Failed to initiate Google login. Please try again.";
+  //     setError(errorMessage);
+  //   }
+  // };
 
-  const handleGoogleSignup = async () => {
-    try {
-      setError("");
-      const response = await axios.post("/api/authentication/signup/google");
-      if (response.data?.url) {
-        window.location.href = response.data.url;
-      }
-    } catch (err: any) {
-      const errorMessage =
-        err.response?.data?.error ||
-        "Failed to initiate Google signup. Please try again.";
-      setError(errorMessage);
-    }
-  };
+  // const handleGoogleSignup = async () => {
+  //   try {
+  //     setError("");
+  //     const response = await axios.post("/api/authentication/signup/google");
+  //     if (response.data?.url) {
+  //       window.location.href = response.data.url;
+  //     }
+  //   } catch (err: any) {
+  //     const errorMessage =
+  //       err.response?.data?.error ||
+  //       "Failed to initiate Google signup. Please try again.";
+  //     setError(errorMessage);
+  //   }
+  // };
 
   return (
     <div className={styles.authPageContainer}>
@@ -326,10 +321,10 @@ export default function AuthenticationPage() {
 
                       <button
                         type="submit"
-                        disabled={isLoginSubmitting}
+                        disabled={isLoginSubmitting || isLoading}
                         className={`${styles.actionButton} ${styles.actionButtonBlock}`}
                       >
-                        {isLoginSubmitting ? (
+                        {isLoginSubmitting || isLoading ? (
                           "Logging in..."
                         ) : (
                           <>
@@ -351,7 +346,8 @@ export default function AuthenticationPage() {
                         <span>Or continue with</span>
                       </div>
 
-                      <button
+                      {/* OLD SUPABASE AUTH - COMMENTED OUT */}
+                      {/* <button
                         type="button"
                         onClick={handleGoogleLogin}
                         disabled={isLoginSubmitting}
@@ -365,7 +361,7 @@ export default function AuthenticationPage() {
                           style={{ marginRight: "8px", opacity: 0.8 }}
                         />
                         Google
-                      </button>
+                      </button> */}
                     </form>
                   )}
                 </div>
@@ -533,10 +529,10 @@ export default function AuthenticationPage() {
 
                     <button
                       type="submit"
-                      disabled={isSignupSubmitting}
+                      disabled={isSignupSubmitting || isLoading}
                       className={`${styles.actionButton} ${styles.actionButtonBlock}`}
                     >
-                      {isSignupSubmitting ? (
+                      {isSignupSubmitting || isLoading ? (
                         "Creating account..."
                       ) : (
                         <>
@@ -550,7 +546,8 @@ export default function AuthenticationPage() {
                       <span>Or sign up with</span>
                     </div>
 
-                    <button
+                    {/* OLD SUPABASE AUTH - COMMENTED OUT */}
+                    {/* <button
                       type="button"
                       onClick={handleGoogleSignup}
                       disabled={isSignupSubmitting}
@@ -564,7 +561,7 @@ export default function AuthenticationPage() {
                         style={{ marginRight: "8px", opacity: 0.8 }}
                       />
                       Google
-                    </button>
+                    </button> */}
                   </form>
                 </div>
               )}

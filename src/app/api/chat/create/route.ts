@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAnonClient } from "@/lib/supabase/server";
+// OLD SUPABASE AUTH - COMMENTED OUT
+// import { createAnonClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/session";
 import { createChat } from "@/services/chatService";
 
 export async function POST(request: NextRequest) {
@@ -14,10 +16,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = await createAnonClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // OLD SUPABASE AUTH - COMMENTED OUT
+    // const supabase = await createAnonClient();
+    // const {
+    //   data: { user },
+    // } = await supabase.auth.getUser();
+
+    const user = await getCurrentUser();
 
     if (!user) {
       return NextResponse.json(

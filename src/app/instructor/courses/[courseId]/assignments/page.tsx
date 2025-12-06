@@ -16,6 +16,7 @@ import {
 } from "react-icons/lu";
 import { Assignment } from "@/types";
 import { formatDate } from "@/utils/generalUtils";
+import { useAuth } from "@/context/AuthContext";
 
 export default function InstructorAssignments() {
   const params = useParams();
@@ -28,7 +29,8 @@ export default function InstructorAssignments() {
     assignment.title.toLowerCase().includes(search.toLowerCase())
   );
 
-  const instructorId = "4db83b82-a4dc-4f36-8542-39295d6fbc5d";
+  const { user } = useAuth();
+  const instructorId = user?.id || null;
 
   const getStatusClass = (status: string) => {
     switch (status.toLowerCase()) {
@@ -44,6 +46,8 @@ export default function InstructorAssignments() {
   };
 
   useEffect(() => {
+    if (!instructorId || !courseId) return;
+    
     (async function () {
       try {
         const response = await fetch(
@@ -61,7 +65,7 @@ export default function InstructorAssignments() {
         console.error("Error fetching assignments:", error);
       }
     })();
-  }, []);
+  }, [instructorId, courseId]);
 
   return (
     <div className={styles.page}>

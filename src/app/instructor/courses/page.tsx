@@ -14,6 +14,7 @@ import {
   LuChevronRight,
 } from "react-icons/lu";
 import { Course } from "@/types";
+import { useAuth } from "@/context/AuthContext";
 
 export default function InstructorCourses() {
   const [courses, setCourses] = useState<Course[]>([]);
@@ -28,9 +29,12 @@ export default function InstructorCourses() {
       course.code.toLowerCase().includes(search.toLowerCase())
   );
 
-  const instructorId = "4db83b82-a4dc-4f36-8542-39295d6fbc5d";
+  const { user } = useAuth();
+  const instructorId = user?.id || null;
 
   useEffect(() => {
+    if (!instructorId) return;
+    
     (async function () {
       try {
         const response = await fetch(
@@ -48,7 +52,7 @@ export default function InstructorCourses() {
         console.error("Error fetching courses:", error);
       }
     })();
-  }, []);
+  }, [instructorId]);
 
   return (
     <div className={styles.page}>

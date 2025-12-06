@@ -2,7 +2,6 @@
 import { createSession, deleteSession } from "@/lib/session";
 import { createAnonClient } from "@/lib/supabase/server";
 import bcrypt from "bcryptjs";
-import { redirect } from "next/navigation";
 
 const SALT_ROUNDS = 10;
 
@@ -25,11 +24,15 @@ export async function emailSignIn(email: string, password: string) {
   }
 
   await createSession(data);
-
-  redirect("/");
+  // Redirect handled by client-side navigation
 }
 
-export async function emailSignUp(email: string, password: string) {
+export async function emailSignUp(
+  email: string,
+  password: string,
+  fullName: string,
+  role: string
+) {
   const supabase = await createAnonClient();
   const salt = await bcrypt.genSalt(SALT_ROUNDS);
   const hashedPassword = await bcrypt.hash(password, salt);
@@ -38,6 +41,8 @@ export async function emailSignUp(email: string, password: string) {
     .insert({
       email,
       password: hashedPassword,
+      full_name: fullName,
+      role: role,
     })
     .select()
     .single();
@@ -51,12 +56,12 @@ export async function emailSignUp(email: string, password: string) {
   }
 
   await createSession(data);
-  redirect("/");
+  // Redirect handled by client-side navigation
 }
 
 export async function googleSignIn() {}
 
 export async function logout() {
   await deleteSession();
-  redirect("/");
+  // Redirect handled by client-side navigation
 }
