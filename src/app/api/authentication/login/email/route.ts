@@ -1,21 +1,24 @@
-import { createAnonClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+// OLD SUPABASE AUTH - COMMENTED OUT
+// Now using cookie-based auth with service functions instead
 
-// Flow:
-// 1. We parse the request body and sign in the user
-// 2. We return the user data
+// import { createAnonClient } from "@/lib/supabase/server";
+// import { NextRequest, NextResponse } from "next/server";
 
-export async function POST(request: NextRequest) {
-  const { email, password } = await request.json();
-  const supabase = await createAnonClient();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password,
-  });
+// // Flow:
+// // 1. We parse the request body and sign in the user
+// // 2. We return the user data
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 401 });
-  }
+// export async function POST(request: NextRequest) {
+//   const { email, password } = await request.json();
+//   const supabase = await createAnonClient();
+//   const { data, error } = await supabase.auth.signInWithPassword({
+//     email,
+//     password,
+//   });
 
-  return NextResponse.json(data);
-}
+//   if (error) {
+//     return NextResponse.json({ error: error.message }, { status: 401 });
+//   }
+
+//   return NextResponse.json(data);
+// }

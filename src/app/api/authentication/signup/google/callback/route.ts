@@ -1,55 +1,58 @@
-import { createAnonClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+// OLD SUPABASE AUTH - COMMENTED OUT
+// Now using cookie-based auth with service functions instead
 
-export async function GET(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const code = searchParams.get("code");
+// import { createAnonClient } from "@/lib/supabase/server";
+// import { NextRequest, NextResponse } from "next/server";
 
-  if (!code) {
-    return NextResponse.redirect(
-      new URL("/authentication?error=missing_code", request.url)
-    );
-  }
+// export async function GET(request: NextRequest) {
+//   const { searchParams } = new URL(request.url);
+//   const code = searchParams.get("code");
 
-  const supabase = await createAnonClient();
-  const { data: authData, error: authError } =
-    await supabase.auth.exchangeCodeForSession(code);
+//   if (!code) {
+//     return NextResponse.redirect(
+//       new URL("/authentication?error=missing_code", request.url)
+//     );
+//   }
 
-  if (authError || !authData.user || !authData.user.email) {
-    return NextResponse.redirect(
-      new URL("/authentication?error=auth_failed", request.url)
-    );
-  }
+//   const supabase = await createAnonClient();
+//   const { data: authData, error: authError } =
+//     await supabase.auth.exchangeCodeForSession(code);
 
-  // Supabase automatically links accounts by email during OAuth
-  // So authData.user is the correct user (existing or new) for this email
-  // Check if profile exists for this user
-  const { data: existingProfile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", authData.user.id)
-    .single();
+//   if (authError || !authData.user || !authData.user.email) {
+//     return NextResponse.redirect(
+//       new URL("/authentication?error=auth_failed", request.url)
+//     );
+//   }
 
-  if (existingProfile) {
-    return NextResponse.redirect(
-      new URL("/authentication?success=true", request.url)
-    );
-  }
+//   // Supabase automatically links accounts by email during OAuth
+//   // So authData.user is the correct user (existing or new) for this email
+//   // Check if profile exists for this user
+//   const { data: existingProfile } = await supabase
+//     .from("profiles")
+//     .select("*")
+//     .eq("id", authData.user.id)
+//     .single();
 
-  // Create new profile
-  const fullName =
-    authData.user.user_metadata?.full_name ||
-    authData.user.user_metadata?.name ||
-    authData.user.email.split("@")[0] ||
-    "User";
+//   if (existingProfile) {
+//     return NextResponse.redirect(
+//       new URL("/authentication?success=true", request.url)
+//     );
+//   }
 
-  await supabase.from("profiles").insert({
-    id: authData.user.id,
-    full_name: fullName,
-    role: "student",
-  });
+//   // Create new profile
+//   const fullName =
+//     authData.user.user_metadata?.full_name ||
+//     authData.user.user_metadata?.name ||
+//     authData.user.email.split("@")[0] ||
+//     "User";
 
-  return NextResponse.redirect(
-    new URL("/authentication?success=true", request.url)
-  );
-}
+//   await supabase.from("profiles").insert({
+//     id: authData.user.id,
+//     full_name: fullName,
+//     role: "student",
+//   });
+
+//   return NextResponse.redirect(
+//     new URL("/authentication?success=true", request.url)
+//   );
+// }

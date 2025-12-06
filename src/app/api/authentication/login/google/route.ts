@@ -1,21 +1,24 @@
-import { createAnonClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+// OLD SUPABASE AUTH - COMMENTED OUT
+// Now using cookie-based auth with service functions instead
 
-export async function POST(request: NextRequest) {
-  const supabase = await createAnonClient();
-  const origin = request.headers.get("origin") || request.nextUrl.origin;
-  const callbackUrl = `${origin}/api/authentication/login/google/callback`;
+// import { createAnonClient } from "@/lib/supabase/server";
+// import { NextRequest, NextResponse } from "next/server";
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: callbackUrl,
-    },
-  });
+// export async function POST(request: NextRequest) {
+//   const supabase = await createAnonClient();
+//   const origin = request.headers.get("origin") || request.nextUrl.origin;
+//   const callbackUrl = `${origin}/api/authentication/login/google/callback`;
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+//   const { data, error } = await supabase.auth.signInWithOAuth({
+//     provider: "google",
+//     options: {
+//       redirectTo: callbackUrl,
+//     },
+//   });
 
-  return NextResponse.json({ url: data.url });
-}
+//   if (error) {
+//     return NextResponse.json({ error: error.message }, { status: 500 });
+//   }
+
+//   return NextResponse.json({ url: data.url });
+// }
