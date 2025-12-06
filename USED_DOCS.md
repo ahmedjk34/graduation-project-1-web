@@ -31,3 +31,4 @@ AUTHENTICATION
 
 [https://nextjs.org/docs/app/guides/authentication]
 [https://www.npmjs.com/package/bcryptjs]
+[https://nextjs.org/docs/app/api-reference/functions/cookies]
