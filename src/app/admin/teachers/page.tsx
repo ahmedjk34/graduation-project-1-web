@@ -4,8 +4,14 @@ import { useState, useEffect } from "react";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-users.module.css";
-import { LuSearch, LuX, LuBookOpen } from "react-icons/lu";
+import dangerStyles from "@/components/modals/DangerModalBase.module.css";
+import { LuSearch, LuBookOpen } from "react-icons/lu";
 import { Profile } from "@/types";
+import {
+  CreateTeacherAdminModal,
+  EditTeacherAdminModal,
+  DeleteTeacherAdminModal,
+} from "@/components/modals";
 
 // Placeholder workaround: Status based on last_active field
 function getStatusDisplay(
@@ -27,25 +33,33 @@ export default function AdminTeachers() {
   const [search, setSearch] = useState("");
   // ID of the teacher being edited - used to open/close the edit form
   const [editingTeacherId, setEditingTeacherId] = useState<string | null>(null);
+  // ID of the teacher being deleted - used to open/close the delete modal
+  const [deletingTeacherId, setDeletingTeacherId] = useState<string | null>(
+    null
+  );
+  // State for create modal
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [teachers, setTeachers] = useState<Profile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    (async function () {
-      try {
-        const response = await fetch("/api/admin/teachers");
-        const data = await response.json();
+  const fetchTeachers = async () => {
+    try {
+      const response = await fetch("/api/admin/teachers");
+      const data = await response.json();
 
-        if (response.status !== 200) {
-          throw new Error("Failed to fetch teachers data");
-        }
-        setTeachers(data);
-      } catch (error) {
-        console.error("Error fetching teachers:", error);
-      } finally {
-        setIsLoading(false);
+      if (response.status !== 200) {
+        throw new Error("Failed to fetch teachers data");
       }
-    })();
+      setTeachers(data);
+    } catch (error) {
+      console.error("Error fetching teachers:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTeachers();
   }, []);
 
   const filteredTeachers = teachers.filter(
@@ -75,6 +89,13 @@ export default function AdminTeachers() {
                 className={styles.searchInput}
               />
             </div>
+            <button
+              className={styles.createButton}
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
+            >
+              Create +
+            </button>
           </div>
 
           <div className={styles.tableCard}>
@@ -131,8 +152,11 @@ export default function AdminTeachers() {
                               >
                                 Edit
                               </button>
-                              <button className={styles.buttonSmall}>
-                                {status === "Active" ? "Disable" : "Enable"}
+                              <button
+                                className={`${styles.buttonSmall} ${dangerStyles.buttonDanger}`}
+                                onClick={() => setDeletingTeacherId(teacher.id)}
+                              >
+                                Delete
                               </button>
                             </div>
                           </td>
@@ -144,70 +168,50 @@ export default function AdminTeachers() {
               </table>
             </div>
           </div>
-
-          {/* Edit form - opens when editingTeacherId is set */}
-          {editingTeacherId &&
-            (() => {
-              const teacher = teachers.find((t) => t.id === editingTeacherId);
-              if (!teacher) return null;
-
-              return (
-                <div className={styles.formCard}>
-                  <div className={styles.formHeader}>
-                    <h3 className={styles.formTitle}>Edit Teacher</h3>
-                    <button
-                      onClick={() => setEditingTeacherId(null)}
-                      className={styles.closeButton}
-                      aria-label="Close"
-                    >
-                      <LuX size={20} />
-                    </button>
-                  </div>
-                  <div className={styles.formContent}>
-                    <div className={styles.formRow}>
-                      <div className={styles.formField}>
-                        <label htmlFor="name" className={styles.label}>
-                          Name
-                        </label>
-                        <input
-                          id="name"
-                          type="text"
-                          defaultValue={teacher.full_name}
-                          className={styles.input}
-                        />
-                      </div>
-                      <div className={styles.formField}>
-                        <label htmlFor="email" className={styles.label}>
-                          Email
-                        </label>
-                        <input
-                          id="email"
-                          type="email"
-                          defaultValue={teacher.email}
-                          className={styles.input}
-                        />
-                      </div>
-                    </div>
-                    <div className={styles.formActions}>
-                      <button className={styles.button}>Save changes</button>
-                      <button
-                        className={styles.buttonOutline}
-                        onClick={() => setEditingTeacherId(null)}
-                      >
-                        Cancel
-                      </button>
-                      <button className={styles.buttonGhost}>
-                        Reset password
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
         </div>
       </main>
 
       <Footer />
+
+      {/* Create Teacher Modal */}
+      <CreateTeacherAdminModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onSuccess={() => {
+          setIsCreateModalOpen(false);
+          fetchTeachers();
+        }}
+      />
+
+      {/* Edit Teacher Modal */}
+      <EditTeacherAdminModal
+        isOpen={!!editingTeacherId}
+        onClose={() => setEditingTeacherId(null)}
+        onSuccess={() => {
+          setEditingTeacherId(null);
+          fetchTeachers();
+        }}
+        teacher={
+          editingTeacherId
+            ? teachers.find((t) => t.id === editingTeacherId) || null
+            : null
+        }
+      />
+
+      {/* Delete Teacher Modal */}
+      <DeleteTeacherAdminModal
+        isOpen={!!deletingTeacherId}
+        onClose={() => setDeletingTeacherId(null)}
+        onSuccess={() => {
+          setDeletingTeacherId(null);
+          fetchTeachers();
+        }}
+        teacher={
+          deletingTeacherId
+            ? teachers.find((t) => t.id === deletingTeacherId) || null
+            : null
+        }
+      />
     </div>
   );
 }

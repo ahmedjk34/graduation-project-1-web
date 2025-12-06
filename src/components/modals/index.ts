@@ -16,5 +16,14 @@ export type { EditStudentAdminModalProps } from "./admin/student/EditStudentAdmi
 export { DeleteStudentAdminModal } from "./admin/student/DeleteStudentAdminModal";
 export type { DeleteStudentAdminModalProps } from "./admin/student/DeleteStudentAdminModal";
 
+export { CreateTeacherAdminModal } from "./admin/teacher/CreateTeacherAdminModal";
+export type { CreateTeacherAdminModalProps } from "./admin/teacher/CreateTeacherAdminModal";
+
+export { EditTeacherAdminModal } from "./admin/teacher/EditTeacherAdminModal";
+export type { EditTeacherAdminModalProps } from "./admin/teacher/EditTeacherAdminModal";
+
+export { DeleteTeacherAdminModal } from "./admin/teacher/DeleteTeacherAdminModal";
+export type { DeleteTeacherAdminModalProps } from "./admin/teacher/DeleteTeacherAdminModal";
+
 export { CreateCourseAdminModal } from "./admin/course/CreateCourseAdminModal";
 export type { CreateCourseAdminModalProps } from "./admin/course/CreateCourseAdminModal";
