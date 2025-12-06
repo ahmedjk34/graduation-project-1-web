@@ -1,5 +1,5 @@
 "use server";
-import { createSession } from "@/lib/session";
+import { createSession, deleteSession } from "@/lib/session";
 import { createAnonClient } from "@/lib/supabase/server";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
@@ -55,3 +55,8 @@ export async function emailSignUp(email: string, password: string) {
 }
 
 export async function googleSignIn() {}
+
+export async function logout() {
+  await deleteSession();
+  redirect("/");
+}
