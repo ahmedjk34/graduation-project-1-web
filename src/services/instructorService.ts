@@ -12,6 +12,7 @@ import type {
   DashboardCourseRow,
   DashboardAssignment,
   DashboardActivity,
+  CreateInstructorAssignmentInput,
 } from "@/types/serviceTypes";
 
 interface DashboardData {
@@ -94,6 +95,7 @@ export async function getInstructorDashboardData(
       graded_count: a.graded_count ?? 0,
       course_code: a.course_code ?? row.course_code,
       course_name: a.course_name ?? row.course_name,
+      attachment_url: a.attachment_url ?? null,
     }))
   );
 
@@ -151,6 +153,66 @@ export async function getInstructorAssignmentsData(
   }
 
   return (data ?? []) as Assignment[];
+}
+
+export async function createInstructorAssignment(
+  input: CreateInstructorAssignmentInput
+): Promise<Assignment> {
+  const supabase = await createAnonClient();
+  const {
+    course_id,
+    instructor_id,
+    title,
+    description,
+    instructions,
+    due_date,
+    max_points,
+    status,
+    template_id,
+    attachment_url,
+  } = input;
+
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructor_id) {
+    throw new Error("You are not authorized to add assignments to this course");
+  }
+
+  const { data, error } = await supabase
+    .from("assignments")
+    .insert([
+      {
+        course_id,
+        title: title.trim(),
+        description: description?.trim() || null,
+        instructions: instructions?.trim() || null,
+        due_date: due_date,
+        max_points,
+        status,
+        template_id: template_id || null,
+        attachment_url: attachment_url || null,
+      },
+    ])
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error creating assignment: " + error.message);
+  }
+
+  return data as Assignment;
 }
 
 export async function getAssignmentInfoInstructor(
