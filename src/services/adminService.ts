@@ -80,7 +80,8 @@ export async function getAdminAnalyticsData() {
 
 // POST FUNCTIONS
 
-export async function createNewStudent(
+export async function createUser(
+  role: "student" | "instructor" | "admin",
   full_name: string,
   email: string,
   password: string
@@ -93,14 +94,14 @@ export async function createNewStudent(
       {
         full_name,
         email,
-        role: "student",
+        role,
       },
     ])
     .select()
     .single();
 
   if (error) {
-    throw new Error("Error creating new student: " + error.message);
+    throw new Error(`Error creating new ${role}: ` + error.message);
   }
   return data as Profile;
 }
@@ -137,7 +138,7 @@ export async function createNewCourse(
 }
 
 //PATCH FUNCTIONS
-export async function updateStudent(
+export async function updateUser(
   id: string,
   full_name: string,
   email: string,
@@ -163,12 +164,13 @@ export async function updateStudent(
     .single();
 
   if (error) {
-    throw new Error("Error updating student: " + error.message);
+    throw new Error("Error updating user: " + error.message);
   }
   return data as Profile;
 }
 
-export async function deleteStudent(id: string): Promise<Profile> {
+//DELETE FUNCTIONS
+export async function deleteUser(id: string): Promise<Profile> {
   const supabase = await createAnonClient();
 
   const { data, error } = await supabase
@@ -179,7 +181,7 @@ export async function deleteStudent(id: string): Promise<Profile> {
     .single();
 
   if (error) {
-    throw new Error("Error deleting student: " + error.message);
+    throw new Error("Error deleting user: " + error.message);
   }
   return data as Profile;
 }
