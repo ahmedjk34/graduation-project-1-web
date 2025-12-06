@@ -63,6 +63,11 @@
   - `application/x-rar-compressed`
   - `application/vnd.rar`
 
+---
+## Image from the Dashboard
+<img width="1298" height="621" alt="image" src="https://github.com/user-attachments/assets/1d0819e4-7f43-4c78-8199-303becd1b728" />
+
+
 **Use case:** Course slides, lecture presentations, module PDFs, compressed course material bundles
 
 ---
@@ -72,3 +77,5 @@
 - All buckets are set to **PUBLIC** for easier coding (grad project - internal use only)
 - No RLS policies configured
 - File size limits optimized for typical educational content
+
+
