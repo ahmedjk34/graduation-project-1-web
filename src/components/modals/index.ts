@@ -1,0 +1,35 @@
+// Base Modal
+export { BaseModal } from "./BaseModal";
+export type { BaseModalProps } from "./BaseModal";
+
+// Danger Modal Base
+export { DangerModalBase } from "./DangerModalBase";
+export type { DangerModalBaseProps } from "./DangerModalBase";
+
+// Admin Modals
+export { CreateStudentAdminModal } from "./admin/student/CreateStudentAdminModal";
+export type { CreateStudentAdminModalProps } from "./admin/student/CreateStudentAdminModal";
+
+export { EditStudentAdminModal } from "./admin/student/EditStudentAdminModal";
+export type { EditStudentAdminModalProps } from "./admin/student/EditStudentAdminModal";
+
+export { DeleteStudentAdminModal } from "./admin/student/DeleteStudentAdminModal";
+export type { DeleteStudentAdminModalProps } from "./admin/student/DeleteStudentAdminModal";
+
+export { CreateTeacherAdminModal } from "./admin/teacher/CreateTeacherAdminModal";
+export type { CreateTeacherAdminModalProps } from "./admin/teacher/CreateTeacherAdminModal";
+
+export { EditTeacherAdminModal } from "./admin/teacher/EditTeacherAdminModal";
+export type { EditTeacherAdminModalProps } from "./admin/teacher/EditTeacherAdminModal";
+
+export { DeleteTeacherAdminModal } from "./admin/teacher/DeleteTeacherAdminModal";
+export type { DeleteTeacherAdminModalProps } from "./admin/teacher/DeleteTeacherAdminModal";
+
+export { CreateCourseAdminModal } from "./admin/course/CreateCourseAdminModal";
+export type { CreateCourseAdminModalProps } from "./admin/course/CreateCourseAdminModal";
+
+export { EditCourseAdminModal } from "./admin/course/EditCourseAdminModal";
+export type { EditCourseAdminModalProps } from "./admin/course/EditCourseAdminModal";
+
+export { DeleteCourseAdminModal } from "./admin/course/DeleteCourseAdminModal";
+export type { DeleteCourseAdminModalProps } from "./admin/course/DeleteCourseAdminModal";

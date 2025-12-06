@@ -40,6 +40,9 @@ export interface Course {
   total_assignments?: number; // From assignments
   total_modules?: number; // From course_modules
   published_modules?: number; // From course_modules
+  // Optional fields for admin views (from joins)
+  instructor_name?: string | null; // From profiles join
+  instructor_email?: string | null; // From profiles join
 }
 
 // Assignment - matches assignments table
