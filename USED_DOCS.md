@@ -24,3 +24,20 @@ for nextjs api routes:
 
 for supabase RPC functions call (creating them is via basic psql, but calling them from js is via rpc method):
 [https://supabase.com/docs/reference/javascript/rpc]
+
+---
+
+AUTHENTICATION
+
+[https://nextjs.org/docs/app/guides/authentication]
+[https://www.npmjs.com/package/bcryptjs]
+[https://nextjs.org/docs/app/api-reference/functions/cookies]
+
+creating the auth context (already done it in previous apps thro a youtube tutorial, and always has been my favorite way for auth persistence, still did need a refresher on how to do it, so read some docs again & rewatch the tutorial):
+[https://stackoverflow.com/questions/62366578/how-to-use-context-with-hooks-for-authentication]
+[https://react.dev/reference/react/createContext]
+[https://react.dev/reference/react/useContext]
+[https://www.youtube.com/watch?v=2-6K-TMA-nw]
+
+[https://nextjs.org/docs/13/app/building-your-application/routing/middleware]
+[https://medium.com/@turingvang/nextjs-middleware-auth-56a2da4ea341]

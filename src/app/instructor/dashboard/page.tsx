@@ -21,6 +21,7 @@ import axios from "axios";
 import { useEffect, useState, useRef, useLayoutEffect } from "react";
 import { ActivityLogEntry, Assignment, Course } from "@/types";
 import { formatDate, formatTime } from "@/utils/generalUtils";
+import { useAuth } from "@/context/AuthContext";
 
 type DashboardData = {
   activeCourses: Course[];
@@ -43,7 +44,8 @@ export default function InstructorDashboard() {
   const assignmentsRef = useRef<HTMLDivElement>(null);
   const mainColumnRef = useRef<HTMLDivElement>(null);
 
-  const instructorId = "4db83b82-a4dc-4f36-8542-39295d6fbc5d";
+  const { user } = useAuth();
+  const instructorId = user?.id || null;
 
   const courses = dashboardData?.activeCourses ?? [];
   const assignments = dashboardData?.assignments ?? [];
@@ -60,6 +62,8 @@ export default function InstructorDashboard() {
   const activeCoursesCount = courses.length;
 
   useEffect(() => {
+    if (!instructorId) return;
+    
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -77,7 +81,7 @@ export default function InstructorDashboard() {
       }
     };
     fetchData();
-  }, []);
+  }, [instructorId]);
 
   // https://www.geeksforgeeks.org/reactjs/difference-between-useeffect-and-uselayouteffect-hook-in-reactjs/
   // Main purprose is to read layout and set a dynamic height to the activity panel, so the design looks good

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAnonClient } from "@/lib/supabase/server";
+// OLD SUPABASE AUTH - COMMENTED OUT
+// import { createAnonClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/session";
 import { callRAGChat } from "@/services/aiService";
 import {
   createChat,
@@ -23,11 +25,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = await createAnonClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // OLD SUPABASE AUTH - COMMENTED OUT
+    // const supabase = await createAnonClient();
+    // const {
+    //   data: { user },
+    // } = await supabase.auth.getUser();
 
+    const user = await getCurrentUser();
     const userId = user?.id || null;
     let currentChatId = chatId;
 
@@ -96,10 +100,13 @@ export async function GET(request: NextRequest) {
     const chatId = searchParams.get("chatId");
     const listChats = searchParams.get("list") === "true";
 
-    const supabase = await createAnonClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // OLD SUPABASE AUTH - COMMENTED OUT
+    // const supabase = await createAnonClient();
+    // const {
+    //   data: { user },
+    // } = await supabase.auth.getUser();
+
+    const user = await getCurrentUser();
 
     // If listing chats, return user's chats
     if (listChats) {
@@ -145,10 +152,13 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const supabase = await createAnonClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    // OLD SUPABASE AUTH - COMMENTED OUT
+    // const supabase = await createAnonClient();
+    // const {
+    //   data: { user },
+    // } = await supabase.auth.getUser();
+
+    const user = await getCurrentUser();
 
     if (!user) {
       return NextResponse.json(
