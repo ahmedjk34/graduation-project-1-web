@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { CreateAssignmentModal } from "@/components/modals";
 import styles from "@/styles/instructor-assignments.module.css";
 import {
   LuPlus,
@@ -14,15 +15,27 @@ import {
   LuFileText,
   LuEllipsis,
 } from "react-icons/lu";
-import { Assignment } from "@/types";
+import { Assignment, CircuitTemplate } from "@/types";
 import { formatDate } from "@/utils/generalUtils";
 import { useAuth } from "@/context/AuthContext";
+
+function getStatusClass(status: string) {
+  switch (status.toLowerCase()) {
+    case "published":
+      return styles.statusPublished;
+    case "draft":
+      return styles.statusDraft;
+    case "closed":
+      return styles.statusClosed;
+  }
+}
 
 export default function InstructorAssignments() {
   const params = useParams();
   const courseId = params.courseId as string;
-  const [showCreateForm, setShowCreateForm] = useState(false);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [templates, setTemplates] = useState<CircuitTemplate[]>([]);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const [search, setSearch] = useState("");
   const filteredAssignments = assignments.filter((assignment) =>
@@ -32,40 +45,51 @@ export default function InstructorAssignments() {
   const { user } = useAuth();
   const instructorId = user?.id || null;
 
-  const getStatusClass = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "published":
-        return styles.statusPublished;
-      case "draft":
-        return styles.statusDraft;
-      case "closed":
-        return styles.statusClosed;
-      default:
-        return styles.statusDraft;
+  async function fetchAssignments() {
+    if (!instructorId || !courseId) return;
+    try {
+      const response = await fetch(
+        `/api/instructor/courses/${courseId}/assignments?instructorId=${instructorId}`
+      );
+      const data = await response.json();
+
+      if (response.status !== 200) {
+        throw new Error(data?.error || "Failed to fetch assignments data");
+      }
+      setAssignments(data);
+    } catch (error) {
+      console.error("Error fetching assignments:", error);
     }
-  };
+  }
 
   useEffect(() => {
-    if (!instructorId || !courseId) return;
-    
+    (async function () {
+      await fetchAssignments();
+    })();
+  }, [instructorId, courseId]);
+
+  useEffect(() => {
+    if (!courseId) return;
     (async function () {
       try {
         const response = await fetch(
-          `/api/instructor/courses/${courseId}/assignments?instructorId=${instructorId}`
+          `/api/instructor/courses/${courseId}/templates`
         );
-        const data = await response.json();
-
-        console.log("Assignments data:", data);
-
-        if (response.status !== 200) {
-          throw new Error("Failed to fetch assignments data");
+        if (!response.ok) {
+          throw new Error("Failed to fetch course detail");
         }
-        setAssignments(data);
+        const data = await response.json();
+        setTemplates(data);
       } catch (error) {
-        console.error("Error fetching assignments:", error);
+        console.error("Error fetching templates:", error);
       }
     })();
-  }, [instructorId, courseId]);
+  }, [courseId]);
+
+  function handleAssignmentCreated() {
+    setIsCreateModalOpen(false);
+    fetchAssignments();
+  }
 
   return (
     <div className={styles.page}>
@@ -82,54 +106,15 @@ export default function InstructorAssignments() {
               </p>
             </div>
             <button
-              onClick={() => setShowCreateForm(!showCreateForm)}
+              type="button"
+              onClick={() => setIsCreateModalOpen(true)}
               className={styles.primaryButton}
+              disabled={!instructorId}
             >
               <LuPlus size={18} />
-              <span>
-                {showCreateForm ? "Cancel Creation" : "New Assignment"}
-              </span>
+              <span>New Assignment</span>
             </button>
           </div>
-
-          {/* Create Form Overlay/Area */}
-          {showCreateForm && (
-            <div className={styles.createFormContainer}>
-              <div className={styles.formHeader}>
-                <h2 className={styles.formTitle}>Create New Assignment</h2>
-              </div>
-              <div className={styles.formGrid}>
-                <div className={styles.formGroup}>
-                  <label>Title</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Lab 3: Series Circuits"
-                    className={styles.input}
-                  />
-                </div>
-                <div className={styles.formGroup}>
-                  <label>Due Date</label>
-                  <input type="date" className={styles.input} />
-                </div>
-                <div className={styles.formGroupFull}>
-                  <label>Description</label>
-                  <textarea
-                    placeholder="Describe the assignment objectives..."
-                    className={styles.textarea}
-                    rows={4}
-                  />
-                </div>
-                <div className={styles.formActions}>
-                  <button className={styles.primaryButton}>
-                    Publish Assignment
-                  </button>
-                  <button className={styles.secondaryButton}>
-                    Save as Draft
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Toolbar */}
           <div className={styles.toolbar}>
@@ -214,6 +199,15 @@ export default function InstructorAssignments() {
           </div>
         </div>
       </main>
+
+      <CreateAssignmentModal
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        courseId={courseId}
+        instructorId={instructorId ?? ""}
+        templates={templates}
+        onSuccess={handleAssignmentCreated}
+      />
 
       <Footer />
     </div>

@@ -33,3 +33,6 @@ export type { EditCourseAdminModalProps } from "./admin/course/EditCourseAdminMo
 
 export { DeleteCourseAdminModal } from "./admin/course/DeleteCourseAdminModal";
 export type { DeleteCourseAdminModalProps } from "./admin/course/DeleteCourseAdminModal";
+
+export { CreateAssignmentModal } from "./instructor/assignment/CreateAssignmentModal";
+export type { CreateAssignmentModalProps } from "./instructor/assignment/CreateAssignmentModal";
