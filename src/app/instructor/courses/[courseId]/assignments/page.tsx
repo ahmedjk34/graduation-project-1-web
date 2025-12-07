@@ -1,11 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
-import { CreateAssignmentModal } from "@/components/modals";
+import {
+  CreateAssignmentModal,
+  EditAssignmentModal,
+  DeleteAssignmentModal,
+} from "@/components/modals";
 import styles from "@/styles/instructor-assignments.module.css";
 import {
   LuPlus,
@@ -14,6 +18,8 @@ import {
   LuCalendar,
   LuFileText,
   LuEllipsis,
+  LuPencil,
+  LuTrash2,
 } from "react-icons/lu";
 import { Assignment, CircuitTemplate } from "@/types";
 import { formatDate } from "@/utils/generalUtils";
@@ -36,6 +42,12 @@ export default function InstructorAssignments() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [templates, setTemplates] = useState<CircuitTemplate[]>([]);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedAssignment, setSelectedAssignment] =
+    useState<Assignment | null>(null);
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const dropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
 
   const [search, setSearch] = useState("");
   const filteredAssignments = assignments.filter((assignment) =>
@@ -91,6 +103,47 @@ export default function InstructorAssignments() {
     fetchAssignments();
   }
 
+  function handleAssignmentUpdated() {
+    setIsEditModalOpen(false);
+    setSelectedAssignment(null);
+    fetchAssignments();
+  }
+
+  function handleAssignmentDeleted() {
+    setIsDeleteModalOpen(false);
+    setSelectedAssignment(null);
+    fetchAssignments();
+  }
+
+  function handleEditClick(assignment: Assignment) {
+    setSelectedAssignment(assignment);
+    setIsEditModalOpen(true);
+    setOpenDropdownId(null);
+  }
+
+  function handleDeleteClick(assignment: Assignment) {
+    setSelectedAssignment(assignment);
+    setIsDeleteModalOpen(true);
+    setOpenDropdownId(null);
+  }
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (openDropdownId) {
+        const dropdown = dropdownRefs.current[openDropdownId];
+        if (dropdown && !dropdown.contains(event.target as Node)) {
+          setOpenDropdownId(null);
+        }
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [openDropdownId]);
+
   return (
     <div className={styles.page}>
       <Header />
@@ -137,7 +190,12 @@ export default function InstructorAssignments() {
           {/* Assignments List */}
           <div className={styles.listContainer}>
             {filteredAssignments.map((assignment) => (
-              <div key={assignment.id} className={styles.assignmentCard}>
+              <div
+                key={assignment.id}
+                className={`${styles.assignmentCard} ${
+                  openDropdownId === assignment.id ? styles.dropdownOpen : ""
+                }`}
+              >
                 <div className={styles.cardLeft}>
                   <div className={styles.iconBox}>
                     <LuFileText size={24} />
@@ -189,9 +247,43 @@ export default function InstructorAssignments() {
                     >
                       Manage
                     </Link>
-                    <button className={styles.iconButton}>
-                      <LuEllipsis size={18} />
-                    </button>
+                    <div
+                      className={styles.dropdownContainer}
+                      ref={(el) => {
+                        dropdownRefs.current[assignment.id] = el;
+                      }}
+                    >
+                      <button
+                        className={styles.iconButton}
+                        onClick={() =>
+                          setOpenDropdownId(
+                            openDropdownId === assignment.id
+                              ? null
+                              : assignment.id
+                          )
+                        }
+                      >
+                        <LuEllipsis size={18} />
+                      </button>
+                      {openDropdownId === assignment.id && (
+                        <div className={styles.dropdownMenu}>
+                          <button
+                            className={styles.dropdownItem}
+                            onClick={() => handleEditClick(assignment)}
+                          >
+                            <LuPencil size={16} />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            className={`${styles.dropdownItem} ${styles.dropdownItemDanger}`}
+                            onClick={() => handleDeleteClick(assignment)}
+                          >
+                            <LuTrash2 size={16} />
+                            <span>Delete</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -207,6 +299,31 @@ export default function InstructorAssignments() {
         instructorId={instructorId ?? ""}
         templates={templates}
         onSuccess={handleAssignmentCreated}
+      />
+
+      <EditAssignmentModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setSelectedAssignment(null);
+        }}
+        courseId={courseId}
+        instructorId={instructorId ?? ""}
+        assignment={selectedAssignment}
+        templates={templates}
+        onSuccess={handleAssignmentUpdated}
+      />
+
+      <DeleteAssignmentModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setSelectedAssignment(null);
+        }}
+        assignment={selectedAssignment}
+        courseId={courseId}
+        instructorId={instructorId ?? ""}
+        onSuccess={handleAssignmentDeleted}
       />
 
       <Footer />

@@ -15,22 +15,11 @@ import type {
   CreateInstructorAssignmentInput,
 } from "@/types/serviceTypes";
 
+// GET REQUESTS
 interface DashboardData {
   activeCourses: Course[];
   assignments: Assignment[];
   activities: ActivityLogEntry[];
-}
-
-interface AssignmentDetail {
-  assignment: Assignment;
-  submissions: Submission[];
-}
-
-interface CourseDetail {
-  course: Course;
-  modules: CourseModule[];
-  assignments: Assignment[];
-  templates: CircuitTemplate[];
 }
 
 export async function getInstructorDashboardData(
@@ -155,64 +144,9 @@ export async function getInstructorAssignmentsData(
   return (data ?? []) as Assignment[];
 }
 
-export async function createInstructorAssignment(
-  input: CreateInstructorAssignmentInput
-): Promise<Assignment> {
-  const supabase = await createAnonClient();
-  const {
-    course_id,
-    instructor_id,
-    title,
-    description,
-    instructions,
-    due_date,
-    max_points,
-    status,
-    template_id,
-    attachment_url,
-  } = input;
-
-  const { data: course, error: courseError } = await supabase
-    .from("courses")
-    .select("id, instructor_id")
-    .eq("id", course_id)
-    .maybeSingle();
-
-  if (courseError) {
-    throw new Error("Error verifying course ownership: " + courseError.message);
-  }
-
-  if (!course) {
-    throw new Error("Course not found");
-  }
-
-  if (course.instructor_id !== instructor_id) {
-    throw new Error("You are not authorized to add assignments to this course");
-  }
-
-  const { data, error } = await supabase
-    .from("assignments")
-    .insert([
-      {
-        course_id,
-        title: title.trim(),
-        description: description?.trim() || null,
-        instructions: instructions?.trim() || null,
-        due_date: due_date,
-        max_points,
-        status,
-        template_id: template_id || null,
-        attachment_url: attachment_url || null,
-      },
-    ])
-    .select("*")
-    .single();
-
-  if (error) {
-    throw new Error("Error creating assignment: " + error.message);
-  }
-
-  return data as Assignment;
+interface AssignmentDetail {
+  assignment: Assignment;
+  submissions: Submission[];
 }
 
 export async function getAssignmentInfoInstructor(
@@ -267,6 +201,13 @@ export async function getAssignmentInfoInstructor(
     assignment: assignmentData as Assignment,
     submissions,
   };
+}
+
+interface CourseDetail {
+  course: Course;
+  modules: CourseModule[];
+  assignments: Assignment[];
+  templates: CircuitTemplate[];
 }
 
 export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
@@ -327,4 +268,205 @@ export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
     assignments: (assignmentsData ?? []) as Assignment[],
     templates: (templatesData ?? []) as CircuitTemplate[],
   };
+}
+
+// POST REQUESTS
+export async function createInstructorAssignment(
+  input: CreateInstructorAssignmentInput
+): Promise<Assignment> {
+  const supabase = await createAnonClient();
+  const {
+    course_id,
+    instructor_id,
+    title,
+    description,
+    instructions,
+    due_date,
+    max_points,
+    status,
+    template_id,
+    attachment_url,
+  } = input;
+
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructor_id) {
+    throw new Error("You are not authorized to add assignments to this course");
+  }
+
+  const { data, error } = await supabase
+    .from("assignments")
+    .insert([
+      {
+        course_id,
+        title: title.trim(),
+        description: description?.trim() || null,
+        instructions: instructions?.trim() || null,
+        due_date: due_date,
+        max_points,
+        status,
+        template_id: template_id || null,
+        attachment_url: attachment_url || null,
+      },
+    ])
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error creating assignment: " + error.message);
+  }
+
+  return data as Assignment;
+}
+
+//PATCH REQUESTS
+export interface UpdateInstructorAssignmentInput
+  extends CreateInstructorAssignmentInput {
+  assignment_id: string;
+}
+
+export async function updateInstructorAssignment(
+  input: UpdateInstructorAssignmentInput
+): Promise<Assignment> {
+  const supabase = await createAnonClient();
+  const {
+    assignment_id,
+    course_id,
+    instructor_id,
+    title,
+    description,
+    instructions,
+    due_date,
+    max_points,
+    status,
+    template_id,
+    attachment_url,
+  } = input;
+
+  // Verify assignment exists and get its course_id
+  const { data: assignment, error: assignmentError } = await supabase
+    .from("assignments")
+    .select("id, course_id")
+    .eq("id", assignment_id)
+    .maybeSingle();
+
+  if (assignmentError) {
+    throw new Error(
+      "Error verifying assignment ownership: " + assignmentError.message
+    );
+  }
+
+  if (!assignment) {
+    throw new Error("Assignment not found");
+  }
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", assignment.course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructor_id) {
+    throw new Error(
+      "You are not authorized to update assignments in this course"
+    );
+  }
+
+  const { data, error } = await supabase
+    .from("assignments")
+    .update({
+      title: title.trim(),
+      description: description?.trim() || null,
+      instructions: instructions?.trim() || null,
+      due_date: due_date,
+      max_points,
+      status,
+      template_id: template_id || null,
+      attachment_url: attachment_url || null,
+    })
+    .eq("id", assignment_id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error updating assignment: " + error.message);
+  }
+
+  return data as Assignment;
+}
+
+//DELETE REQUESTS
+export async function deleteInstructorAssignment(
+  assignmentId: string,
+  instructorId: string
+): Promise<void> {
+  const supabase = await createAnonClient();
+
+  // Verify assignment exists and get its course_id
+  const { data: assignment, error: assignmentError } = await supabase
+    .from("assignments")
+    .select("id, course_id")
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  if (assignmentError) {
+    throw new Error(
+      "Error verifying assignment ownership: " + assignmentError.message
+    );
+  }
+
+  if (!assignment) {
+    throw new Error("Assignment not found");
+  }
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", assignment.course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructorId) {
+    throw new Error(
+      "You are not authorized to delete assignments from this course"
+    );
+  }
+
+  const { error } = await supabase
+    .from("assignments")
+    .delete()
+    .eq("id", assignmentId);
+
+  if (error) {
+    throw new Error("Error deleting assignment: " + error.message);
+  }
 }
