@@ -55,3 +55,17 @@ Note: will be creating the buckets themselves via Supabase dashboard, even thoug
 [https://supabase.com/docs/guides/storage/serving/downloads]
 [https://supabase.com/docs/guides/storage/management/delete-objects]
 [https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types]
+
+## Export Data from SQL to different formats
+
+[https://stackoverflow.com/questions/70871254/how-can-i-export-a-json-object-to-excel-using-nextjs-react]
+
+---
+
+## RANDOMS
+
+Turns out, firefox does not support datetime-local component, so I'm using a light weight library:
+[https://reactdatepicker.com/#example-locale-with-time]
+
+I first implemented the component directly, BUT was looking through the react-hook-form docs to see how to implement date input properly and found a dedicated component for dealing with external components!
+[https://react-hook-form.com/docs/usecontroller/controller]

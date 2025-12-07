@@ -58,6 +58,10 @@ export interface Assignment {
   template_id: string | null; // UUID
   created_at: string; // TIMESTAMPTZ NOT NULL
   updated_at: string; // TIMESTAMPTZ NOT NULL
+
+  //added from migration
+  attachment_url: string | null;
+
   // Aggregated fields (from views)
   ungraded_count?: number; // From submissions
   submission_count?: number; // From submissions

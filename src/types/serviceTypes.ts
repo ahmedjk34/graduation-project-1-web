@@ -1,3 +1,4 @@
+import { CreateAssignmentSchema } from "@/schema/instructor/assignment";
 import type { AssignmentStatus, CourseStatus, UserRole } from "./index";
 
 // Admin service types
@@ -19,6 +20,7 @@ export interface DashboardAssignment {
   graded_count: number;
   is_overdue: boolean;
   days_until_due: number;
+  attachment_url: string | null;
 }
 
 export interface DashboardActivity {
@@ -66,4 +68,11 @@ export interface JWTProfile {
   [key: string]: any; // Add this index signature
   //note: this is a workaround to avoid type errors when using the JWT library
   //this covers all the needed signatures that we don't actually use, so type script does not complain
+}
+
+// Instructor service types
+export interface CreateInstructorAssignmentInput
+  extends CreateAssignmentSchema {
+  course_id: string;
+  instructor_id: string;
 }

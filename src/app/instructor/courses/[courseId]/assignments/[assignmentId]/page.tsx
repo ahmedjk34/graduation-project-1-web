@@ -16,6 +16,7 @@ import {
 } from "react-icons/lu";
 import { formatAssignmentGrade } from "@/utils/uiUtils";
 import type { Assignment, Submission } from "@/types";
+import { exportToExcel } from "@/utils/exportUtils";
 
 export default function InstructorAssignmentDetail() {
   const params = useParams();
@@ -24,6 +25,9 @@ export default function InstructorAssignmentDetail() {
 
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [filterStatus, setFilterStatus] = useState<
+    "all" | "to_grade" | "graded"
+  >("all");
 
   useEffect(() => {
     async function fetchAssignmentDetail() {
@@ -69,6 +73,16 @@ export default function InstructorAssignmentDetail() {
     (submission) => submission.status === "graded"
   ).length;
   const toGradeCount = totalSubmissions - gradedCount;
+
+  // Filter submissions based on selected status
+  const filteredSubmissions = useMemo(() => {
+    if (filterStatus === "all") return submissions;
+    if (filterStatus === "graded") {
+      return submissions.filter((submission) => submission.status === "graded");
+    }
+    // to_grade: not graded (submitted but not graded)
+    return submissions.filter((submission) => submission.status !== "graded");
+  }, [submissions, filterStatus]);
   const averageScore = useMemo(() => {
     const graded = submissions.filter(
       (submission) =>
@@ -188,13 +202,28 @@ export default function InstructorAssignmentDetail() {
                 <div className={styles.cardHeader}>
                   <h2 className={styles.sectionTitle}>Student Submissions</h2>
                   <div className={styles.filterTabs}>
-                    <button className={`${styles.tab} ${styles.activeTab}`}>
+                    <button
+                      className={`${styles.tab} ${
+                        filterStatus === "all" ? styles.activeTab : ""
+                      }`}
+                      onClick={() => setFilterStatus("all")}
+                    >
                       All ({totalSubmissions})
                     </button>
-                    <button className={styles.tab}>
+                    <button
+                      className={`${styles.tab} ${
+                        filterStatus === "to_grade" ? styles.activeTab : ""
+                      }`}
+                      onClick={() => setFilterStatus("to_grade")}
+                    >
                       To Grade ({Math.max(toGradeCount, 0)})
                     </button>
-                    <button className={styles.tab}>
+                    <button
+                      className={`${styles.tab} ${
+                        filterStatus === "graded" ? styles.activeTab : ""
+                      }`}
+                      onClick={() => setFilterStatus("graded")}
+                    >
                       Graded ({gradedCount})
                     </button>
                   </div>
@@ -212,7 +241,7 @@ export default function InstructorAssignmentDetail() {
                       </tr>
                     </thead>
                     <tbody>
-                      {submissions.map((submission) => {
+                      {filteredSubmissions.map((submission) => {
                         const studentName =
                           submission.student_name ?? "Unknown Student";
                         const statusLabel = formatSubmissionStatus(
@@ -269,11 +298,13 @@ export default function InstructorAssignmentDetail() {
                           </tr>
                         );
                       })}
-                      {submissions.length === 0 && (
+                      {filteredSubmissions.length === 0 && (
                         <tr>
                           <td colSpan={5}>
                             <div className={styles.emptyState}>
-                              No submissions yet.
+                              {submissions.length === 0
+                                ? "No submissions yet."
+                                : "No submissions match the selected filter."}
                             </div>
                           </td>
                         </tr>
@@ -303,6 +334,30 @@ export default function InstructorAssignmentDetail() {
                     {assignment.instructions || "No instructions provided."}
                   </p>
                 </div>
+
+                {assignment.attachment_url && (
+                  <div className={styles.attachmentBox}>
+                    <div className={styles.attachmentIcon}>
+                      <LuFileText size={20} />
+                    </div>
+                    <div className={styles.attachmentInfo}>
+                      <span className={styles.attachmentLabel}>
+                        Assignment File
+                      </span>
+                      <span className={styles.attachmentName}>
+                        Supporting Document
+                      </span>
+                    </div>
+                    <a
+                      href={assignment.attachment_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.iconButton}
+                    >
+                      <LuExternalLink size={16} />
+                    </a>
+                  </div>
+                )}
 
                 {assignment.template_id && (
                   <div className={styles.attachmentBox}>
@@ -344,7 +399,20 @@ export default function InstructorAssignmentDetail() {
                   </div>
                 </div>
                 <div className={styles.downloadBox}>
-                  <button className={styles.downloadButton}>
+                  <button
+                    className={styles.downloadButton}
+                    onClick={() =>
+                      exportToExcel(
+                        submissions.map((submission) => ({
+                          student_name: submission.student_name,
+                          submitted_at: submission.submitted_at,
+                          status: submission.status,
+                          grade: submission.grade,
+                        })),
+                        `${assignment.title} Grades.xlsx`
+                      )
+                    }
+                  >
                     <LuDownload size={16} />
                     Export Grades
                   </button>
