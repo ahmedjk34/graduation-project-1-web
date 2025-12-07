@@ -16,6 +16,7 @@ import {
 } from "react-icons/lu";
 import { formatAssignmentGrade } from "@/utils/uiUtils";
 import type { Assignment, Submission } from "@/types";
+import { exportToExcel } from "@/utils/exportUtils";
 
 export default function InstructorAssignmentDetail() {
   const params = useParams();
@@ -344,7 +345,20 @@ export default function InstructorAssignmentDetail() {
                   </div>
                 </div>
                 <div className={styles.downloadBox}>
-                  <button className={styles.downloadButton}>
+                  <button
+                    className={styles.downloadButton}
+                    onClick={() =>
+                      exportToExcel(
+                        submissions.map((submission) => ({
+                          student_name: submission.student_name,
+                          submitted_at: submission.submitted_at,
+                          status: submission.status,
+                          grade: submission.grade,
+                        })),
+                        `${assignment.title} Grades.xlsx`
+                      )
+                    }
+                  >
                     <LuDownload size={16} />
                     Export Grades
                   </button>

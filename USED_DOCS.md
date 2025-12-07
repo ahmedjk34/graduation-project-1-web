@@ -56,6 +56,10 @@ Note: will be creating the buckets themselves via Supabase dashboard, even thoug
 [https://supabase.com/docs/guides/storage/management/delete-objects]
 [https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/MIME_types/Common_types]
 
+## Export Data from SQL to different formats
+
+[https://stackoverflow.com/questions/70871254/how-can-i-export-a-json-object-to-excel-using-nextjs-react]
+
 ---
 
 ## RANDOMS
