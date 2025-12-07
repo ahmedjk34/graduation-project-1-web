@@ -70,13 +70,39 @@ export async function POST(
       );
     }
 
+    // Validate and ensure dueDate is in ISO format
+    if (!dueDate) {
+      return NextResponse.json(
+        { error: "dueDate is required" },
+        { status: 400 }
+      );
+    }
+
+    // Ensure dueDate is a valid ISO string
+    let dueDateISO: string;
+    try {
+      const dateObj = new Date(dueDate);
+      if (isNaN(dateObj.getTime())) {
+        return NextResponse.json(
+          { error: "Invalid dueDate format" },
+          { status: 400 }
+        );
+      }
+      dueDateISO = dateObj.toISOString();
+    } catch (error) {
+      return NextResponse.json(
+        { error: "Invalid dueDate format" },
+        { status: 400 }
+      );
+    }
+
     const assignment = await createInstructorAssignment({
       course_id: courseId,
       instructor_id: instructorId,
       title,
       description: description ?? null,
       instructions: instructions ?? null,
-      due_date: dueDate,
+      due_date: dueDateISO,
       max_points: maxPoints,
       status,
       template_id: templateId ?? null,

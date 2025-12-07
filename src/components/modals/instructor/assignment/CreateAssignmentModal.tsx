@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
+
 import { yupResolver } from "@hookform/resolvers/yup";
 import { BaseModal } from "@/components/modals";
 import axios from "axios";
@@ -10,7 +11,9 @@ import {
   createAssignmentSchema,
   type CreateAssignmentSchema,
 } from "@/schema/instructor/assignment";
-import type { Assignment, CircuitTemplate } from "@/types";
+import type { CircuitTemplate } from "@/types";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 export interface CreateAssignmentModalProps {
   isOpen: boolean;
@@ -61,7 +64,8 @@ export function CreateAssignmentModal({
     formState: { errors, isSubmitting },
     reset,
     setValue,
-    setError: setFormError,
+    control,
+    setError,
   } = useForm<CreateAssignmentSchema>({
     resolver: yupResolver(createAssignmentSchema) as any,
     mode: "onSubmit",
@@ -186,18 +190,23 @@ export function CreateAssignmentModal({
 
   async function onSubmit(data: CreateAssignmentSchema) {
     if (!instructorId) {
-      setFormError("root", { message: "Instructor session not found." });
+      setError("root", { message: "Instructor session not found." });
       return;
     }
 
     try {
+      // Ensure due_date is in ISO format
+      const dueDateISO = data.due_date
+        ? new Date(data.due_date).toISOString()
+        : null;
+
       const response = await axios.post(
         `/api/instructor/courses/${courseId}/assignments`,
         {
           title: data.title.trim(),
           description: data.description?.trim() || null,
           instructions: data.instructions?.trim() || null,
-          dueDate: data.due_date,
+          dueDate: dueDateISO,
           maxPoints: data.max_points,
           status: data.status,
           templateId: data.template_id || null,
@@ -218,7 +227,7 @@ export function CreateAssignmentModal({
         err.response?.data?.message ||
         err.response?.data?.error ||
         "Failed to create assignment. Please try again.";
-      setFormError("root", { message: errorMessage });
+      setError("root", { message: errorMessage });
     }
   }
 
@@ -267,17 +276,27 @@ export function CreateAssignmentModal({
                 <span className={styles.errorText}>{errors.title.message}</span>
               )}
             </div>
-
             <div className={styles.formField}>
               <label htmlFor="due_date" className={styles.label}>
                 Due Date <span className={styles.required}>*</span>
               </label>
-              <input
-                id="due_date"
-                type="datetime-local"
-                {...register("due_date")}
-                className={styles.input}
-                disabled={isSubmitting}
+              <Controller
+                control={control}
+                name="due_date"
+                render={({ field }) => (
+                  <DatePicker
+                    selected={field.value ? new Date(field.value) : null}
+                    onChange={(date) => {
+                      if (!date) return field.onChange(null);
+                      field.onChange(date.toISOString()); // save ISO
+                    }}
+                    showTimeSelect
+                    timeIntervals={15}
+                    dateFormat="yyyy-MM-dd HH:mm"
+                    className={styles.input}
+                    disabled={isSubmitting}
+                  />
+                )}
               />
               {errors.due_date && (
                 <span className={styles.errorText}>
