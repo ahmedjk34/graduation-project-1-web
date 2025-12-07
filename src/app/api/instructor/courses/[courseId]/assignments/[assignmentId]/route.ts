@@ -1,14 +1,59 @@
 import {
   updateInstructorAssignment,
   deleteInstructorAssignment,
+  getAssignmentInfoInstructor,
 } from "@/services/instructorService";
 import { NextRequest, NextResponse } from "next/server";
 
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ courseId: string; assignmentId: string }> }
+) {
+  try {
+    const { courseId, assignmentId } = await params;
+
+    if (!courseId) {
+      return NextResponse.json(
+        { error: "courseId is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!assignmentId) {
+      return NextResponse.json(
+        { error: "assignmentId is required" },
+        { status: 400 }
+      );
+    }
+
+    const assignmentDetail = await getAssignmentInfoInstructor(assignmentId);
+
+    return NextResponse.json(assignmentDetail);
+  } catch (error) {
+    console.error(
+      "Error in GET /api/instructor/courses/[courseId]/assignments/[assignmentId]:",
+      error
+    );
+
+    const message = error instanceof Error ? error.message : "Unknown error";
+
+    if (message === "Assignment not found") {
+      return NextResponse.json({ error: message }, { status: 404 });
+    }
+
+    return NextResponse.json(
+      {
+        error: "Failed to fetch assignment",
+        message,
+      },
+      { status: 500 }
+    );
+  }
+}
+
 export async function PATCH(
   request: NextRequest,
-  {
-    params,
-  }: { params: Promise<{ courseId: string; assignmentId: string }> }
+  { params }: { params: Promise<{ courseId: string; assignmentId: string }> }
 ) {
   try {
     const { courseId, assignmentId } = await params;
@@ -114,9 +159,7 @@ export async function PATCH(
 
 export async function DELETE(
   request: NextRequest,
-  {
-    params,
-  }: { params: Promise<{ courseId: string; assignmentId: string }> }
+  { params }: { params: Promise<{ courseId: string; assignmentId: string }> }
 ) {
   try {
     const { courseId, assignmentId } = await params;
