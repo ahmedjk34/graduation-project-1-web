@@ -49,6 +49,10 @@ CREATE TABLE public.course_modules (
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Add attachment_url column to course_modules (from migration)
+ALTER TABLE public.course_modules 
+ADD COLUMN IF NOT EXISTS attachment_url TEXT;
+
 -- Course enrollments
 CREATE TABLE public.course_enrollments (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -94,6 +98,59 @@ CREATE TABLE public.assignments (
 -- Circuits
 CREATE TABLE public.circuits (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid()
+);
+
+-- Quiz questions (from migration)
+CREATE TABLE IF NOT EXISTS public.quiz_questions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    module_id UUID NOT NULL REFERENCES public.course_modules(id) ON DELETE CASCADE,
+    question_text TEXT NOT NULL,
+    question_type TEXT NOT NULL CHECK (question_type IN ('multiple_choice', 'true_false', 'short_answer')),
+    options JSONB,
+    correct_answer TEXT NOT NULL,
+    points INTEGER NOT NULL DEFAULT 1,
+    order_index INTEGER NOT NULL,
+    explanation TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Student quiz attempts (from migration)
+CREATE TABLE IF NOT EXISTS public.quiz_attempts (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    module_id UUID NOT NULL REFERENCES public.course_modules(id) ON DELETE CASCADE,
+    student_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    score DECIMAL(5,2),
+    max_score INTEGER,
+    started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMPTZ,
+    UNIQUE(module_id, student_id)
+);
+
+-- Individual question answers (from migration)
+CREATE TABLE IF NOT EXISTS public.quiz_answers (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    attempt_id UUID NOT NULL REFERENCES public.quiz_attempts(id) ON DELETE CASCADE,
+    question_id UUID NOT NULL REFERENCES public.quiz_questions(id) ON DELETE CASCADE,
+    student_answer TEXT NOT NULL,
+    is_correct BOOLEAN,
+    points_earned DECIMAL(5,2),
+    answered_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(attempt_id, question_id)
+);
+
+-- Slide decks metadata (from migration)
+CREATE TABLE IF NOT EXISTS public.slide_decks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    deck_id TEXT UNIQUE NOT NULL,
+    filename TEXT NOT NULL,
+    file_type TEXT NOT NULL CHECK (file_type IN ('pdf', 'pptx')),
+    attachment_url TEXT,
+    total_slides INTEGER,
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    uploaded_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    metadata JSONB,
+    CONSTRAINT idx_slide_decks_deck_id UNIQUE (deck_id)
 );
 
 -- Submissions
@@ -154,6 +211,15 @@ CREATE INDEX idx_courses_status ON public.courses(status);
 CREATE INDEX idx_modules_course ON public.course_modules(course_id);
 CREATE INDEX idx_modules_status ON public.course_modules(status);
 CREATE INDEX idx_modules_order ON public.course_modules(course_id, order_index);
+
+-- Indexes for quiz/slide tables (from migration)
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_module ON public.quiz_questions(module_id);
+CREATE INDEX IF NOT EXISTS idx_quiz_questions_order ON public.quiz_questions(module_id, order_index);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempts_student ON public.quiz_attempts(student_id);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempts_module ON public.quiz_attempts(module_id);
+CREATE INDEX IF NOT EXISTS idx_quiz_answers_attempt ON public.quiz_answers(attempt_id);
+CREATE INDEX IF NOT EXISTS idx_slide_decks_uploaded_by ON public.slide_decks(uploaded_by);
+CREATE INDEX IF NOT EXISTS idx_slide_decks_file_type ON public.slide_decks(file_type);
 
 CREATE INDEX idx_enrollments_student ON public.course_enrollments(student_id);
 CREATE INDEX idx_enrollments_course ON public.course_enrollments(course_id);
@@ -216,6 +282,11 @@ CREATE TRIGGER set_updated_at_submissions
 
 CREATE TRIGGER set_updated_at_chats
     BEFORE UPDATE ON public.chats
+    FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+-- Trigger for quiz_questions (from migration)
+CREATE TRIGGER IF NOT EXISTS set_updated_at_quiz_questions
+    BEFORE UPDATE ON public.quiz_questions
     FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
 CREATE OR REPLACE FUNCTION public.handle_submission_status()
