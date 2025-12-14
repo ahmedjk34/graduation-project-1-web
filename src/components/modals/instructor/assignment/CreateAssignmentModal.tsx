@@ -5,6 +5,7 @@ import { useForm, Controller } from "react-hook-form";
 
 import { yupResolver } from "@hookform/resolvers/yup";
 import { BaseModal } from "@/components/modals";
+import { FileUploadField, type FileUploadHandle } from "@/components/ui/FileUploadField";
 import axios from "axios";
 import styles from "./CreateAssignmentModal.module.css";
 import {
@@ -24,9 +25,9 @@ export interface CreateAssignmentModalProps {
   onSuccess?: () => void;
 }
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
-const ACCEPTED_TYPES = [
-  "image/",
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
+const ACCEPTED_MIME_TYPE_PREFIXES = ["image/"];
+const ACCEPTED_MIME_TYPES = [
   "application/pdf",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -34,12 +35,6 @@ const ACCEPTED_TYPES = [
   "application/x-rar-compressed",
   "application/vnd.rar",
 ];
-
-function isAllowedFile(file: File) {
-  if (!file.type) return false;
-  if (file.type.startsWith("image/")) return true;
-  return ACCEPTED_TYPES.includes(file.type);
-}
 
 export function CreateAssignmentModal({
   isOpen,
@@ -49,14 +44,8 @@ export function CreateAssignmentModal({
   templates = [],
   onSuccess,
 }: CreateAssignmentModalProps) {
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [fileUrl, setFileUrl] = useState<string | null>(null);
-  const [filePath, setFilePath] = useState<string | null>(null);
-  const [dragOver, setDragOver] = useState(false);
-  const [removingFile, setRemovingFile] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileUploadBusy, setFileUploadBusy] = useState(false);
+  const fileUploadRef = useRef<FileUploadHandle>(null);
 
   const {
     register,
@@ -80,114 +69,6 @@ export function CreateAssignmentModal({
     a.name.localeCompare(b.name)
   );
 
-  async function uploadSupportingFile(file: File) {
-    if (!courseId) return;
-
-    if (file.size > MAX_FILE_SIZE) {
-      setUploadError("File must be 5MB or less");
-      return;
-    }
-
-    if (!isAllowedFile(file)) {
-      setUploadError("Unsupported file type");
-      return;
-    }
-
-    setUploadError(null);
-    setUploading(true);
-
-    try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("courseId", courseId);
-
-      const response = await axios.post("/api/storage/assignments", formData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
-      });
-
-      setValue("attachment_url", response.data.url);
-      setFileName(file.name);
-      setFileUrl(response.data.url);
-      setFilePath(response.data.path);
-    } catch (error: any) {
-      console.error("Upload error:", error);
-      setUploadError(
-        error.response?.data?.error || error.message || "Failed to upload file"
-      );
-      setValue("attachment_url", null);
-      setFileName(null);
-      setFileUrl(null);
-      setFilePath(null);
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (file) {
-      void uploadSupportingFile(file);
-    }
-  }
-
-  function handleDrop(event: React.DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setDragOver(false);
-    const file = event.dataTransfer.files?.[0];
-    if (file) {
-      void uploadSupportingFile(file);
-    }
-  }
-
-  function handleDragOver(event: React.DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    if (!dragOver) setDragOver(true);
-  }
-
-  function handleDragLeave(event: React.DragEvent<HTMLDivElement>) {
-    event.preventDefault();
-    setDragOver(false);
-  }
-
-  async function clearFile(
-    options: { deleteRemote?: boolean } = {}
-  ): Promise<boolean> {
-    const { deleteRemote = false } = options;
-    const currentPath = filePath;
-
-    if (deleteRemote && currentPath) {
-      setRemovingFile(true);
-      try {
-        await axios.delete("/api/storage/assignments", {
-          data: { path: currentPath },
-        });
-      } catch (error: any) {
-        console.error("Error deleting file:", error);
-        setUploadError(
-          error.response?.data?.error ||
-            error.message ||
-            "Failed to delete file"
-        );
-        setRemovingFile(false);
-        return false;
-      }
-      setRemovingFile(false);
-    }
-
-    setFileName(null);
-    setFileUrl(null);
-    setFilePath(null);
-    setUploadError(null);
-    setValue("attachment_url", null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-
-    return true;
-  }
-
   async function onSubmit(data: CreateAssignmentSchema) {
     if (!instructorId) {
       setError("root", { message: "Instructor session not found." });
@@ -210,14 +91,14 @@ export function CreateAssignmentModal({
           maxPoints: data.max_points,
           status: data.status,
           templateId: data.template_id || null,
-          attachmentUrl: fileUrl || null,
+          attachmentUrl: data.attachment_url || null,
           instructorId,
         }
       );
 
       if (response.status === 201) {
         reset();
-        await clearFile();
+        await fileUploadRef.current?.clear();
         if (onSuccess) onSuccess();
         onClose();
       }
@@ -232,15 +113,14 @@ export function CreateAssignmentModal({
   }
 
   function handleClose() {
-    if (!isSubmitting && !uploading && !removingFile) {
-      void clearFile({ deleteRemote: true });
+    if (!isSubmitting && !fileUploadBusy) {
+      void fileUploadRef.current?.clear({ deleteRemote: true });
       reset();
-      setDragOver(false);
       onClose();
     }
   }
 
-  const disableClose = uploading || isSubmitting || removingFile;
+  const disableClose = fileUploadBusy || isSubmitting;
 
   return (
     <BaseModal
@@ -402,54 +282,25 @@ export function CreateAssignmentModal({
 
           <div className={styles.formField}>
             <label className={styles.label}>Supporting File (Optional)</label>
-            <div
-              className={`${styles.uploadBox} ${
-                dragOver ? styles.uploadDragging : ""
-              }`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              <p className={styles.uploadTitle}>
-                Upload supporting file (optional)
-              </p>
-              <p className={styles.uploadHint}>
-                PDF, DOCX, Images, ZIP/RAR up to 5MB
-              </p>
-              <button
-                type="button"
-                className={styles.uploadButton}
-                onClick={() => fileInputRef.current?.click()}
-                disabled={isSubmitting || uploading}
-              >
-                {uploading ? "Uploading..." : "Select file"}
-              </button>
-              <input
-                type="file"
-                hidden
-                ref={fileInputRef}
-                onChange={handleFileChange}
-                accept=".pdf,.doc,.docx,.zip,.rar,image/*"
-              />
-
-              {fileName && (
-                <div className={styles.fileRow}>
-                  <span className={styles.fileName}>{fileName}</span>
-                  <button
-                    type="button"
-                    className={styles.removeButton}
-                    onClick={() => void clearFile({ deleteRemote: true })}
-                    disabled={isSubmitting || removingFile}
-                  >
-                    Remove
-                  </button>
-                </div>
-              )}
-
-              {uploadError && (
-                <span className={styles.errorText}>{uploadError}</span>
-              )}
-            </div>
+            <FileUploadField
+              ref={fileUploadRef}
+              title="Upload supporting file (optional)"
+              hint="PDF, DOCX, Images, ZIP/RAR up to 5MB"
+              accept=".pdf,.doc,.docx,.zip,.rar,image/*"
+              uploadEndpoint="/api/storage/assignments"
+              storageBucket="assignments"
+              formData={{ courseId }}
+              disabled={isSubmitting}
+              maxFileSizeBytes={MAX_FILE_SIZE_BYTES}
+              maxFileSizeErrorMessage="File must be 5MB or less"
+              acceptedMimeTypePrefixes={ACCEPTED_MIME_TYPE_PREFIXES}
+              acceptedMimeTypes={ACCEPTED_MIME_TYPES}
+              unsupportedFileTypeErrorMessage="Unsupported file type"
+              selectButtonText="Select file"
+              uploadingButtonText="Uploading..."
+              onUrlChange={(url) => setValue("attachment_url", url)}
+              onBusyChange={setFileUploadBusy}
+            />
           </div>
         </div>
 
@@ -457,7 +308,7 @@ export function CreateAssignmentModal({
           <button
             type="submit"
             className={styles.button}
-            disabled={isSubmitting || uploading || removingFile}
+            disabled={isSubmitting || fileUploadBusy}
           >
             {isSubmitting ? "Creating..." : "Create Assignment"}
           </button>
@@ -465,7 +316,7 @@ export function CreateAssignmentModal({
             type="button"
             className={styles.buttonOutline}
             onClick={handleClose}
-            disabled={isSubmitting || uploading || removingFile}
+            disabled={isSubmitting || fileUploadBusy}
           >
             Cancel
           </button>
