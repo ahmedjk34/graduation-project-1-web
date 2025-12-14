@@ -18,7 +18,6 @@ import { useAuth } from "@/context/AuthContext";
 
 export default function InstructorCourses() {
   const [courses, setCourses] = useState<Course[]>([]);
-
   const [search, setSearch] = useState("");
 
   //https://www.youtube.com/watch?v=E1cklb4aeXA [this video was one of my favs, I always remember it when i need to filter :) ]
@@ -34,7 +33,6 @@ export default function InstructorCourses() {
 
   useEffect(() => {
     if (!instructorId) return;
-    
     (async function () {
       try {
         const response = await fetch(
@@ -67,10 +65,6 @@ export default function InstructorCourses() {
                 Manage your curriculum and student cohorts.
               </p>
             </div>
-            <button className={styles.createButton}>
-              <LuPlus size={20} />
-              <span>New Course</span>
-            </button>
           </div>
 
           <div className={styles.controls}>
