@@ -102,6 +102,8 @@ export interface CourseModule {
   created_at: string; // TIMESTAMPTZ NOT NULL
   updated_at: string; // TIMESTAMPTZ NOT NULL
   attachment_url: string | null;
+  starts_at: string | null; // TIMESTAMPTZ
+  ends_at: string | null; // TIMESTAMPTZ
 }
 
 // Quiz Question - matches quiz_questions table
@@ -145,6 +147,19 @@ export interface QuizAnswer {
   // Aggregated fields (from joins)
   question_text?: string; // From quiz_questions join
   correct_answer?: string; // From quiz_questions join
+}
+
+// Slide Deck - matches slide_decks table
+export interface SlideDeck {
+  id: string; // UUID
+  deck_id: string; // TEXT UNIQUE NOT NULL
+  filename: string; // TEXT NOT NULL
+  file_type: "pdf" | "pptx"; // TEXT NOT NULL
+  attachment_url: string | null;
+  total_slides: number | null;
+  uploaded_at: string; // TIMESTAMPTZ NOT NULL
+  uploaded_by: string | null; // UUID
+  metadata: any; // JSONB
 }
 
 // CircuitTemplate - matches circuit_templates table
