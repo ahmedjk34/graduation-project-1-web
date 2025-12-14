@@ -42,3 +42,6 @@ export type { EditAssignmentModalProps } from "./instructor/assignment/EditAssig
 
 export { DeleteAssignmentModal } from "./instructor/assignment/DeleteAssignmentModal";
 export type { DeleteAssignmentModalProps } from "./instructor/assignment/DeleteAssignmentModal";
+
+export { EditCourseModal } from "./instructor/course/EditCourseModal";
+export type { EditCourseModalProps } from "./instructor/course/EditCourseModal";

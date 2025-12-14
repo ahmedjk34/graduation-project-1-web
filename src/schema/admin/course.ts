@@ -3,7 +3,7 @@ import * as yup from "yup";
 const uuidRegex =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const createCourseSchema = yup.object({
+export const editCourseSchema = yup.object({
   code: yup
     .string()
     .required("Course code is required")
@@ -34,6 +34,4 @@ export const createCourseSchema = yup.object({
     .default("active"),
 });
 
-export type CreateCourseSchema = yup.InferType<typeof createCourseSchema>;
-// Edit uses the same schema as create
-export type EditCourseSchema = CreateCourseSchema;
+export type EditCourseSchema = yup.InferType<typeof editCourseSchema>;

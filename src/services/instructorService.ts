@@ -1,5 +1,6 @@
 "use server";
 import { createAnonClient } from "@/lib/supabase/server";
+import { EditCourseSchema } from "@/schema/instructor/course";
 import type {
   Course,
   Assignment,
@@ -414,6 +415,54 @@ export async function updateInstructorAssignment(
   }
 
   return data as Assignment;
+}
+
+export interface UpdateInstructorCourseInput extends EditCourseSchema {
+  id: string;
+  instructorId: string;
+}
+
+export async function updateInstructorCourse(
+  input: UpdateInstructorCourseInput
+): Promise<Course> {
+  const supabase = await createAnonClient();
+  const { id, code, name, description, semester, status, instructorId } = input;
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+  if (!course) {
+    throw new Error("Course not found");
+  }
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to edit this course");
+  }
+
+  const { data, error } = await supabase
+    .from("courses")
+    .update({
+      code: code.trim().toUpperCase(),
+      name: name.trim(),
+      description: description?.trim() || null,
+      semester: semester?.trim() || null,
+      status,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error updating course: " + error.message);
+  }
+
+  return data as Course;
 }
 
 //DELETE REQUESTS
