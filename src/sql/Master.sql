@@ -53,6 +53,12 @@ CREATE TABLE public.course_modules (
 ALTER TABLE public.course_modules 
 ADD COLUMN IF NOT EXISTS attachment_url TEXT;
 
+-- Add starts_at and ends_at columns to course_modules [for quizzes]
+ALTER TABLE public.course_modules
+ADD COLUMN starts_at TIMESTAMPTZ,
+ADD COLUMN ends_at   TIMESTAMPTZ;
+
+
 -- Course enrollments
 CREATE TABLE public.course_enrollments (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
