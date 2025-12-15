@@ -7,7 +7,7 @@ CREATE TYPE public.assignment_status AS ENUM ('draft', 'published', 'closed');
 CREATE TYPE public.submission_status AS ENUM ('not_started', 'in_progress', 'submitted', 'graded');
 CREATE TYPE public.template_difficulty AS ENUM ('beginner', 'intermediate', 'advanced');
 CREATE TYPE public.course_status AS ENUM ('active', 'archived', 'draft');
-CREATE TYPE public.module_type AS ENUM ('Lecture', 'Lab', 'Quiz', 'Assignment');
+CREATE TYPE public.module_type AS ENUM ('Lecture', 'Lab', 'Quiz', 'Assignment' , 'Slides');
 CREATE TYPE public.module_status AS ENUM ('Published', 'Draft');
 
 -- Core user table
