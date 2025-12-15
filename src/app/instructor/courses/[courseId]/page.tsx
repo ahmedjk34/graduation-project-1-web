@@ -253,7 +253,11 @@ export default function InstructorCourseDetail() {
 
                 <div className={styles.modules}>
                   {modules.map((module) => (
-                    <article key={module.id} className={styles.module}>
+                    <a
+                      href={module.attachment_url ?? undefined}
+                      key={module.id}
+                      className={styles.module}
+                    >
                       <div className={styles.moduleHeader}>
                         <div className={styles.moduleIcon}>
                           {getModuleIcon(module.type)}
@@ -305,7 +309,7 @@ export default function InstructorCourseDetail() {
                           </div>
                         )}
                       </div>
-                    </article>
+                    </a>
                   ))}
                 </div>
               </section>
