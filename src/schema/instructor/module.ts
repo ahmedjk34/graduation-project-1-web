@@ -9,7 +9,7 @@ export const createModuleSchema = yup.object({
   type: yup
     .string()
     .oneOf<ModuleType>(
-      ["Lecture", "Lab", "Quiz", "Assignment"],
+      ["Lecture", "Lab", "Quiz", "Assignment", "Slides"],
       "Invalid module type"
     )
     .required("Module type is required"),

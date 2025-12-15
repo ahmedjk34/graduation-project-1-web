@@ -771,6 +771,25 @@ export async function deleteInstructorModule(
     }
   }
 
+  // For Slides: delete file from Supabase Storage
+  if (existingModule.type === "Slides" && existingModule.attachment_url) {
+    try {
+      // Extract the path from Supabase Storage URL
+      // Format: https://{project}.supabase.co/storage/v1/object/public/{bucket}/{path}
+      const url = new URL(existingModule.attachment_url);
+      const pathParts = url.pathname.split("/");
+      const storagePathIndex = pathParts.indexOf("public");
+      if (storagePathIndex !== -1 && storagePathIndex + 2 < pathParts.length) {
+        const bucket = pathParts[storagePathIndex + 1];
+        const filePath = pathParts.slice(storagePathIndex + 2).join("/");
+        await supabase.storage.from(bucket).remove([filePath]);
+      }
+    } catch (error) {
+      console.error("Error deleting file from Supabase Storage:", error);
+      // Don't throw - continue with module deletion even if Storage deletion fails
+    }
+  }
+
   if (existingModule.type === "Quiz") {
     // Delete all quiz attempts for this module (cascade will handle quiz_answers)
     const { error: attemptsError } = await supabase
