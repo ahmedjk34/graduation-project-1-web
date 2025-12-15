@@ -1,6 +1,7 @@
 "use server";
 
 import { google } from "googleapis";
+import { Readable } from "stream";
 
 const CONFIG = {
   clientId: process.env.GOOGLE_CLIENT_ID,
@@ -57,9 +58,13 @@ export async function uploadVideoToDrive(
     // 1. Get authenticated Drive client
     const drive = await getDriveClient();
 
+    console.log("Uploading file to Google Drive:", file.name, file.type);
+
     // 2. Convert browser File into a Node.js Buffer
     const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
+
+    //[https://github.com/googleapis/google-api-nodejs-client/issues/1833]
+    const buffer = Readable.from(Buffer.from(arrayBuffer));
 
     // 3. Generate a unique filename using a timestamp
     const timestamp = Date.now();
