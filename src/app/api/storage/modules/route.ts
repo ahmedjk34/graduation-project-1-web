@@ -1,6 +1,7 @@
 import { uploadLectureVideoToDrive } from "@/services/instructorService";
 import { NextResponse } from "next/server";
 import { deleteFileFromDrive } from "@/lib/google";
+import { serveFile, uploadFile } from "@/services/storageServices";
 
 export async function POST(request: Request) {
   try {
@@ -24,22 +25,47 @@ export async function POST(request: Request) {
 
     const typedFile = file as File;
 
-    // Upload to Google Drive
-    const { fileId, publicUrl, webViewLink } = await uploadLectureVideoToDrive(
-      typedFile,
-      courseId
-    );
+    const mimeType = typedFile.type;
 
-    // Return webViewLink as url for compatibility [tried to return public url which i thought was right, turns out it gives download link]
-    return NextResponse.json(
-      {
-        path: fileId, // Store fileId as path for potential deletion
-        url: webViewLink, // Now url is the Google Drive view link
-        publicUrl, // Still return publicUrl for reference if needed
-        fileId, // Google Drive file ID
-      },
-      { status: 201 }
-    );
+    if (mimeType.startsWith("video/")) {
+      // Upload to Google Drive
+      const { fileId, publicUrl, webViewLink } =
+        await uploadLectureVideoToDrive(typedFile, courseId);
+
+      // Return webViewLink as url for compatibility [tried to return public url which i thought was right, turns out it gives download link]
+      return NextResponse.json(
+        {
+          path: fileId, // Store fileId as path for potential deletion
+          url: webViewLink, // Now url is the Google Drive view link
+          publicUrl, // Still return publicUrl for reference if needed
+          fileId, // Google Drive file ID
+        },
+        { status: 201 }
+      );
+    } else if (
+      mimeType === "application/pdf" ||
+      mimeType ===
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation" || // .pptx
+      mimeType === "application/vnd.ms-powerpoint" // .ppt
+    ) {
+      // Upload to Supabase Storage for lectures
+      const uniquePath = `${courseId}/${Date.now()}-${typedFile.name}`;
+      const storedPath = await uploadFile(typedFile, "modules", uniquePath);
+      const publicUrl = await serveFile(storedPath, "modules");
+
+      return NextResponse.json(
+        {
+          path: storedPath,
+          url: publicUrl,
+        },
+        { status: 201 }
+      );
+    } else {
+      return NextResponse.json(
+        { error: "Unsupported file type." },
+        { status: 400 }
+      );
+    }
   } catch (error) {
     console.error("Error uploading lecture video to Google Drive:", error);
     return NextResponse.json(

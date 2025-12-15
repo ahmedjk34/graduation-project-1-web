@@ -76,3 +76,6 @@ Turns out, firefox does not support datetime-local component, so I'm using a lig
 
 I first implemented the component directly, BUT was looking through the react-hook-form docs to see how to implement date input properly and found a dedicated component for dealing with external components!
 [https://react-hook-form.com/docs/usecontroller/controller]
+
+Get the MIME type of a file, for conditional uploading for bucket / drive
+[https://www.geeksforgeeks.org/javascript/javascript-webapi-file-file-type-property/]
