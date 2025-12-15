@@ -104,6 +104,7 @@ export interface CourseModule {
   attachment_url: string | null;
   starts_at: string | null; // TIMESTAMPTZ
   ends_at: string | null; // TIMESTAMPTZ
+  template_id?: string | null; // UUID - for Lab modules
 }
 
 // Quiz Question - matches quiz_questions table
