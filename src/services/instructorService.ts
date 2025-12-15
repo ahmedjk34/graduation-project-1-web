@@ -1,6 +1,8 @@
 "use server";
+import { uploadVideoToDrive } from "@/lib/google";
 import { createAnonClient } from "@/lib/supabase/server";
 import { EditCourseSchema } from "@/schema/instructor/course";
+import { CreateModuleSchema } from "@/schema/instructor/module";
 import type {
   Course,
   Assignment,
@@ -518,4 +520,96 @@ export async function deleteInstructorAssignment(
   if (error) {
     throw new Error("Error deleting assignment: " + error.message);
   }
+}
+
+// GOOGLE DRIVE
+
+export async function uploadLectureVideoToDrive(
+  file: File,
+  courseId: string
+): Promise<{ fileId: string; publicUrl: string; webViewLink: string }> {
+  return await uploadVideoToDrive(file);
+}
+
+// Module Management
+export interface CreateInstructorModuleInput extends CreateModuleSchema {
+  course_id: string;
+  instructor_id: string;
+}
+
+export async function createInstructorModule(
+  input: CreateInstructorModuleInput
+): Promise<CourseModule> {
+  const supabase = await createAnonClient();
+  const {
+    course_id,
+    instructor_id,
+    title,
+    type,
+    status,
+    content,
+    attachment_url,
+    starts_at,
+    ends_at,
+    template_id,
+  } = input;
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructor_id) {
+    throw new Error("You are not authorized to add modules to this course");
+  }
+
+  // Get the max order_index for this course to set the new module's order
+  const { data: maxOrderData, error: maxOrderError } = await supabase
+    .from("course_modules")
+    .select("order_index")
+    .eq("course_id", course_id)
+    .order("order_index", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextOrderIndex =
+    maxOrderData?.order_index !== null &&
+    maxOrderData?.order_index !== undefined
+      ? maxOrderData.order_index + 1
+      : 0;
+
+  const { data, error } = await supabase
+    .from("course_modules")
+    .insert([
+      {
+        course_id,
+        title: title.trim(),
+        type,
+        status,
+        content: content?.trim() || null,
+        attachment_url: attachment_url || null,
+        starts_at: starts_at || null,
+        ends_at: ends_at || null,
+        order_index: nextOrderIndex,
+        template_id: template_id || null,
+      },
+    ])
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error creating module: " + error.message);
+  }
+
+  return data as CourseModule;
 }
