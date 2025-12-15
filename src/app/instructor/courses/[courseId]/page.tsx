@@ -15,6 +15,8 @@ import {
   LuBeaker,
   LuCheck,
   LuEllipsis,
+  LuPencil,
+  LuTrash2,
 } from "react-icons/lu";
 import type {
   Course,
@@ -23,6 +25,13 @@ import type {
   CircuitTemplate,
 } from "@/types";
 import { formatDate } from "@/utils/generalUtils";
+import {
+  CreateModuleModal,
+  EditModuleModal,
+  DeleteModuleModal,
+  EditCourseModal,
+} from "@/components/modals";
+import { useRouter } from "next/navigation";
 
 interface CourseDetailData {
   course: Course;
@@ -47,9 +56,18 @@ function getModuleIcon(type: string) {
 
 export default function InstructorCourseDetail() {
   const params = useParams();
+  const router = useRouter();
   const courseId = params.courseId as string;
 
   const [data, setData] = useState<CourseDetailData | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [selectedModule, setSelectedModule] = useState<CourseModule | null>(
+    null
+  );
+  const [moduleMenuOpen, setModuleMenuOpen] = useState<string | null>(null);
+  const [isEditCourseModalOpen, setIsEditCourseModalOpen] = useState(false);
 
   useEffect(() => {
     async function fetchCourseDetail() {
@@ -66,6 +84,54 @@ export default function InstructorCourseDetail() {
 
     fetchCourseDetail();
   }, [courseId]);
+
+  function handleRefresh() {
+    // Refetch data after successful operations
+    async function fetchCourseDetail() {
+      if (!courseId) return;
+      try {
+        const response = await fetch(`/api/instructor/courses/${courseId}`);
+        if (!response.ok) throw new Error("Failed to fetch course");
+        const courseData = await response.json();
+        setData(courseData);
+      } catch (error) {
+        console.error("Error fetching course detail:", error);
+      }
+    }
+    fetchCourseDetail();
+  }
+
+  function handleOpenCreateModal() {
+    setIsCreateModalOpen(true);
+  }
+
+  function handleOpenEditModal(module: CourseModule) {
+    setSelectedModule(module);
+    setIsEditModalOpen(true);
+    setModuleMenuOpen(null);
+  }
+
+  function handleOpenDeleteModal(module: CourseModule) {
+    setSelectedModule(module);
+    setIsDeleteModalOpen(true);
+    setModuleMenuOpen(null);
+  }
+
+  function handleCloseModals() {
+    setIsCreateModalOpen(false);
+    setIsEditModalOpen(false);
+    setIsDeleteModalOpen(false);
+    setSelectedModule(null);
+  }
+
+  function handleCloseCourseModals() {
+    setIsEditCourseModalOpen(false);
+  }
+
+  function handleCourseDeleteSuccess() {
+    // Redirect to courses list after successful deletion
+    router.push("/instructor/courses");
+  }
 
   if (!data) {
     return (
@@ -118,7 +184,13 @@ export default function InstructorCourseDetail() {
                 <LuUsers size={18} />
                 <span>Students</span>
               </Link>
-              <button className={styles.btnSecondary}>Settings</button>
+              <button
+                className={styles.btnSecondary}
+                onClick={() => setIsEditCourseModalOpen(true)}
+              >
+                <LuPencil size={18} />
+                <span>Edit Course</span>
+              </button>
             </div>
           </section>
 
@@ -170,7 +242,10 @@ export default function InstructorCourseDetail() {
                       </span>
                     </h2>
                   </div>
-                  <button className={styles.btnAdd}>
+                  <button
+                    className={styles.btnAdd}
+                    onClick={handleOpenCreateModal}
+                  >
                     <LuPlus size={18} />
                     <span>Add Module</span>
                   </button>
@@ -197,9 +272,39 @@ export default function InstructorCourseDetail() {
                         <h3 className={styles.moduleTitle}>{module.title}</h3>
                         <p className={styles.moduleType}>{module.type}</p>
                       </div>
-                      <button className={styles.moduleOptions}>
-                        <LuEllipsis size={18} />
-                      </button>
+                      <div
+                        className={styles.moduleMenuContainer}
+                        onMouseLeave={() => setModuleMenuOpen(null)}
+                      >
+                        <button
+                          className={styles.moduleOptions}
+                          onClick={() =>
+                            setModuleMenuOpen(
+                              moduleMenuOpen === module.id ? null : module.id
+                            )
+                          }
+                        >
+                          <LuEllipsis size={18} />
+                        </button>
+                        {moduleMenuOpen === module.id && (
+                          <div className={styles.moduleDropdown}>
+                            <button
+                              onClick={() => handleOpenEditModal(module)}
+                              className={styles.moduleDropdownItem}
+                            >
+                              <LuPencil size={16} />
+                              Edit
+                            </button>
+                            <button
+                              onClick={() => handleOpenDeleteModal(module)}
+                              className={`${styles.moduleDropdownItem} ${styles.moduleDropdownItemDanger}`}
+                            >
+                              <LuTrash2 size={16} />
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </article>
                   ))}
                 </div>
@@ -324,6 +429,48 @@ export default function InstructorCourseDetail() {
       </main>
 
       <Footer />
+
+      {/* Module Modals */}
+      <CreateModuleModal
+        isOpen={isCreateModalOpen}
+        onClose={handleCloseModals}
+        courseId={courseId}
+        instructorId={data?.course.instructor_id}
+        templates={data?.templates || []}
+        onSuccess={handleRefresh}
+      />
+
+      <EditModuleModal
+        isOpen={isEditModalOpen}
+        onClose={handleCloseModals}
+        module={selectedModule}
+        courseId={courseId}
+        instructorId={data?.course.instructor_id}
+        templates={data?.templates || []}
+        onSuccess={handleRefresh}
+      />
+
+      <DeleteModuleModal
+        isOpen={isDeleteModalOpen}
+        onClose={handleCloseModals}
+        module={selectedModule}
+        courseId={courseId}
+        instructorId={data?.course.instructor_id}
+        onSuccess={handleRefresh}
+      />
+
+      {/* Course Modals */}
+      {data?.course && (
+        <>
+          <EditCourseModal
+            isOpen={isEditCourseModalOpen}
+            onClose={handleCloseCourseModals}
+            course={data.course}
+            instructorId={data.course.instructor_id}
+            onSuccess={handleRefresh}
+          />
+        </>
+      )}
     </div>
   );
 }
