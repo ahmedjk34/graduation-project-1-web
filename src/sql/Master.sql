@@ -58,6 +58,10 @@ ALTER TABLE public.course_modules
 ADD COLUMN starts_at TIMESTAMPTZ,
 ADD COLUMN ends_at   TIMESTAMPTZ;
 
+-- Add template_id column to course_modules [for lab modules]
+ALTER TABLE public.course_modules
+ADD COLUMN IF NOT EXISTS template_id UUID REFERENCES public.circuit_templates(id) ON DELETE SET NULL;
+
 
 -- Course enrollments
 CREATE TABLE public.course_enrollments (
