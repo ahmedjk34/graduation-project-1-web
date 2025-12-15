@@ -1,6 +1,7 @@
 "use server";
 import { uploadVideoToDrive } from "@/lib/google";
 import { createAnonClient } from "@/lib/supabase/server";
+import { deleteFile } from "@/services/storageServices";
 import { EditCourseSchema } from "@/schema/instructor/course";
 import { CreateModuleSchema } from "@/schema/instructor/module";
 import type {
@@ -782,7 +783,7 @@ export async function deleteInstructorModule(
       if (storagePathIndex !== -1 && storagePathIndex + 2 < pathParts.length) {
         const bucket = pathParts[storagePathIndex + 1];
         const filePath = pathParts.slice(storagePathIndex + 2).join("/");
-        await supabase.storage.from(bucket).remove([filePath]);
+        await deleteFile(filePath, bucket);
       }
     } catch (error) {
       console.error("Error deleting file from Supabase Storage:", error);
