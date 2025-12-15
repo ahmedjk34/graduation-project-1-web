@@ -158,6 +158,7 @@
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.15s;
+  gap: 0.5rem;
 }
 
 .btnSecondary:hover {
@@ -330,12 +331,14 @@
 }
 
 .module {
+  all: unset;
   position: relative;
   padding: 1.25rem;
   background-color: var(--card);
   border: 1px solid var(--border);
   border-radius: 12px;
   transition: transform 0.2s;
+  cursor: pointer;
 }
 
 .module:hover {
@@ -450,8 +453,8 @@
 
 .moduleOptions {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: -0.5rem;
+  right: -0.05rem;
   width: 2rem;
   height: 2rem;
   background-color: transparent;
@@ -461,6 +464,9 @@
   cursor: pointer;
   opacity: 0;
   transition: opacity 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .module:hover .moduleOptions {
@@ -469,6 +475,55 @@
 
 .moduleOptions:hover {
   background-color: var(--secondary);
+}
+
+.moduleMenuContainer {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
+}
+
+.moduleDropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.8rem);
+  margin-top: 0.5rem;
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 9999;
+  min-width: 150px;
+  overflow: hidden;
+}
+
+.moduleDropdownItem {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  text-align: left;
+  background: none;
+  border: none;
+  color: var(--foreground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  transition: background-color 0.15s;
+}
+
+.moduleDropdownItem:hover {
+  background-color: var(--secondary);
+}
+
+.moduleDropdownItemDanger {
+  color: var(--destructive);
+  border-top: 1px solid var(--border);
+}
+
+.moduleDropdownItemDanger:hover {
+  background-color: color-mix(in srgb, var(--destructive) 10%, transparent);
 }
 
 .table {

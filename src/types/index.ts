@@ -10,6 +10,7 @@ export type TemplateDifficulty = "beginner" | "intermediate" | "advanced";
 export type CourseStatus = "active" | "archived" | "draft";
 export type ModuleType = "Lecture" | "Lab" | "Quiz" | "Assignment";
 export type ModuleStatus = "Published" | "Draft";
+export type QuestionType = "multiple_choice" | "true_false" | "short_answer";
 
 // Profile - matches profiles table
 export interface Profile {
@@ -100,6 +101,66 @@ export interface CourseModule {
   order_index: number | null;
   created_at: string; // TIMESTAMPTZ NOT NULL
   updated_at: string; // TIMESTAMPTZ NOT NULL
+  attachment_url: string | null;
+  starts_at: string | null; // TIMESTAMPTZ
+  ends_at: string | null; // TIMESTAMPTZ
+  template_id?: string | null; // UUID - for Lab modules
+}
+
+// Quiz Question - matches quiz_questions table
+export interface QuizQuestion {
+  id: string; // UUID
+  module_id: string; // UUID NOT NULL
+  question_text: string; // NOT NULL
+  question_type: "multiple_choice" | "true_false" | "short_answer"; // NOT NULL
+  options: string[] | null; // JSONB - For multiple choice: ["Option A", "Option B", "Option C", "Option D"]
+  correct_answer: string; // NOT NULL - For MC: "A", for T/F: "true"/"false", for short: the answer
+  points: number; // NOT NULL DEFAULT 1
+  order_index: number; // NOT NULL
+  explanation: string | null; // Optional: shown after answering
+  created_at: string; // TIMESTAMPTZ NOT NULL
+  updated_at: string; // TIMESTAMPTZ NOT NULL
+}
+
+// Quiz Attempt - matches quiz_attempts table
+export interface QuizAttempt {
+  id: string; // UUID
+  module_id: string; // UUID NOT NULL
+  student_id: string; // UUID NOT NULL
+  score: number | null; // DECIMAL(5,2)
+  max_score: number | null; // INTEGER
+  started_at: string; // TIMESTAMPTZ NOT NULL
+  completed_at: string | null; // TIMESTAMPTZ
+  // Aggregated fields (from joins)
+  student_name?: string; // From profiles join
+  module_title?: string; // From course_modules join
+}
+
+// Quiz Answer - matches quiz_answers table
+export interface QuizAnswer {
+  id: string; // UUID
+  attempt_id: string; // UUID NOT NULL
+  question_id: string; // UUID NOT NULL
+  student_answer: string; // NOT NULL
+  is_correct: boolean | null;
+  points_earned: number | null; // DECIMAL(5,2)
+  answered_at: string; // TIMESTAMPTZ NOT NULL
+  // Aggregated fields (from joins)
+  question_text?: string; // From quiz_questions join
+  correct_answer?: string; // From quiz_questions join
+}
+
+// Slide Deck - matches slide_decks table
+export interface SlideDeck {
+  id: string; // UUID
+  deck_id: string; // TEXT UNIQUE NOT NULL
+  filename: string; // TEXT NOT NULL
+  file_type: "pdf" | "pptx"; // TEXT NOT NULL
+  attachment_url: string | null;
+  total_slides: number | null;
+  uploaded_at: string; // TIMESTAMPTZ NOT NULL
+  uploaded_by: string | null; // UUID
+  metadata: any; // JSONB
 }
 
 // CircuitTemplate - matches circuit_templates table

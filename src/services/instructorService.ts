@@ -1,5 +1,8 @@
 "use server";
+import { uploadVideoToDrive } from "@/lib/google";
 import { createAnonClient } from "@/lib/supabase/server";
+import { EditCourseSchema } from "@/schema/instructor/course";
+import { CreateModuleSchema } from "@/schema/instructor/module";
 import type {
   Course,
   Assignment,
@@ -416,6 +419,54 @@ export async function updateInstructorAssignment(
   return data as Assignment;
 }
 
+export interface UpdateInstructorCourseInput extends EditCourseSchema {
+  id: string;
+  instructorId: string;
+}
+
+export async function updateInstructorCourse(
+  input: UpdateInstructorCourseInput
+): Promise<Course> {
+  const supabase = await createAnonClient();
+  const { id, code, name, description, semester, status, instructorId } = input;
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+  if (!course) {
+    throw new Error("Course not found");
+  }
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to edit this course");
+  }
+
+  const { data, error } = await supabase
+    .from("courses")
+    .update({
+      code: code.trim().toUpperCase(),
+      name: name.trim(),
+      description: description?.trim() || null,
+      semester: semester?.trim() || null,
+      status,
+    })
+    .eq("id", id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error updating course: " + error.message);
+  }
+
+  return data as Course;
+}
+
 //DELETE REQUESTS
 export async function deleteInstructorAssignment(
   assignmentId: string,
@@ -468,5 +519,289 @@ export async function deleteInstructorAssignment(
 
   if (error) {
     throw new Error("Error deleting assignment: " + error.message);
+  }
+}
+
+// GOOGLE DRIVE
+
+export async function uploadLectureVideoToDrive(
+  file: File,
+  courseId: string
+): Promise<{ fileId: string; publicUrl: string; webViewLink: string }> {
+  return await uploadVideoToDrive(file);
+}
+
+// Module Management
+export interface CreateInstructorModuleInput extends CreateModuleSchema {
+  course_id: string;
+  instructor_id: string;
+}
+
+export async function createInstructorModule(
+  input: CreateInstructorModuleInput
+): Promise<CourseModule> {
+  const supabase = await createAnonClient();
+  const {
+    course_id,
+    instructor_id,
+    title,
+    type,
+    status,
+    content,
+    attachment_url,
+    starts_at,
+    ends_at,
+    template_id,
+  } = input;
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructor_id) {
+    throw new Error("You are not authorized to add modules to this course");
+  }
+
+  // Get the max order_index for this course to set the new module's order
+  const { data: maxOrderData, error: maxOrderError } = await supabase
+    .from("course_modules")
+    .select("order_index")
+    .eq("course_id", course_id)
+    .order("order_index", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const nextOrderIndex =
+    maxOrderData?.order_index !== null &&
+    maxOrderData?.order_index !== undefined
+      ? maxOrderData.order_index + 1
+      : 0;
+
+  const { data, error } = await supabase
+    .from("course_modules")
+    .insert([
+      {
+        course_id,
+        title: title.trim(),
+        type,
+        status,
+        content: content?.trim() || null,
+        attachment_url: attachment_url || null,
+        starts_at: starts_at || null,
+        ends_at: ends_at || null,
+        order_index: nextOrderIndex,
+        template_id: template_id || null,
+      },
+    ])
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error creating module: " + error.message);
+  }
+
+  return data as CourseModule;
+}
+
+// Update instructor module
+export interface UpdateInstructorModuleInput extends CreateModuleSchema {
+  module_id: string;
+  course_id: string;
+  instructor_id: string;
+}
+
+export async function updateInstructorModule(
+  input: UpdateInstructorModuleInput
+): Promise<CourseModule> {
+  const supabase = await createAnonClient();
+  const {
+    module_id,
+    course_id,
+    instructor_id,
+    title,
+    type,
+    status,
+    content,
+    attachment_url,
+    starts_at,
+    ends_at,
+    template_id,
+  } = input;
+
+  // Verify module exists and belongs to the specified course
+  const { data: existingModule, error: moduleError } = await supabase
+    .from("course_modules")
+    .select("id, course_id")
+    .eq("id", module_id)
+    .maybeSingle();
+
+  if (moduleError) {
+    throw new Error("Error verifying module: " + moduleError.message);
+  }
+
+  if (!existingModule) {
+    throw new Error("Module not found");
+  }
+
+  if (existingModule.course_id !== course_id) {
+    throw new Error("Module does not belong to this course");
+  }
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructor_id) {
+    throw new Error("You are not authorized to update modules in this course");
+  }
+
+  // Update the module
+  const { data, error } = await supabase
+    .from("course_modules")
+    .update({
+      title: title.trim(),
+      type,
+      status,
+      content: content?.trim() || null,
+      attachment_url: attachment_url || null,
+      starts_at: starts_at || null,
+      ends_at: ends_at || null,
+      template_id: template_id || null,
+    })
+    .eq("id", module_id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error updating module: " + error.message);
+  }
+
+  return data as CourseModule;
+}
+
+// Delete instructor module with cascading cleanup
+export interface DeleteInstructorModuleInput {
+  module_id: string;
+  course_id: string;
+  instructor_id: string;
+}
+
+export async function deleteInstructorModule(
+  input: DeleteInstructorModuleInput
+): Promise<void> {
+  const supabase = await createAnonClient();
+  const { module_id, course_id, instructor_id } = input;
+
+  // Verify module exists and belongs to the specified course
+  const { data: existingModule, error: moduleError } = await supabase
+    .from("course_modules")
+    .select("id, course_id, type, attachment_url")
+    .eq("id", module_id)
+    .maybeSingle();
+
+  if (moduleError) {
+    throw new Error("Error verifying module: " + moduleError.message);
+  }
+
+  if (!existingModule) {
+    throw new Error("Module not found");
+  }
+
+  if (existingModule.course_id !== course_id) {
+    throw new Error("Module does not belong to this course");
+  }
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", course_id)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructor_id) {
+    throw new Error(
+      "You are not authorized to delete modules from this course"
+    );
+  }
+
+  // Handle type-specific cleanup BEFORE deleting the module
+  if (existingModule.type === "Lecture" && existingModule.attachment_url) {
+    // Extract Google Drive file ID from the URL
+    // Format: https://drive.google.com/file/d/{fileId}/view
+    const match = existingModule.attachment_url.match(/\/file\/d\/([^\/]+)\//);
+    if (match && match[1]) {
+      const fileId = match[1];
+      try {
+        const { deleteFileFromDrive } = await import("@/lib/google");
+        await deleteFileFromDrive(fileId);
+      } catch (error) {
+        console.error("Error deleting file from Google Drive:", error);
+        // Don't throw - continue with module deletion even if Drive deletion fails
+      }
+    }
+  }
+
+  if (existingModule.type === "Quiz") {
+    // Delete all quiz attempts for this module (cascade will handle quiz_answers)
+    const { error: attemptsError } = await supabase
+      .from("quiz_attempts")
+      .delete()
+      .eq("module_id", module_id);
+
+    if (attemptsError) {
+      throw new Error("Error deleting quiz attempts: " + attemptsError.message);
+    }
+
+    // Delete all quiz questions for this module (cascade will also work here)
+    const { error: questionsError } = await supabase
+      .from("quiz_questions")
+      .delete()
+      .eq("module_id", module_id);
+
+    if (questionsError) {
+      throw new Error(
+        "Error deleting quiz questions: " + questionsError.message
+      );
+    }
+  }
+
+  // Delete the module (other cascades will handle related data)
+  const { error: deleteError } = await supabase
+    .from("course_modules")
+    .delete()
+    .eq("id", module_id);
+
+  if (deleteError) {
+    throw new Error("Error deleting module: " + deleteError.message);
   }
 }

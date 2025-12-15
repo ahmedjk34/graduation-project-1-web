@@ -62,6 +62,13 @@ Note: will be creating the buckets themselves via Supabase dashboard, even thoug
 
 ---
 
+## Google Drive Upload
+
+[https://www.youtube.com/watch?v=1y0-IfRW114]
+[https://developers.google.com/oauthplayground/]
+
+---
+
 ## RANDOMS
 
 Turns out, firefox does not support datetime-local component, so I'm using a light weight library:
