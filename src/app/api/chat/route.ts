@@ -62,10 +62,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    console.log(`Using chat ${useDecksChat && deckIds > 0 ? "decks" : "RAG"}`);
+    console.log(
+      `Using chat ${useDecksChat && deckIds.length > 0 ? "decks" : "RAG"}`
+    );
 
     const ragResponse =
-      useDecksChat && deckIds > 0
+      useDecksChat && deckIds.length > 0
         ? await callDecksChat(message, conversationHistory, deckIds)
         : await callRAGChat(message, conversationHistory);
 

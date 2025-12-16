@@ -154,7 +154,7 @@ export async function callDecksChat(
   );
 
   try {
-    const response = await axios.post(`${BASE_SERVER_URL}/rag/decks-chat`, {
+    const response = await axios.post(`${BASE_SERVER_URL}/rag/deck-chat`, {
       question: contextualQuestion,
       deck_ids: deckIds,
     });
