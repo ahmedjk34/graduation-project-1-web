@@ -315,7 +315,11 @@ export function CreateModuleModal({
                   hint="Up to 500MB - Will be uploaded to Google Drive"
                   accept="video/*"
                   uploadEndpoint="/api/storage/modules"
-                  formData={{ courseId }}
+                  formData={{
+                    courseId,
+                    instructorId,
+                    moduleType: "Lecture",
+                  }}
                   disabled={isSubmitting}
                   maxFileSizeBytes={MAX_FILE_SIZE_BYTES}
                   maxFileSizeErrorMessage="File must be 500MB or less"
@@ -342,7 +346,11 @@ export function CreateModuleModal({
                   hint="Up to 40MB"
                   accept=".pdf,.ppt,.pptx"
                   uploadEndpoint="/api/storage/modules"
-                  formData={{ courseId }}
+                  formData={{
+                    courseId,
+                    instructorId,
+                    moduleType: "Slides",
+                  }}
                   disabled={isSubmitting}
                   maxFileSizeBytes={40 * 1024 * 1024} // 40MB
                   maxFileSizeErrorMessage="File must be 40MB or less"
