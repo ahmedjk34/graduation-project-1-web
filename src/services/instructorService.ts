@@ -11,6 +11,8 @@ import type {
   Submission,
   CourseModule,
   CircuitTemplate,
+  QuestionType,
+  ModuleStatus,
 } from "@/types";
 import type {
   DashboardCourseRow,
@@ -18,6 +20,7 @@ import type {
   DashboardActivity,
   CreateInstructorAssignmentInput,
 } from "@/types/serviceTypes";
+import { generateQuizFromAI } from "./aiService";
 
 // GET REQUESTS
 interface DashboardData {
@@ -824,4 +827,117 @@ export async function deleteInstructorModule(
   if (deleteError) {
     throw new Error("Error deleting module: " + deleteError.message);
   }
+}
+
+// QUIZ GENERATION FUNCTIONS
+
+// -- Course modules
+// CREATE TABLE public.course_modules (
+//     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+//     course_id     UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+//     title         TEXT NOT NULL,
+//     type          public.module_type NOT NULL,
+//     status        public.module_status NOT NULL DEFAULT 'Draft',
+//     content       TEXT,
+//     order_index   INTEGER,
+//     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+//     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+// );
+
+export async function generateInstructorQuizFromAI(
+  deckIds: string[],
+  questionCounts: Record<QuestionType, number>,
+  courseId: string,
+  moduleTitle: string,
+  status: ModuleStatus,
+  instructorId: string,
+  quizDescription?: string
+): Promise<any> {
+  const supabase = await createAnonClient();
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to update modules in this course");
+  }
+
+  const module = await createInstructorModule({
+    course_id: courseId,
+    instructor_id: instructorId,
+    title: moduleTitle,
+    type: "Quiz",
+    status: status,
+    content: quizDescription || "",
+    attachment_url: null,
+    starts_at: null,
+    ends_at: null,
+    template_id: null,
+  });
+
+  //QUIZ URL FORMAT IS:
+  // /courses/{courseId}/modules/{moduleId}/quiz
+  // we can open it via attachment url
+  const url = `/courses/${courseId}/modules/${module.id}/quiz`;
+  await updateAttachmentURL(module.id, url);
+
+  // Generate the quiz using AI service
+  const generatedQuiz = await generateQuizFromAI(
+    deckIds,
+    questionCounts,
+    quizDescription
+  );
+
+  //Map the questions to normalize them / ensure they are in correct format
+  //Then we mass insert the object to supabase
+  const questionsToInsert = generatedQuiz.questions.map((question) => ({
+    module_id: module.id,
+    question_text: question.question_text,
+    question_type: question.question_type,
+    options:
+      question.question_type === "multiple_choice" ? question.options : null,
+    correct_answer: question.correct_answer,
+    points: question.points,
+    order_index: question.order_index,
+    explanation: question.explanation || null,
+  }));
+
+  const { data: insertedQuestions, error: questionError } = await supabase
+    .from("quiz_questions")
+    .insert(questionsToInsert)
+    .select("*");
+
+  if (questionError) {
+    throw new Error("Error inserting quiz questions: " + questionError.message);
+  }
+
+  return insertedQuestions;
+}
+
+//UTIL:
+async function updateAttachmentURL(module_id: string, newURL: string) {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("course_modules")
+    .update({ attachment_url: newURL })
+    .eq("id", module_id)
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error("Error updating attachment URL: " + error.message);
+  }
+  return data as CourseModule;
 }
