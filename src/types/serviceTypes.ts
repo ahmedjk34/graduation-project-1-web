@@ -1,5 +1,10 @@
 import { CreateAssignmentSchema } from "@/schema/instructor/assignment";
-import type { AssignmentStatus, CourseStatus, UserRole } from "./index";
+import type {
+  AssignmentStatus,
+  CourseStatus,
+  QuestionType,
+  UserRole,
+} from "./index";
 
 // Admin service types
 
@@ -75,4 +80,28 @@ export interface CreateInstructorAssignmentInput
   extends CreateAssignmentSchema {
   course_id: string;
   instructor_id: string;
+}
+
+//AI SERVICE
+export interface GeneratedRAGQuizQuestion {
+  question_text: string;
+  question_type: QuestionType;
+  options: string[] | null; //Multiple choice only
+  correct_answer: string;
+  points: number; //Marks per question -> we need to override this because it's always 1
+  order_index: number; //Order in quiz
+  explanation: string | null; //Ai explanation of answer
+}
+
+export interface GeneratedRAGQuiz {
+  deck_ids: string[];
+  total_slides: number;
+  question_count: number;
+  question_type: QuestionType | "mixed";
+  question_counts: {
+    multiple_choice: number;
+    true_false: number;
+    short_answer: number;
+  };
+  questions: GeneratedRAGQuizQuestion[];
 }
