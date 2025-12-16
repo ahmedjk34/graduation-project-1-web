@@ -399,6 +399,9 @@
   padding: 1.25rem 1.5rem;
   font-size: 0.95rem;
   line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  text-rendering: optimizeLegibility;
 }
 
 /* Markdown Styling in AI Bubble */
@@ -409,6 +412,7 @@
   color: #e8f0fa;
   border-bottom: 2px solid rgba(100, 150, 200, 0.3);
   padding-bottom: 0.5rem;
+  scroll-margin-top: 90px;
 }
 
 .aiBubble h1:first-child {
@@ -422,6 +426,7 @@
   color: #d9e6f5;
   border-bottom: 1px solid rgba(100, 150, 200, 0.2);
   padding-bottom: 0.4rem;
+  scroll-margin-top: 90px;
 }
 
 .aiBubble h2:first-child {
@@ -433,6 +438,7 @@
   font-weight: 600;
   margin: 1rem 0 0.5rem 0;
   color: #d0dff0;
+  scroll-margin-top: 90px;
 }
 
 .aiBubble h3:first-child {
@@ -442,6 +448,7 @@
 .aiBubble p {
   margin: 0.75rem 0;
   color: var(--chat-ai-text, #b4c4d6);
+  white-space: normal;
 }
 
 .aiBubble p:first-child {
@@ -475,23 +482,37 @@
 .aiBubble a {
   color: #5ba3f5;
   text-decoration: none;
-  border-bottom: 1px solid transparent;
   transition: all 0.2s ease;
+  border-bottom: none;
+  background-image: linear-gradient(
+    transparent 70%,
+    rgba(91, 163, 245, 0.25) 70%
+  );
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 
 .aiBubble a:hover {
   color: #7bb9ff;
-  border-bottom-color: #7bb9ff;
+  background-image: linear-gradient(
+    transparent 60%,
+    rgba(123, 185, 255, 0.35) 60%
+  );
 }
 
 .aiBubble code {
   background: rgba(0, 0, 0, 0.3);
   color: #8dd4ff;
   padding: 0.2rem 0.4rem;
-  border-radius: 0.25rem;
+  border-radius: 0.4rem;
   font-family: "Consolas", "Monaco", "Courier New", monospace;
   font-size: 0.9em;
   border: 1px solid rgba(100, 150, 200, 0.2);
+}
+
+.aiBubble :not(pre) > code {
+  border-radius: 0.4rem;
+  padding: 0.15rem 0.35rem;
 }
 
 .aiBubble pre {
@@ -502,6 +523,21 @@
   margin: 1rem 0;
   overflow-x: auto;
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3);
+  position: relative;
+  scrollbar-width: thin;
+}
+
+.aiBubble pre::-webkit-scrollbar {
+  height: 10px;
+}
+
+.aiBubble pre::-webkit-scrollbar-thumb {
+  background: rgba(91, 163, 245, 0.25);
+  border-radius: 999px;
+}
+
+.aiBubble pre::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.15);
 }
 
 .aiBubble pre:first-child {
@@ -522,15 +558,37 @@
   display: block;
 }
 
+.aiBubble pre code[data-lang]::before {
+  content: attr(data-lang);
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: #d9e6f5;
+  background: rgba(91, 163, 245, 0.18);
+  border: 1px solid rgba(91, 163, 245, 0.25);
+}
+
 .aiBubble blockquote {
   border-left: 4px solid rgba(91, 163, 245, 0.6);
-  padding-left: 1rem;
   margin: 1rem 0;
   color: #a8c5e0;
   font-style: italic;
   background: rgba(0, 0, 0, 0.2);
   padding: 0.75rem 1rem;
   border-radius: 0.25rem;
+  display: flow-root;
+}
+
+.aiBubble blockquote p {
+  margin: 0.5rem 0;
+}
+
+.aiBubble blockquote ul,
+.aiBubble blockquote ol {
+  margin: 0.5rem 0;
 }
 
 .aiBubble blockquote:first-child {
@@ -544,7 +602,7 @@
 .aiBubble ul,
 .aiBubble ol {
   margin: 0.75rem 0;
-  padding-left: 1.5rem;
+  padding-left: 1.35rem;
 }
 
 .aiBubble ul:first-child,
@@ -558,8 +616,22 @@
 }
 
 .aiBubble li {
-  margin: 0.5rem 0;
+  margin: 0.35rem 0;
   color: var(--chat-ai-text, #b4c4d6);
+}
+
+.aiBubble li > ul,
+.aiBubble li > ol {
+  margin: 0.35rem 0 0.35rem 0;
+  padding-left: 1.25rem;
+}
+
+.aiBubble li p {
+  margin: 0.35rem 0;
+}
+
+.aiBubble li::marker {
+  font-variant-numeric: tabular-nums;
 }
 
 .aiBubble ul li::marker {
@@ -575,8 +647,9 @@
   max-width: 100%;
   height: auto;
   border-radius: 0.5rem;
-  margin: 1rem 0;
+  margin: 0.85rem 0;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: block;
 }
 
 .aiBubble img:first-child {
@@ -597,10 +670,80 @@
   vertical-align: super;
 }
 
-.aiBubble br {
+.aiBubble hr {
+  border: none;
+  height: 1px;
+  margin: 1.25rem 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(91, 163, 245, 0.35),
+    transparent
+  );
+}
+
+.aiBubble table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 1rem 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(100, 150, 200, 0.18);
+  background: rgba(0, 0, 0, 0.18);
   display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.aiBubble thead {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.aiBubble th,
+.aiBubble td {
+  padding: 0.75rem 0.85rem;
+  border-bottom: 1px solid rgba(100, 150, 200, 0.14);
+  color: var(--chat-ai-text, #b4c4d6);
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.aiBubble th {
+  font-weight: 650;
+  color: #e0ebf7;
+  letter-spacing: 0.01em;
+}
+
+.aiBubble tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.aiBubble tbody tr:nth-child(2n) td {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.aiBubble tbody tr:hover td {
+  background: rgba(91, 163, 245, 0.08);
+}
+
+.aiBubble td code,
+.aiBubble th code {
+  white-space: nowrap;
+}
+
+.aiBubble li > :first-child {
+  margin-top: 0;
+}
+
+.aiBubble li > :last-child {
+  margin-bottom: 0;
+}
+
+.aiBubble br {
+  display: none;
   content: "";
-  margin: 0.5rem 0;
+  margin: 0;
 }
 
 @keyframes fade-in {
