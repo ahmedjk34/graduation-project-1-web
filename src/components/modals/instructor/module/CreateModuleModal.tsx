@@ -111,12 +111,22 @@ export function CreateModuleModal({
 
       // Handle Quiz type - redirect to quiz generator
       if (data.type === "Quiz") {
-        const params = new URLSearchParams({
-          courseId,
-          multiple_choice: String(data.multiple_choice_count || 0),
-          true_false: String(data.true_false_count || 0),
-          short_answer: String(data.short_answer_count || 0),
-        });
+        if (!data.starts_at || !data.ends_at) {
+          setError("root", {
+            message: "Quiz start and end dates are required.",
+          });
+          return;
+        }
+
+        const params = new URLSearchParams();
+        params.set("courseId", courseId);
+        params.set("multiple_choice", String(data.multiple_choice_count || 0));
+        params.set("true_false", String(data.true_false_count || 0));
+        params.set("short_answer", String(data.short_answer_count || 0));
+        params.set("title", data.title.trim());
+        params.set("status", data.status);
+        params.set("starts_at", data.starts_at);
+        params.set("ends_at", data.ends_at);
         router.push(
           `/instructor/courses/${courseId}/quiz/create?${params.toString()}`
         );
@@ -244,6 +254,7 @@ export function CreateModuleModal({
                   <option value="Lab">Lab</option>
                   <option value="Quiz">Quiz</option>
                   <option value="Assignment">Assignment</option>
+                  <option value="Slides">Slides</option>
                 </select>
                 {errors.type && (
                   <span className={styles.errorText}>
@@ -304,7 +315,11 @@ export function CreateModuleModal({
                   hint="Up to 500MB - Will be uploaded to Google Drive"
                   accept="video/*"
                   uploadEndpoint="/api/storage/modules"
-                  formData={{ courseId }}
+                  formData={{
+                    courseId,
+                    instructorId,
+                    moduleType: "Lecture",
+                  }}
                   disabled={isSubmitting}
                   maxFileSizeBytes={MAX_FILE_SIZE_BYTES}
                   maxFileSizeErrorMessage="File must be 500MB or less"
@@ -314,6 +329,41 @@ export function CreateModuleModal({
                   deleteErrorFallback="Failed to delete file from Google Drive"
                   selectButtonText="Select video file"
                   uploadingButtonText="Uploading to Google Drive..."
+                  onUrlChange={(url) => setValue("attachment_url", url)}
+                  onBusyChange={setFileUploadBusy}
+                />
+              </div>
+            )}
+
+            {/*Slide file upload - only for Slides type*/}
+            {moduleType === "Slides" && (
+              <div className={styles.formField}>
+                <label className={styles.label}>Slides File (Optional)</label>
+                <FileUploadField
+                  active={moduleType === "Slides"}
+                  ref={fileUploadRef}
+                  title="Upload slides file (PDF, PPTX)"
+                  hint="Up to 40MB"
+                  accept=".pdf,.ppt,.pptx"
+                  uploadEndpoint="/api/storage/modules"
+                  formData={{
+                    courseId,
+                    instructorId,
+                    moduleType: "Slides",
+                  }}
+                  disabled={isSubmitting}
+                  maxFileSizeBytes={40 * 1024 * 1024} // 40MB
+                  maxFileSizeErrorMessage="File must be 40MB or less"
+                  acceptedMimeTypePrefixes={[
+                    "application/pdf",
+                    "application/vnd.ms-powerpoint",
+                    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                  ]}
+                  unsupportedFileTypeErrorMessage="Unsupported file type. Please upload a PDF or PPTX file."
+                  uploadErrorFallback="Failed to upload slides file"
+                  deleteErrorFallback="Failed to delete slides file"
+                  selectButtonText="Select slides file"
+                  uploadingButtonText="Uploading slides file..."
                   onUrlChange={(url) => setValue("attachment_url", url)}
                   onBusyChange={setFileUploadBusy}
                 />

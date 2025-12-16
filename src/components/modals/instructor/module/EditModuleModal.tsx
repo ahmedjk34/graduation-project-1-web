@@ -182,6 +182,7 @@ export function EditModuleModal({
                 disabled={isSubmitting}
               >
                 <option value="Lecture">Lecture</option>
+                <option value="Slides">Slides</option>
                 <option value="Lab">Lab</option>
                 <option value="Quiz">Quiz</option>
                 <option value="Assignment">Assignment</option>
@@ -237,7 +238,11 @@ export function EditModuleModal({
                 hint="Up to 500MB - Will be uploaded to Google Drive"
                 accept="video/*"
                 uploadEndpoint="/api/storage/modules"
-                formData={{ courseId }}
+                formData={{
+                  courseId,
+                  instructorId,
+                  moduleType: "Lecture",
+                }}
                 initialUrl={module?.attachment_url || null}
                 disabled={isSubmitting}
                 maxFileSizeBytes={MAX_FILE_SIZE_BYTES}
@@ -250,6 +255,44 @@ export function EditModuleModal({
                 showCurrentFileHint
                 currentFileHintPrefix="Current file:"
                 currentFileFallbackName="Uploaded video"
+                onUrlChange={(url) => setValue("attachment_url", url)}
+                onBusyChange={setFileUploadBusy}
+              />
+            </div>
+          )}
+
+          {/* Slides file upload - only shown for Slides type */}
+          {moduleType === "Slides" && (
+            <div className={styles.formField}>
+              <label className={styles.label}>Slides File (Optional)</label>
+              <FileUploadField
+                active={moduleType === "Slides"}
+                ref={fileUploadRef}
+                title="Upload slides file (PDF, PPTX)"
+                hint="Up to 40MB"
+                accept=".pdf,.ppt,.pptx"
+                uploadEndpoint="/api/storage/modules"
+                formData={{
+                  courseId,
+                  instructorId,
+                  moduleType: "Slides",
+                }}
+                initialUrl={module?.attachment_url || null}
+                disabled={isSubmitting}
+                maxFileSizeBytes={40 * 1024 * 1024}
+                maxFileSizeErrorMessage="File must be 40MB or less"
+                acceptedMimeTypePrefixes={[
+                  "application/pdf",
+                  "application/vnd.ms-powerpoint",
+                  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                ]}
+                unsupportedFileTypeErrorMessage="Unsupported file type. Please upload a PDF or PPTX file."
+                selectButtonText="Select slides file"
+                hasFileButtonText="Replace slides"
+                uploadingButtonText="Uploading slides..."
+                showCurrentFileHint
+                currentFileHintPrefix="Current file:"
+                currentFileFallbackName="Uploaded slides"
                 onUrlChange={(url) => setValue("attachment_url", url)}
                 onBusyChange={setFileUploadBusy}
               />

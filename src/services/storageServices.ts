@@ -54,3 +54,22 @@ export async function serveFile(fileName: string, bucket: string) {
     throw new Error(error.message);
   }
 }
+
+//Fetch the deck ids for a course, this represents slides stored on the RAG DB in backend
+export async function fetchCourseDecks(courseId: string): Promise<string[]> {
+  const supabase = await createAnonClient();
+  const { data, error } = await supabase
+    .from("slide_decks")
+    .select("*")
+    .eq("course_id", courseId);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data) {
+    return [];
+  }
+
+  return data;
+}

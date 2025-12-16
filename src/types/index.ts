@@ -8,7 +8,7 @@ export type SubmissionStatus =
   | "graded";
 export type TemplateDifficulty = "beginner" | "intermediate" | "advanced";
 export type CourseStatus = "active" | "archived" | "draft";
-export type ModuleType = "Lecture" | "Lab" | "Quiz" | "Assignment";
+export type ModuleType = "Lecture" | "Lab" | "Quiz" | "Assignment" | "Slides";
 export type ModuleStatus = "Published" | "Draft";
 export type QuestionType = "multiple_choice" | "true_false" | "short_answer";
 

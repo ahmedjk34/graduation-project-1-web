@@ -49,6 +49,8 @@ function getModuleIcon(type: string) {
     case "Quiz":
     case "Assignment":
       return <LuCheck />;
+    case "Slides":
+      return <LuFileText />;
     default:
       return <LuFileText />;
   }

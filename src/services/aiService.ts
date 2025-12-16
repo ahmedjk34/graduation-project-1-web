@@ -1,5 +1,7 @@
+"use server";
 import axios from "axios";
-import { Message, RAGResponse } from "@/types";
+import { Message, QuestionType, RAGResponse } from "@/types";
+import { GeneratedRAGQuiz } from "@/types/serviceTypes";
 
 const BASE_SERVER_URL = "http://localhost:5000";
 
@@ -125,6 +127,99 @@ export async function callGeneralLLM(prompt: string): Promise<string> {
   } catch (error) {
     throw new Error(
       `Failed to call LLM: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+//Functions to deal with ai generated quizzes
+export async function generateQuizFromAI(
+  deckIds: string[],
+  questionCounts: Record<QuestionType, number>,
+  quizDescription?: string
+): Promise<GeneratedRAGQuiz> {
+  try {
+    if (deckIds.length === 0 || !Array.isArray(deckIds)) {
+      throw new Error("At least one deck ID must be provided, as an array");
+    }
+
+    // Check that all keys are valid QuestionType values
+    const validTypes: string[] = [
+      "multiple_choice",
+      "true_false",
+      "short_answer",
+    ];
+
+    for (const key of Object.keys(questionCounts)) {
+      if (!validTypes.includes(key)) {
+        throw new Error(`Invalid question type: ${key}`);
+      }
+      if (
+        typeof questionCounts[key as QuestionType] !== "number" &&
+        questionCounts[key as QuestionType] < 0
+      ) {
+        throw new Error(`Question count for ${key} must be positive a number`);
+      }
+    }
+
+    const response = await axios.post(`${BASE_SERVER_URL}/rag/generate-quiz`, {
+      deck_ids: deckIds,
+      question_counts: questionCounts,
+      quiz_description: quizDescription ?? "",
+    });
+
+    if (response.data) {
+      return response.data as GeneratedRAGQuiz;
+    }
+
+    throw new Error("Invalid response format from quiz generation endpoint");
+  } catch (error) {
+    throw new Error(
+      `Failed to generate quiz from AI: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+//ingestion for slides
+export async function ingestSlideDeck(
+  file: File,
+  fileType: "pdf" | "pptx"
+): Promise<{
+  deck_id: string;
+  slides_processed: number;
+  metadata: Record<string, any>;
+}> {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("file_type", fileType);
+
+    const response = await axios.post(
+      `${BASE_SERVER_URL}/rag/ingest-slides`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+
+    if (response.data && response.status === 200) {
+      const { deck_id, slides_processed, ...metadata } = response.data;
+      return {
+        deck_id,
+        slides_processed,
+        metadata,
+      };
+    }
+
+    throw new Error("Invalid response format from slide ingestion endpoint");
+  } catch (error) {
+    throw new Error(
+      `Failed to ingest slide deck: ${
         error instanceof Error ? error.message : String(error)
       }`
     );
