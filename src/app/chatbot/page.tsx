@@ -18,8 +18,6 @@ function Page() {
   const [selectedDeckIds, setSelectedDeckIds] = useState<string[]>([]);
   const searchParams = useSearchParams();
 
-  // TODO: Get user from AuthContext when available
-
   const { user } = useAuth();
 
   const [chatUser, setChatUser] = useState<any>(null);
@@ -87,6 +85,8 @@ function Page() {
         chatId: currentChatId,
         message: content,
         conversationHistory: conversationHistory,
+        useDecksChat: selectedDeckIds.length > 0,
+        deckIds: selectedDeckIds,
       });
 
       const {

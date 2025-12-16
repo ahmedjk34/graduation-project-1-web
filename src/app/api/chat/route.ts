@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 // OLD SUPABASE AUTH - COMMENTED OUT
 // import { createAnonClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/session";
-import { callRAGChat } from "@/services/aiService";
+import { callDecksChat, callRAGChat } from "@/services/aiService";
 import {
   createChat,
   getUserChats,
@@ -16,7 +16,13 @@ import { Message } from "@/types";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { chatId, message, conversationHistory: passedHistory } = body;
+    const {
+      chatId,
+      message,
+      conversationHistory: passedHistory,
+      useDecksChat,
+      deckIds,
+    } = body;
 
     if (!message || !message.trim()) {
       return NextResponse.json(
@@ -56,8 +62,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Call RAG chat with conversation context
-    const ragResponse = await callRAGChat(message, conversationHistory);
+    console.log(`Using chat ${useDecksChat && deckIds > 0 ? "decks" : "RAG"}`);
+
+    const ragResponse =
+      useDecksChat && deckIds > 0
+        ? await callDecksChat(message, conversationHistory, deckIds)
+        : await callRAGChat(message, conversationHistory);
 
     // Save messages if user is authenticated and chatId exists
     if (userId && currentChatId) {
