@@ -56,11 +56,11 @@ export async function serveFile(fileName: string, bucket: string) {
 }
 
 //Fetch the deck ids for a course, this represents slides stored on the RAG DB in backend
-export async function fetchCourseDeckIds(courseId: string): Promise<string[]> {
+export async function fetchCourseDecks(courseId: string): Promise<string[]> {
   const supabase = await createAnonClient();
   const { data, error } = await supabase
     .from("slide_decks")
-    .select("deck_id")
+    .select("*")
     .eq("course_id", courseId);
 
   if (error) {
@@ -71,5 +71,5 @@ export async function fetchCourseDeckIds(courseId: string): Promise<string[]> {
     return [];
   }
 
-  return data.map((deck) => deck.deck_id);
+  return data;
 }

@@ -1,4 +1,4 @@
-import { fetchCourseDeckIds } from "@/services/storageServices";
+import { fetchCourseDecks } from "@/services/storageServices";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
@@ -7,13 +7,13 @@ export async function GET(
 ) {
   const { courseId } = await params;
   try {
-    const deckIds = await fetchCourseDeckIds(courseId);
-    return NextResponse.json({ deckIds }, { status: 200 });
+    const decks = await fetchCourseDecks(courseId);
+    return NextResponse.json({ decks }, { status: 200 });
   } catch (error) {
-    console.error("Error fetching deck IDs:", error);
+    console.error("Error fetching decks:", error);
     return NextResponse.json(
       {
-        error: "Failed to fetch deck IDs",
+        error: "Failed to fetch decks",
         message: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }

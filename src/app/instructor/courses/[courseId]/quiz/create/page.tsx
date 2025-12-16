@@ -256,19 +256,6 @@ function normalizeGeneratedQuestion(
   };
 }
 
-function getDecksFromQuizBootstrapResponse(payload: any): SlideDeck[] {
-  const candidate =
-    payload?.slideDecks ??
-    payload?.slide_decks ??
-    payload?.decks ??
-    payload?.data?.slideDecks ??
-    payload?.data?.slide_decks ??
-    payload?.data?.decks ??
-    (Array.isArray(payload) ? payload : null);
-
-  return Array.isArray(candidate) ? (candidate as SlideDeck[]) : [];
-}
-
 export default function InstructorQuizCreatePage() {
   const params = useParams();
   const router = useRouter();
@@ -369,7 +356,7 @@ export default function InstructorQuizCreatePage() {
       try {
         const response = await fetch(
           `/api/instructor/courses/${courseId}/decks`
-        ); 
+        );
         if (!response.ok) {
           console.log("Response not ok:", response.status, response.statusText);
           const body = await response.json().catch(() => null);
@@ -378,12 +365,9 @@ export default function InstructorQuizCreatePage() {
           );
         }
         const payload = await response.json();
-        const deckIds = payload?.deckIds ?? [];
-        // Convert deck IDs to SlideDeck objects for display
-        const decks = deckIds.map((id: string) => ({
-          id,
-          name: id,
-        }));
+
+        const decks = payload?.decks ?? [];
+
         setSlideDecks(decks);
       } catch (err) {
         console.error("Failed to bootstrap quiz page:", err);
@@ -593,6 +577,7 @@ export default function InstructorQuizCreatePage() {
       );
 
       const payload = await response.json().catch(() => null);
+
       if (!response.ok) {
         throw new Error(
           payload?.error || payload?.message || "Auto-fill request failed"
