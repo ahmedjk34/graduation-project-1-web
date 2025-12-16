@@ -690,15 +690,22 @@ export default function InstructorQuizCreatePage() {
 
       for (const type of QUESTION_TYPES) {
         for (const q of questions[type]) {
+          // Build options based on question type
+          let options: string[];
+          if (type === "multiple_choice") {
+            options = q.options.map((o) => o.trim()).filter((o) => o);
+          } else if (type === "true_false") {
+            // True/False options are always these two
+            options = ["True", "False"];
+          } else {
+            // Short answer has no options
+            options = [];
+          }
+
           const question = {
             question_text: q.question_text.trim(),
             question_type: type,
-            options:
-              type === "multiple_choice"
-                ? q.options.map((o) => o.trim())
-                : type === "true_false"
-                ? ["True", "False"]
-                : null,
+            options, // Always an array (never null)
             correct_answer:
               type === "multiple_choice"
                 ? q.correct_answer.trim().toUpperCase()
