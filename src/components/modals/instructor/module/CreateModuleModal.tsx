@@ -111,12 +111,22 @@ export function CreateModuleModal({
 
       // Handle Quiz type - redirect to quiz generator
       if (data.type === "Quiz") {
-        const params = new URLSearchParams({
-          courseId,
-          multiple_choice: String(data.multiple_choice_count || 0),
-          true_false: String(data.true_false_count || 0),
-          short_answer: String(data.short_answer_count || 0),
-        });
+        if (!data.starts_at || !data.ends_at) {
+          setError("root", {
+            message: "Quiz start and end dates are required.",
+          });
+          return;
+        }
+
+        const params = new URLSearchParams();
+        params.set("courseId", courseId);
+        params.set("multiple_choice", String(data.multiple_choice_count || 0));
+        params.set("true_false", String(data.true_false_count || 0));
+        params.set("short_answer", String(data.short_answer_count || 0));
+        params.set("title", data.title.trim());
+        params.set("status", data.status);
+        params.set("starts_at", data.starts_at);
+        params.set("ends_at", data.ends_at);
         router.push(
           `/instructor/courses/${courseId}/quiz/create?${params.toString()}`
         );
