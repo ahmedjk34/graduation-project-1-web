@@ -132,3 +132,77 @@ LEFT JOIN student_counts sc ON sc.course_id = m.course_id
 LEFT JOIN question_stats qs ON qs.module_id = m.id
 LEFT JOIN attempt_stats a1 ON a1.module_id = m.id
 WHERE m.type = 'Quiz';
+
+
+
+
+-- This view provides detailed submission info for instructors
+-- It includes nested student profile and assignment with course info
+-- This will help reduce complex joins in application queries
+CREATE OR REPLACE VIEW public.v_instructor_submission_detail AS
+SELECT
+  -- submission core (matches Submission type)
+  s.id,
+  s.assignment_id,
+  s.student_id,
+  s.circuit_id,
+  s.status,
+  s.submitted_at,
+  s.grade,
+  s.feedback,
+  s.graded_at,
+  s.graded_by,
+  s.created_at,
+  s.updated_at,
+
+  -- new fields from migration
+  s.content,
+  s.attachment_url,
+
+  -- nested student object (profiles)
+  jsonb_build_object(
+    'id', p.id,
+    'role', p.role,
+    'full_name', p.full_name,
+    'email', p.email,
+    'avatar_url', p.avatar_url,
+    'bio', p.bio,
+    'last_active', p.last_active,
+    'created_at', p.created_at,
+    'updated_at', p.updated_at
+  ) AS student,
+
+  -- nested assignment object + nested course object
+  jsonb_build_object(
+    'id', a.id,
+    'course_id', a.course_id,
+    'title', a.title,
+    'description', a.description,
+    'instructions', a.instructions,
+    'due_date', a.due_date,
+    'max_points', a.max_points,
+    'status', a.status,
+    'template_id', a.template_id,
+    'created_at', a.created_at,
+    'updated_at', a.updated_at,
+    'attachment_url', a.attachment_url,
+    'course', jsonb_build_object(
+      'id', c.id,
+      'code', c.code,
+      'name', c.name,
+      'description', c.description,
+      'semester', c.semester,
+      'instructor_id', c.instructor_id,
+      'status', c.status,
+      'created_at', c.created_at,
+      'updated_at', c.updated_at
+    )
+  ) AS assignment
+
+FROM public.submissions s
+JOIN public.profiles p
+  ON p.id = s.student_id
+JOIN public.assignments a
+  ON a.id = s.assignment_id
+JOIN public.courses c
+  ON c.id = a.course_id;
