@@ -71,3 +71,34 @@ export function formatAssignmentGrade(
   const numericScore = Number(score);
   return `${Math.round(numericScore)}/${maxPoints}`;
 }
+
+export function formatLateDuration(
+  dueDate: string | Date,
+  submittedAt: string | Date
+): string {
+  const due = new Date(dueDate);
+  const submitted = new Date(submittedAt);
+  const diffMs = submitted.getTime() - due.getTime();
+
+  if (diffMs <= 0) return "";
+
+  const diffMinutes = Math.floor(diffMs / (1000 * 60));
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+  if (diffDays > 0) {
+    const remainingHours = diffHours % 24;
+    if (remainingHours > 0) {
+      return `${diffDays}d ${remainingHours}h late`;
+    }
+    return `${diffDays} day${diffDays > 1 ? "s" : ""} late`;
+  } else if (diffHours > 0) {
+    const remainingMinutes = diffMinutes % 60;
+    if (remainingMinutes > 0) {
+      return `${diffHours}h ${remainingMinutes}m late`;
+    }
+    return `${diffHours} hour${diffHours > 1 ? "s" : ""} late`;
+  } else {
+    return `${diffMinutes} minute${diffMinutes > 1 ? "s" : ""} late`;
+  }
+}

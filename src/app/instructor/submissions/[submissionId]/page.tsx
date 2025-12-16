@@ -19,73 +19,15 @@ import {
   LuFile,
   LuImage,
   LuFileArchive,
+  LuBadgeAlert,
 } from "react-icons/lu";
-import type { Submission, Assignment, Profile, Course } from "@/types";
-
-// Extended types for dummy data to include new fields
-interface ExtendedSubmission extends Submission {
-  student?: Profile;
-  assignment?: Assignment & { course?: Course };
-}
-
-// Dummy Data
-const DUMMY_SUBMISSION: ExtendedSubmission = {
-  id: "sub-123",
-  assignment_id: "assign-456",
-  student_id: "student-789",
-  circuit_id: "circuit-101",
-  status: "submitted",
-  submitted_at: new Date(Date.now() - 86400000).toISOString(), // 1 day ago
-  grade: null,
-  feedback: "",
-  graded_at: null,
-  graded_by: null,
-  created_at: new Date(Date.now() - 172800000).toISOString(),
-  updated_at: new Date(Date.now() - 86400000).toISOString(),
-  content:
-    "Here is my submission for the final project. I have implemented all the required features including the advanced circuit simulation.",
-  attachment_url: "https://example.com/submission.pdf",
-  student: {
-    id: "student-789",
-    role: "student",
-    full_name: "John Doe",
-    email: "john.doe@example.com",
-    avatar_url: null,
-    bio: "Computer Engineering Student",
-    last_active: new Date().toISOString(),
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-  assignment: {
-    id: "assign-456",
-    course_id: "course-001",
-    title: "Final Circuit Design Project",
-    description: "Design a complex circuit using the provided template.",
-    instructions: "Follow the guidelines...",
-    due_date: new Date(Date.now() + 86400000).toISOString(), // Due tomorrow
-    max_points: 100,
-    status: "published",
-    template_id: "template-202",
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-    attachment_url: null,
-    course: {
-      id: "course-001",
-      code: "EE101",
-      name: "Introduction to Electronics",
-      description: "Basic electronics course",
-      semester: "Fall 2024",
-      instructor_id: "inst-001",
-      status: "active",
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-  },
-};
+import axios from "axios";
+import { ExtendedSubmission } from "@/types/serviceTypes";
+import { useAuth } from "@/context/AuthContext";
+import { formatLateDuration } from "@/utils/uiUtils";
 
 export default function InstructorSubmissionDetail() {
   const params = useParams();
-  const router = useRouter();
   const submissionId = params.submissionId as string;
 
   const [submission, setSubmission] = useState<ExtendedSubmission | null>(null);
@@ -93,42 +35,49 @@ export default function InstructorSubmissionDetail() {
   const [feedback, setFeedback] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
 
-  useEffect(() => {
-    // Simulate API fetch
-    const fetchSubmission = async () => {
-      // In a real app, we would fetch from /api/instructor/submissions/${submissionId}
-      // For now, use dummy data
-      setTimeout(() => {
-        setSubmission(DUMMY_SUBMISSION);
-        if (DUMMY_SUBMISSION.grade !== null) {
-          setGrade(DUMMY_SUBMISSION.grade.toString());
-        }
-        if (DUMMY_SUBMISSION.feedback) {
-          setFeedback(DUMMY_SUBMISSION.feedback);
-        }
-      }, 500);
-    };
+  const { user } = useAuth();
 
-    fetchSubmission();
+  useEffect(() => {
+    (async function () {
+      try {
+        const res = await axios.get(
+          `/api/instructor/submission/${submissionId}`
+        );
+        setSubmission(res.data);
+        setGrade(res.data.grade ? res.data.grade.toString() : "");
+        setFeedback(res.data.feedback || "");
+      } catch (error) {
+        console.error("Failed to fetch submission:", error);
+      }
+    })();
   }, [submissionId]);
 
-  const handleSaveGrade = async () => {
+  const handleGradeAssignment = async () => {
+    if (!submission) return;
     setIsSaving(true);
-    // Simulate API call
-    setTimeout(() => {
-      setIsSaving(false);
-      alert("Grade saved successfully!");
-      // Update local state to reflect "graded" status
-      if (submission) {
-        setSubmission({
-          ...submission,
-          status: "graded",
+    try {
+      const res = await axios.put(
+        `/api/instructor/submission/${submissionId}`,
+        {
           grade: parseFloat(grade),
-          feedback: feedback,
-          graded_at: new Date().toISOString(),
-        });
-      }
-    }, 1000);
+          feedback,
+          instructor_id: user?.id,
+        }
+      );
+
+      const data = res.data;
+      setSubmission((prev) => ({
+        ...prev!,
+        grade: data.grade,
+        feedback: data.feedback,
+        status: "graded", // Optimistic update
+      }));
+    } catch (error) {
+      console.error("Failed to save grade:", error);
+      //  show an error message to the user
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const getFileIcon = (url: string) => {
@@ -162,6 +111,13 @@ export default function InstructorSubmissionDetail() {
     submission.submitted_at &&
     new Date(submission.submitted_at) >
       new Date(submission.assignment.due_date);
+
+  const lateDuration = isLate
+    ? formatLateDuration(
+        submission.assignment!.due_date!,
+        submission.submitted_at!
+      )
+    : "";
 
   return (
     <div className={styles.page}>
@@ -213,10 +169,14 @@ export default function InstructorSubmissionDetail() {
             <div className={styles.headerActions}>
               <button
                 className={`${styles.actionButton} ${styles.primaryButton}`}
-                onClick={handleSaveGrade}
+                onClick={handleGradeAssignment}
                 disabled={isSaving}
               >
-                {isSaving ? <LuClock className="animate-spin" /> : <LuSave />}
+                {isSaving ? (
+                  <LuClock className={styles.loadingSpinner} />
+                ) : (
+                  <LuSave />
+                )}
                 {isSaving ? "Saving..." : "Save Grade"}
               </button>
             </div>
@@ -232,12 +192,20 @@ export default function InstructorSubmissionDetail() {
                     <LuFileText size={20} />
                     Submission Content
                   </h2>
-                  {submission.submitted_at && (
-                    <span className={styles.timestamp}>
-                      Submitted on{" "}
-                      {new Date(submission.submitted_at).toLocaleString()}
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {isLate && lateDuration && (
+                      <span className={styles.lateDurationBadge}>
+                        <LuBadgeAlert size={12} />
+                        {lateDuration}
+                      </span>
+                    )}
+                    {submission.submitted_at && (
+                      <span className={styles.timestamp}>
+                        Submitted on{" "}
+                        {new Date(submission.submitted_at).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className={styles.cardContent}>
                   {submission.content && (
@@ -271,9 +239,9 @@ export default function InstructorSubmissionDetail() {
                   )}
 
                   {!submission.content && !submission.attachment_url && (
-                    <p className="text-muted-foreground italic">
-                      No content provided.
-                    </p>
+                    <div className={styles.noContent}>
+                      No content provided by the student.
+                    </div>
                   )}
                 </div>
               </div>
@@ -330,15 +298,15 @@ export default function InstructorSubmissionDetail() {
                   <div className={styles.infoList}>
                     <div className={styles.infoItem}>
                       <span className={styles.infoLabel}>Student</span>
-                      <div className="flex items-center gap-2 mt-1">
-                        <div className="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold">
+                      <div className={styles.studentProfile}>
+                        <div className={styles.studentAvatar}>
                           {submission.student?.full_name.charAt(0)}
                         </div>
-                        <div className="flex flex-col">
+                        <div className={styles.studentInfo}>
                           <span className={styles.infoValue}>
                             {submission.student?.full_name}
                           </span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className={styles.studentEmail}>
                             {submission.student?.email}
                           </span>
                         </div>
