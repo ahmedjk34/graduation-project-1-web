@@ -59,7 +59,7 @@ export async function serveFile(fileName: string, bucket: string) {
 export async function fetchCourseDeckIds(courseId: string): Promise<string[]> {
   const supabase = await createAnonClient();
   const { data, error } = await supabase
-    .from("decks")
+    .from("slide_decks")
     .select("id")
     .eq("course_id", courseId);
 
