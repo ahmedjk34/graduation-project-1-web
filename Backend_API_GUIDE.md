@@ -258,7 +258,152 @@ Groq API error:
 
 ---
 
-### 4. Ingest Slide Decks (PDF/PPTX)
+### 4. Deck-Based Chat (No RAG)
+
+**Endpoint:** `POST /rag/deck-chat`
+
+**Description:** Chat endpoint that retrieves ALL slides from specified deck(s) and attaches them to every prompt. Unlike the RAG chat endpoint, this does NOT perform semantic search - it simply loads all slides from the deck(s) and includes them in the context for every question. Use this when you want to chat about specific slide decks without selective retrieval.
+
+**Request Body:**
+
+```json
+{
+  "question": "Explain the concept from slide 5", // Required
+  "deck_ids": ["pptx_deck_abc123", "pdf_deck_xyz789"] // Required: array of deck IDs
+}
+```
+
+**Parameters:**
+
+- `question` (required): The question to ask
+- `deck_ids` (required): Array of deck IDs to retrieve slides from (get these from `/rag/ingest-slides`)
+
+#### cURL Example
+
+```bash
+curl -X POST http://localhost:5000/rag/deck-chat \
+     -H "Content-Type: application/json" \
+     -d '{
+       "question": "What are the main topics covered in these slides?",
+       "deck_ids": ["pptx_deck_abc123"]
+     }'
+```
+
+#### Postman Example
+
+1. **Method:** `POST`
+2. **URL:** `http://localhost:5000/rag/deck-chat`
+3. **Headers:**
+   - `Content-Type: application/json`
+4. **Body (raw JSON):**
+   ```json
+   {
+     "question": "What are the main topics covered in these slides?",
+     "deck_ids": ["pptx_deck_abc123"]
+   }
+   ```
+
+**Response:**
+
+```json
+{
+  "question": "What are the main topics covered in these slides?",
+  "deck_ids": ["pptx_deck_abc123"],
+  "total_slides": 25,
+  "answer": "Based on the slide deck, the main topics covered include...",
+  "sources": [
+    {
+      "source": "pptx_deck_abc123",
+      "slide_number": 1,
+      "slide_title": "Introduction to Op-Amps",
+      "chunk_type": "slide"
+    },
+    {
+      "source": "pptx_deck_abc123",
+      "slide_number": 2,
+      "slide_title": "Basic Configurations",
+      "chunk_type": "slide"
+    }
+    // ... all slides from the deck(s)
+  ]
+}
+```
+
+**Response Fields:**
+
+- `question`: The original question asked
+- `deck_ids`: Array of deck IDs used
+- `total_slides`: Total number of slides loaded and attached to context
+- `answer`: The generated answer based on all slides in the deck(s)
+- `sources`: Array of all slides from the deck(s), each containing:
+  - `source`: The deck_id
+  - `slide_number`: Slide number
+  - `slide_title`: Title of the slide
+  - `chunk_type`: Always "slide"
+
+**Error Responses:**
+
+Missing question:
+
+```json
+{
+  "error": "'question' must be non-empty."
+}
+```
+
+Missing deck_ids:
+
+```json
+{
+  "error": "'deck_ids' (array) is required."
+}
+```
+
+Invalid deck_ids format:
+
+```json
+{
+  "error": "'deck_ids' must be a non-empty array."
+}
+```
+
+No slides found:
+
+```json
+{
+  "error": "No slides found for deck_ids: ['pptx_deck_abc123']"
+}
+```
+
+Groq API error:
+
+```json
+{
+  "error": "GROQ_API_KEY is missing or invalid."
+}
+```
+
+**Notes:**
+
+- **No RAG/Semantic Search**: This endpoint loads ALL slides from the specified deck(s) and attaches them to every prompt - no semantic search is performed
+- **Multiple Decks**: You can specify multiple deck_ids to combine slides from different decks
+- **Sequential Order**: Slides are sorted by deck_id and slide_number to maintain order
+- **Use Case**: Ideal for tutoring/Q&A sessions where you want to discuss a specific slide deck comprehensively
+- **Context Size**: Be mindful that large decks may hit token limits - consider splitting very large decks or using the regular `/rag/chat` endpoint for selective retrieval
+- **Get deck_ids**: Use the `/rag/ingest-slides` endpoint to upload decks and get their deck_ids
+
+**Comparison with /rag/chat:**
+
+| Feature   | /rag/chat                      | /rag/deck-chat                     |
+| --------- | ------------------------------ | ---------------------------------- |
+| Retrieval | Semantic search (RAG)          | All slides from deck(s)            |
+| Context   | Top-k relevant chunks          | All slides                         |
+| Use Case  | Broad knowledge base queries   | Deck-specific tutoring             |
+| Sources   | Mixed (pages, slides, windows) | Only slides from specified deck(s) |
+
+---
+
+### 5. Ingest Slide Decks (PDF/PPTX)
 
 **Endpoint:** `POST /rag/ingest-slides`
 
@@ -395,7 +540,7 @@ If OCR is not installed, ingestion will still work but with warnings for image-h
 
 ---
 
-### 5. Generate Quiz from Slide Decks
+### 6. Generate Quiz from Slide Decks
 
 **Endpoint:** `POST /rag/generate-quiz`
 
@@ -613,7 +758,7 @@ Groq API error (500):
 
 ---
 
-### 6. General LLM (Non-RAG)
+### 7. General LLM (Non-RAG)
 
 **Endpoint:** `POST /groq/general-llm`
 
