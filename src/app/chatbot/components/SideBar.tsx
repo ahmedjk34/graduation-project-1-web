@@ -5,6 +5,7 @@ import styles from "@/styles/chat-bot-page.module.css";
 import { Chat } from "@/types";
 import axios from "axios";
 import { useAuth } from "@/context/AuthContext";
+import { useSearchParams } from "next/navigation";
 
 // TODO: Import and use AuthContext when available
 // const { user } = useAuth();
@@ -20,6 +21,9 @@ function Sidebar({ currentChatId, onChatSelect, onNewChat }: SidebarProps) {
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState(false);
   const [chatUser, setChatUser] = useState<any>(null);
+
+  // To update the sidebar in case of creating a new chat.
+  const chatId = useSearchParams().get("chatId");
 
   const { user } = useAuth();
 
@@ -57,7 +61,7 @@ function Sidebar({ currentChatId, onChatSelect, onNewChat }: SidebarProps) {
       setChats([]);
       setIsLoading(false);
     }
-  }, [chatUser]);
+  }, [chatUser, chatId]);
 
   return (
     <aside
