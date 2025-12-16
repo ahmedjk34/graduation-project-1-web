@@ -289,7 +289,7 @@ export default function InstructorAssignmentDetail() {
                             </td>
                             <td>
                               <Link
-                                href={`/submissions/${submission.id}`}
+                                href={`/instructor/submissions/${submission.id}`}
                                 className={styles.actionLink}
                               >
                                 Review

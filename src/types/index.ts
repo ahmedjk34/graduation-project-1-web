@@ -86,6 +86,10 @@ export interface Submission {
   graded_by: string | null; // UUID
   created_at: string; // TIMESTAMPTZ NOT NULL
   updated_at: string; // TIMESTAMPTZ NOT NULL
+
+  //new fields from migration
+  content?: string;
+  attachment_url?: string;
   // Aggregated field (from join)
   student_name?: string | null; // From profiles join
 }
