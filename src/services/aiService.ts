@@ -133,6 +133,44 @@ export async function callGeneralLLM(prompt: string): Promise<string> {
   }
 }
 
+// Calls the grounded generation [for now] endpoint that generated answers based on selected decks [slides]
+export async function callDecksChat(
+  question: string,
+  conversationHistory: Message[],
+  deckIds: string[]
+): Promise<any> {
+  if (!question || !question.trim()) {
+    throw new Error("'question' must be a non-empty string");
+  }
+
+  if (!deckIds || !Array.isArray(deckIds) || deckIds.length === 0) {
+    throw new Error("'deckIds' must be a non-empty array of strings");
+  }
+
+  // Build context-aware question if conversationHistory is provided
+  const contextualQuestion = buildConversationContext(
+    question,
+    conversationHistory
+  );
+
+  try {
+    const response = await axios.post(`${BASE_SERVER_URL}/rag/deck-chat`, {
+      question: contextualQuestion,
+      deck_ids: deckIds,
+    });
+
+    if (response.data && response.data.answer) {
+      return response.data;
+    }
+  } catch (error) {
+    throw new Error(
+      `Failed to call Decks chat: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
 //Functions to deal with ai generated quizzes
 export async function generateQuizFromAI(
   deckIds: string[],

@@ -5,21 +5,23 @@ import styles from "@/styles/chat-bot-page.module.css";
 import ChatInput from "./components/ChatInput";
 import SideBar from "./components/SideBar";
 import ChatMessagesContainer from "./components/ChatMessagesContainer";
+import AttachmentsModal from "./components/AttachmentsModal";
 import { Message } from "@/types";
 import axios from "axios";
-
-// TODO: Import and use AuthContext when available
-// const { user } = useAuth();
+import { useAuth } from "@/context/AuthContext";
 
 function Page() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
+  const [selectedDeckIds, setSelectedDeckIds] = useState<string[]>([]);
   const searchParams = useSearchParams();
 
-  // TODO: Get user from AuthContext when available
-  const user: any = null;
-  const userName = user ? user.username : "Guest";
+  const { user } = useAuth();
+
+  const [chatUser, setChatUser] = useState<any>(null);
+  const [username, setUsername] = useState<string>("Guest");
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : "Good evening";
@@ -47,6 +49,16 @@ function Page() {
     }
   }, [searchParams, loadChatMessages]);
 
+  useEffect(() => {
+    if (user) {
+      setChatUser(user);
+      setUsername(user.full_name ? user.full_name : "Guest");
+    } else {
+      setChatUser(null);
+      setUsername("Guest");
+    }
+  }, [user]);
+
   // Handler for sending a message
   const handleSendMessage = async (content: string) => {
     if (!content.trim()) return;
@@ -73,6 +85,8 @@ function Page() {
         chatId: currentChatId,
         message: content,
         conversationHistory: conversationHistory,
+        useDecksChat: selectedDeckIds.length > 0,
+        deckIds: selectedDeckIds,
       });
 
       const {
@@ -172,7 +186,7 @@ function Page() {
               }`}
             >
               <h1>
-                {greeting}, {userName}!
+                {greeting}, {username}!
               </h1>
               <p>
                 Hi! I'm your AI circuit assistant. I can help you design
@@ -183,10 +197,22 @@ function Page() {
 
             {hasMessages && <ChatMessagesContainer messages={messages} />}
 
-            <ChatInput onSend={handleSendMessage} disabled={isLoading} />
+            <ChatInput
+              onSend={handleSendMessage}
+              disabled={isLoading}
+              onOpenAttachments={() => setAttachmentsOpen(true)}
+              attachmentCount={selectedDeckIds.length}
+            />
           </div>
         </div>
       </div>
+
+      <AttachmentsModal
+        open={attachmentsOpen}
+        onClose={() => setAttachmentsOpen(false)}
+        selectedDeckIds={selectedDeckIds}
+        onChangeSelectedDeckIds={setSelectedDeckIds}
+      />
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { FaPlus, FaRegCommentDots, FaBars } from "react-icons/fa";
 import styles from "@/styles/chat-bot-page.module.css";
 import { Chat } from "@/types";
 import axios from "axios";
+import { useAuth } from "@/context/AuthContext";
+import { useSearchParams } from "next/navigation";
 
 // TODO: Import and use AuthContext when available
 // const { user } = useAuth();
@@ -18,15 +20,29 @@ function Sidebar({ currentChatId, onChatSelect, onNewChat }: SidebarProps) {
   const [chats, setChats] = useState<Chat[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [chatUser, setChatUser] = useState<any>(null);
 
-  // TODO: Get user from AuthContext when available
-  const user: any = null;
+  // To update the sidebar in case of creating a new chat.
+  const chatId = useSearchParams().get("chatId");
+
+  const { user } = useAuth();
 
   const handleToggleSidebar = () => setSidebarOpen((open) => !open);
 
-  // Load chats when user is authenticated
+  const handleNewChatClick = () => {
+    onNewChat();
+  };
+
   useEffect(() => {
     if (user) {
+      setChatUser(user);
+    } else {
+      setChatUser(null);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (chatUser) {
       setIsLoading(true);
       axios
         .get("/api/chat?list=true")
@@ -45,11 +61,7 @@ function Sidebar({ currentChatId, onChatSelect, onNewChat }: SidebarProps) {
       setChats([]);
       setIsLoading(false);
     }
-  }, [user]);
-
-  const handleNewChatClick = () => {
-    onNewChat();
-  };
+  }, [chatUser, chatId]);
 
   return (
     <aside
@@ -84,7 +96,7 @@ function Sidebar({ currentChatId, onChatSelect, onNewChat }: SidebarProps) {
           >
             Loading...
           </div>
-        ) : !user ? (
+        ) : !chatUser ? (
           <div
             style={{
               padding: "1rem",
