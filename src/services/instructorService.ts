@@ -20,7 +20,7 @@ import type {
   DashboardActivity,
   CreateInstructorAssignmentInput,
 } from "@/types/serviceTypes";
-import { generateQuizFromAI } from "./aiService";
+import { QuizQuestionSchema } from "@/schema/quizSchema";
 
 // GET REQUESTS
 interface DashboardData {
@@ -844,100 +844,111 @@ export async function deleteInstructorModule(
 //     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 // );
 
-// export async function createInstructorQuizFromAI(
-//   deckIds: string[],
-//   questionCounts: Record<QuestionType, number>,
-//   courseId: string,
-//   moduleTitle: string,
-//   status: ModuleStatus,
-//   instructorId: string,
-//   quizDescription?: string
-// ): Promise<any> {
-//   const supabase = await createAnonClient();
+export async function createInstructorQuiz(
+  questions: any[],
+  courseId: string,
+  moduleTitle: string,
+  status: ModuleStatus,
+  instructorId: string,
+  quizDescription?: string
+): Promise<any> {
+  const supabase = await createAnonClient();
 
-//   // Verify course ownership
-//   const { data: course, error: courseError } = await supabase
-//     .from("courses")
-//     .select("id, instructor_id")
-//     .eq("id", courseId)
-//     .maybeSingle();
+  // Validate questions array
+  if (!Array.isArray(questions) || questions.length === 0) {
+    throw new Error("Questions array is required and cannot be empty");
+  }
+  // Validate each question using YUP
+  for (const q of questions) {
+    try {
+      await QuizQuestionSchema.validate(q);
+    } catch (err: any) {
+      throw new Error(`Invalid question format: ${JSON.stringify(err.errors)}`);
+    }
+    // For multiple_choice, options must be present and non-empty
+    if (
+      q.question_type === "multiple_choice" &&
+      (!Array.isArray(q.options) || q.options.length === 0)
+    ) {
+      throw new Error("Multiple choice questions must have options");
+    }
+  }
 
-//   if (courseError) {
-//     throw new Error("Error verifying course ownership: " + courseError.message);
-//   }
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", courseId)
+    .maybeSingle();
 
-//   if (!course) {
-//     throw new Error("Course not found");
-//   }
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
 
-//   if (course.instructor_id !== instructorId) {
-//     throw new Error("You are not authorized to update modules in this course");
-//   }
+  if (!course) {
+    throw new Error("Course not found");
+  }
 
-//   const module = await createInstructorModule({
-//     course_id: courseId,
-//     instructor_id: instructorId,
-//     title: moduleTitle,
-//     type: "Quiz",
-//     status: status,
-//     content: quizDescription || "",
-//     attachment_url: null,
-//     starts_at: null,
-//     ends_at: null,
-//     template_id: null,
-//   });
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to update modules in this course");
+  }
 
-//   //QUIZ URL FORMAT IS:
-//   // /courses/{courseId}/modules/{moduleId}/quiz
-//   // we can open it via attachment url
-//   const url = `/courses/${courseId}/modules/${module.id}/quiz`;
-//   await updateAttachmentURL(module.id, url);
+  const module = await createInstructorModule({
+    course_id: courseId,
+    instructor_id: instructorId,
+    title: moduleTitle,
+    type: "Quiz",
+    status: status,
+    content: quizDescription || "",
+    attachment_url: null,
+    starts_at: null,
+    ends_at: null,
+    template_id: null,
+  });
 
-//   // Generate the quiz using AI service
-//   const generatedQuiz = await generateQuizFromAI(
-//     deckIds,
-//     questionCounts,
-//     quizDescription
-//   );
+  //QUIZ URL FORMAT IS:
+  // /courses/{courseId}/modules/{moduleId}/quiz
+  // we can open it via attachment url
+  const url = `/courses/${courseId}/modules/${module.id}/quiz`;
+  await updateAttachmentURL(module.id, url);
 
-//   //Map the questions to normalize them / ensure they are in correct format
-//   //Then we mass insert the object to supabase
-//   const questionsToInsert = generatedQuiz.questions.map((question) => ({
-//     module_id: module.id,
-//     question_text: question.question_text,
-//     question_type: question.question_type,
-//     options:
-//       question.question_type === "multiple_choice" ? question.options : null,
-//     correct_answer: question.correct_answer,
-//     points: question.points,
-//     order_index: question.order_index,
-//     explanation: question.explanation || null,
-//   }));
+  // Prepare questions for insertion
+  const questionsToInsert = questions.map((question) => ({
+    module_id: module.id,
+    question_text: question.question_text,
+    question_type: question.question_type,
+    options:
+      question.question_type === "multiple_choice" ? question.options : null,
+    correct_answer: question.correct_answer,
+    points: question.points,
+    order_index: question.order_index,
+    explanation: question.explanation || null,
+  }));
 
-//   const { data: insertedQuestions, error: questionError } = await supabase
-//     .from("quiz_questions")
-//     .insert(questionsToInsert)
-//     .select("*");
+  const { data: insertedQuestions, error: questionError } = await supabase
+    .from("quiz_questions")
+    .insert(questionsToInsert)
+    .select("*");
 
-//   if (questionError) {
-//     throw new Error("Error inserting quiz questions: " + questionError.message);
-//   }
+  if (questionError) {
+    throw new Error("Error inserting quiz questions: " + questionError.message);
+  }
 
-//   return insertedQuestions;
-// }
+  return insertedQuestions;
+}
 
-// //UTIL:
-// async function updateAttachmentURL(module_id: string, newURL: string) {
-//   const supabase = await createAnonClient();
+//UTIL:
+async function updateAttachmentURL(module_id: string, newURL: string) {
+  const supabase = await createAnonClient();
 
-//   const { data, error } = await supabase
-//     .from("course_modules")
-//     .update({ attachment_url: newURL })
-//     .eq("id", module_id)
-//     .select("*")
-//     .single();
-//   if (error) {
-//     throw new Error("Error updating attachment URL: " + error.message);
-//   }
-//   return data as CourseModule;
-// }
+  const { data, error } = await supabase
+    .from("course_modules")
+    .update({ attachment_url: newURL })
+    .eq("id", module_id)
+    .select("*")
+    .single();
+  if (error) {
+    throw new Error("Error updating attachment URL: " + error.message);
+  }
+  return data as CourseModule;
+}
