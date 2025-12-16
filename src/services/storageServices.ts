@@ -60,7 +60,7 @@ export async function fetchCourseDeckIds(courseId: string): Promise<string[]> {
   const supabase = await createAnonClient();
   const { data, error } = await supabase
     .from("slide_decks")
-    .select("id")
+    .select("deck_id")
     .eq("course_id", courseId);
 
   if (error) {
@@ -71,5 +71,5 @@ export async function fetchCourseDeckIds(courseId: string): Promise<string[]> {
     return [];
   }
 
-  return data.map((deck) => deck.id);
+  return data.map((deck) => deck.deck_id);
 }
