@@ -5,6 +5,7 @@ import styles from "@/styles/chat-bot-page.module.css";
 import ChatInput from "./components/ChatInput";
 import SideBar from "./components/SideBar";
 import ChatMessagesContainer from "./components/ChatMessagesContainer";
+import AttachmentsModal from "./components/AttachmentsModal";
 import { Message } from "@/types";
 import axios from "axios";
 import { useAuth } from "@/context/AuthContext";
@@ -13,6 +14,8 @@ function Page() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [currentChatId, setCurrentChatId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
+  const [selectedDeckIds, setSelectedDeckIds] = useState<string[]>([]);
   const searchParams = useSearchParams();
 
   // TODO: Get user from AuthContext when available
@@ -194,10 +197,22 @@ function Page() {
 
             {hasMessages && <ChatMessagesContainer messages={messages} />}
 
-            <ChatInput onSend={handleSendMessage} disabled={isLoading} />
+            <ChatInput
+              onSend={handleSendMessage}
+              disabled={isLoading}
+              onOpenAttachments={() => setAttachmentsOpen(true)}
+              attachmentCount={selectedDeckIds.length}
+            />
           </div>
         </div>
       </div>
+
+      <AttachmentsModal
+        open={attachmentsOpen}
+        onClose={() => setAttachmentsOpen(false)}
+        selectedDeckIds={selectedDeckIds}
+        onChangeSelectedDeckIds={setSelectedDeckIds}
+      />
     </div>
   );
 }

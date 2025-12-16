@@ -82,42 +82,92 @@
   border-top: 1px solid var(--border);
 }
 
-.chatInput {
+.chatInputContainer {
   width: 100%;
   max-width: 650px;
-  padding: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  font-size: 1rem;
-  color: var(--foreground);
+  border-radius: 0.75rem;
   background-color: var(--input-background);
   transition: all 0.25s ease;
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
 }
 
-.chatInput:focus {
-  outline: none;
+.chatInputContainer:hover {
+  transform: translateY(-2px);
+}
+
+.chatInputContainer:focus-within {
   border-color: var(--primary);
   box-shadow: 0 0 0 2px var(--primary-light);
 }
 
-.chatInput:hover {
-  transform: translateY(-2px);
+.chatInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 0.75rem;
+  border: none;
+  font-size: 1rem;
+  color: var(--foreground);
+  background-color: transparent;
+  outline: none;
 }
 
 .chatInput::placeholder {
   color: var(--muted);
 }
 
+.attachmentButton {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background-color: var(--background);
+  color: var(--foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.attachmentButton:hover {
+  background-color: var(--input-background);
+}
+
+.attachmentButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.attachmentBadge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background-color: var(--primary);
+  color: #fff;
+  font-size: 0.7rem;
+  line-height: 1.15rem;
+  text-align: center;
+  border: 2px solid var(--input-background);
+}
+
 .sendButton {
-  margin-left: 0.5rem;
-  padding: 0.8rem 1rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   background-color: var(--primary);
   color: #fff;
   border: none;
-  border-radius: 0.75rem;
+  border-radius: 0.6rem;
   cursor: pointer;
   font-size: 1.25rem;
   display: flex;
@@ -135,6 +185,331 @@
   background-color: var(--muted);
   cursor: not-allowed;
   opacity: 0.7;
+}
+
+/* Attachments Modal */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  z-index: 1000;
+}
+
+.modal {
+  width: 100%;
+  max-width: 900px;
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 85vh;
+}
+
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--input-background);
+}
+
+.modalTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.modalCloseButton {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--background);
+  color: var(--foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.modalCloseButton:hover {
+  background-color: var(--input-background);
+}
+
+.attachmentsGrid {
+  padding: 1rem 1.25rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  overflow: auto;
+}
+
+.attachmentsColumn {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.modalLabel {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+
+.modalSelect {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background-color: var(--input-background);
+  color: var(--foreground);
+  outline: none;
+}
+
+.modalSearchInput {
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background-color: var(--input-background);
+  color: var(--foreground);
+  outline: none;
+}
+
+.deckList {
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: var(--input-background);
+  overflow: auto;
+  max-height: 260px;
+}
+
+.deckRow {
+  width: 100%;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--foreground);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  transition: all 0.2s ease;
+}
+
+.deckRow:last-child {
+  border-bottom: none;
+}
+
+.deckRow:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.deckRow:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.deckRowMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.deckFilename {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deckMeta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.deckRowAction {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background-color: var(--background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.selectedDecksSection {
+  grid-column: 1 / -1;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.selectedDecksHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.selectedDecksTitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.selectedDecksSubtitle {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 0.1rem;
+}
+
+.clearSelectedButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background-color: var(--input-background);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.clearSelectedButton:hover {
+  background-color: var(--background);
+}
+
+.emptyState {
+  color: var(--muted);
+  font-size: 0.9rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.75rem;
+}
+
+.selectedDecksList {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.selectedDeckChip {
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background-color: var(--input-background);
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.selectedDeckChipMain {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.selectedDeckChipTitle {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selectedDeckChipMeta {
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.removeSelectedButton {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background-color: var(--background);
+  color: var(--foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.removeSelectedButton:hover {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+.modalFooter {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background-color: var(--input-background);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.secondaryButton {
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background-color: var(--background);
+  color: var(--foreground);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.secondaryButton:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.primaryButton {
+  padding: 0.65rem 0.9rem;
+  border-radius: 0.75rem;
+  border: none;
+  background-color: var(--primary);
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.primaryButton:hover {
+  background-color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .attachmentsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .selectedDecksList {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Sidebar */
