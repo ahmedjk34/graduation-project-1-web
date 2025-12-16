@@ -1,5 +1,7 @@
+"use server";
 import axios from "axios";
-import { Message, RAGResponse } from "@/types";
+import { Message, QuestionType, RAGResponse } from "@/types";
+import { GeneratedRAGQuiz } from "@/types/serviceTypes";
 
 const BASE_SERVER_URL = "http://localhost:5000";
 
@@ -125,6 +127,33 @@ export async function callGeneralLLM(prompt: string): Promise<string> {
   } catch (error) {
     throw new Error(
       `Failed to call LLM: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+//Functions to deal with ai generated quizzes
+export async function generateQuizFromAI(
+  deckIds: string[],
+  questionCounts: Record<QuestionType, number>,
+  quizDescription?: string
+): Promise<GeneratedRAGQuiz> {
+  try {
+    const response = await axios.post(`${BASE_SERVER_URL}/rag/generate-quiz`, {
+      deck_ids: deckIds,
+      question_counts: questionCounts,
+      quiz_description: quizDescription ?? "",
+    });
+
+    if (response.data) {
+      return response.data as GeneratedRAGQuiz;
+    }
+
+    throw new Error("Invalid response format from quiz generation endpoint");
+  } catch (error) {
+    throw new Error(
+      `Failed to generate quiz from AI: ${
         error instanceof Error ? error.message : String(error)
       }`
     );
