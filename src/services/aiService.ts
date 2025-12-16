@@ -140,6 +140,29 @@ export async function generateQuizFromAI(
   quizDescription?: string
 ): Promise<GeneratedRAGQuiz> {
   try {
+    if (deckIds.length === 0 || !Array.isArray(deckIds)) {
+      throw new Error("At least one deck ID must be provided, as an array");
+    }
+
+    // Check that all keys are valid QuestionType values
+    const validTypes: string[] = [
+      "multiple_choice",
+      "true_false",
+      "short_answer",
+    ];
+
+    for (const key of Object.keys(questionCounts)) {
+      if (!validTypes.includes(key)) {
+        throw new Error(`Invalid question type: ${key}`);
+      }
+      if (
+        typeof questionCounts[key as QuestionType] !== "number" &&
+        questionCounts[key as QuestionType] < 0
+      ) {
+        throw new Error(`Question count for ${key} must be positive a number`);
+      }
+    }
+
     const response = await axios.post(`${BASE_SERVER_URL}/rag/generate-quiz`, {
       deck_ids: deckIds,
       question_counts: questionCounts,
