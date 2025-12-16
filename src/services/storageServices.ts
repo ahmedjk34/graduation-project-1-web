@@ -73,3 +73,43 @@ export async function fetchCourseDecks(courseId: string): Promise<string[]> {
 
   return data;
 }
+
+//Accidentally created this, commented it out might be useful
+
+// export async function fetchAllCoursesDecks(
+//   coursesIds: string[]
+// ): Promise<string[]> {
+//   const supabase = await createAnonClient();
+//   const { data, error } = await supabase
+//     .from("slide_decks")
+//     .select("*")
+//     .in("course_id", coursesIds);
+
+//   if (error) {
+//     throw new Error(error.message);
+//   }
+
+//   if (!data) {
+//     return [];
+//   }
+
+//   return data;
+// }
+
+//Search for decks by filename or deckid
+export async function fetchDeckBySearchTerm(
+  searchTerm: string
+): Promise<any[]> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("slide_decks")
+    .select("*")
+    .or(`filename.ilike.%${searchTerm}%,deck_id.ilike.%${searchTerm}%`);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data ?? [];
+}
