@@ -21,6 +21,7 @@ As for Supabase Auth implementation, I implemented it in many projects before, I
 for nextjs api routes:
 [https://nextjs.org/docs/app/api-reference/file-conventions/route]
 [https://nextjs.org/docs/app/getting-started/route-handlers]
+[https://nextjs.org/docs/app/api-reference/file-conventions/route#url-query-parameters]
 
 ---
 
