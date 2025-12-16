@@ -19,6 +19,7 @@ import type {
   DashboardAssignment,
   DashboardActivity,
   CreateInstructorAssignmentInput,
+  ExtendedSubmission,
 } from "@/types/serviceTypes";
 import { QuizQuestionSchema } from "@/schema/quizSchema";
 import { ingestSlideDeck } from "./aiService";
@@ -278,6 +279,24 @@ export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
   };
 }
 
+export async function getInstructorSubmissionDetail(
+  submissionId: string
+): Promise<ExtendedSubmission> {
+  const supabase = await createAnonClient();
+  const { data, error } = await supabase
+    .from("v_instructor_submission_detail")
+    .select("*")
+    .eq("id", submissionId)
+    .maybeSingle();
+  if (error) {
+    throw new Error("Error fetching submission detail: " + error.message);
+  }
+  if (!data) {
+    throw new Error("Submission not found");
+  }
+  return data as ExtendedSubmission;
+}
+
 // POST REQUESTS
 export async function createInstructorAssignment(
   input: CreateInstructorAssignmentInput
@@ -339,7 +358,7 @@ export async function createInstructorAssignment(
   return data as Assignment;
 }
 
-//PATCH REQUESTS
+//PATCH  & PUT REQUESTS
 export interface UpdateInstructorAssignmentInput
   extends CreateInstructorAssignmentInput {
   assignment_id: string;
@@ -470,6 +489,32 @@ export async function updateInstructorCourse(
   }
 
   return data as Course;
+}
+
+export async function instructorGradeAssignment(
+  submissionId: string,
+  grade: number,
+  feedback: string | null,
+  graderId: string
+): Promise<Submission> {
+  const supabase = await createAnonClient();
+  const { data, error } = await supabase
+    .from("submissions")
+    .update({
+      grade,
+      feedback: feedback?.trim() || null,
+      status: "graded",
+      graded_at: new Date().toISOString(),
+      graded_by: graderId,
+    })
+    .eq("id", submissionId)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error grading submission: " + error.message);
+  }
+  return data as Submission;
 }
 
 //DELETE REQUESTS

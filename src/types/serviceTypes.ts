@@ -1,8 +1,12 @@
 import { CreateAssignmentSchema } from "@/schema/instructor/assignment";
 import type {
+  Assignment,
   AssignmentStatus,
+  Course,
   CourseStatus,
+  Profile,
   QuestionType,
+  Submission,
   UserRole,
 } from "./index";
 
@@ -56,6 +60,11 @@ export interface DashboardCourseRow {
   published_modules: number;
   assignments: DashboardAssignment[] | null;
   activity: DashboardActivity[] | null;
+}
+
+export interface ExtendedSubmission extends Submission {
+  student?: Profile;
+  assignment?: Assignment & { course?: Course };
 }
 
 //Auth service types
