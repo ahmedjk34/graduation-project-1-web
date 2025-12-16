@@ -1,7 +1,7 @@
 "use server";
 import { uploadVideoToDrive } from "@/lib/google";
 import { createAnonClient } from "@/lib/supabase/server";
-import { deleteFile } from "@/services/storageServices";
+import { deleteFile, serveFile } from "@/services/storageServices";
 import { EditCourseSchema } from "@/schema/instructor/course";
 import { CreateModuleSchema } from "@/schema/instructor/module";
 import type {
@@ -21,6 +21,7 @@ import type {
   CreateInstructorAssignmentInput,
 } from "@/types/serviceTypes";
 import { QuizQuestionSchema } from "@/schema/quizSchema";
+import { ingestSlideDeck } from "./aiService";
 
 // GET REQUESTS
 interface DashboardData {
@@ -951,4 +952,42 @@ async function updateAttachmentURL(module_id: string, newURL: string) {
     throw new Error("Error updating attachment URL: " + error.message);
   }
   return data as CourseModule;
+}
+
+//Slides ingestion
+export async function ingestSlidesModule(
+  instructorId: string,
+  file: File,
+  fileType: "pdf" | "pptx",
+  publicUrl: string,
+  course_id: string
+): Promise<void> {
+  const supabase = await createAnonClient();
+
+  const { deck_id, slides_processed, metadata } = await ingestSlideDeck(
+    file,
+    fileType
+  );
+
+  // Insert slide deck metadata
+  const { data, error } = await supabase
+    .from("slide_decks")
+    .insert([
+      {
+        deck_id,
+        filename: file.name,
+        file_type: fileType,
+        attachment_url: publicUrl,
+        total_slides: slides_processed,
+        uploaded_by: instructorId,
+        course_id,
+        metadata,
+      },
+    ])
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error("Error inserting slide deck metadata: " + error.message);
+  }
 }

@@ -182,3 +182,46 @@ export async function generateQuizFromAI(
     );
   }
 }
+
+//ingestion for slides
+export async function ingestSlideDeck(
+  file: File,
+  fileType: "pdf" | "pptx"
+): Promise<{
+  deck_id: string;
+  slides_processed: number;
+  metadata: Record<string, any>;
+}> {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("file_type", fileType);
+
+    const response = await axios.post(
+      `${BASE_SERVER_URL}/rag/ingest-slides`,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      }
+    );
+
+    if (response.data && response.status === 200) {
+      const { deck_id, slides_processed, ...metadata } = response.data;
+      return {
+        deck_id,
+        slides_processed,
+        metadata,
+      };
+    }
+
+    throw new Error("Invalid response format from slide ingestion endpoint");
+  } catch (error) {
+    throw new Error(
+      `Failed to ingest slide deck: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
