@@ -114,3 +114,18 @@ export interface GeneratedRAGQuiz {
   };
   questions: GeneratedRAGQuizQuestion[];
 }
+
+export type AutoGradeSubmissionInput = {
+  assignment_attachment_url: string | null;
+  max_points: number;
+  description: string | null;
+  instructions: string | null;
+  submission_id: string;
+  content: string | null;
+  submission_attachment_url: string | null;
+};
+
+export type AutoGradeSubmissionResult = {
+  grade: number | string;
+  feedback: string | null;
+};

@@ -1,7 +1,11 @@
 "use server";
 import axios from "axios";
 import { Message, QuestionType, RAGResponse } from "@/types";
-import { GeneratedRAGQuiz } from "@/types/serviceTypes";
+import {
+  AutoGradeSubmissionInput,
+  AutoGradeSubmissionResult,
+  GeneratedRAGQuiz,
+} from "@/types/serviceTypes";
 
 const BASE_SERVER_URL = "http://localhost:5000";
 
@@ -258,6 +262,49 @@ export async function ingestSlideDeck(
   } catch (error) {
     throw new Error(
       `Failed to ingest slide deck: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+export async function autoGradeAssignmentSubmission(
+  input: AutoGradeSubmissionInput
+): Promise<AutoGradeSubmissionResult> {
+  try {
+    if (!input.submission_id || !input.submission_id.trim()) {
+      throw new Error("'submission_id' must be a non-empty string");
+    }
+
+    if (
+      typeof input.max_points !== "number" ||
+      !Number.isFinite(input.max_points)
+    ) {
+      throw new Error("'max_points' must be a valid number");
+    }
+
+    const response = await axios.post(`${BASE_SERVER_URL}/autograde/grade`, {
+      assignment_attachment_url: input.assignment_attachment_url,
+      max_points: input.max_points,
+      description: input.description,
+      instructions: input.instructions,
+      submission_id: input.submission_id,
+      content: input.content,
+      submission_attachment_url: input.submission_attachment_url,
+    });
+
+    if (
+      response.data &&
+      response.data.grade !== undefined &&
+      response.data.feedback !== undefined
+    ) {
+      return response.data as AutoGradeSubmissionResult;
+    }
+
+    throw new Error("Invalid response format from auto-grade endpoint");
+  } catch (error) {
+    throw new Error(
+      `Failed to auto-grade submission: ${
         error instanceof Error ? error.message : String(error)
       }`
     );
