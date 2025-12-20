@@ -34,6 +34,9 @@ export default function InstructorSubmissionDetail() {
   const [grade, setGrade] = useState<string>("");
   const [feedback, setFeedback] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
+  const [isAutoGrading, setIsAutoGrading] = useState(false);
+  const [autoGradeMessage, setAutoGradeMessage] = useState<string | null>(null);
+  const [autoGradeError, setAutoGradeError] = useState<string | null>(null);
 
   const { user } = useAuth();
 
@@ -77,6 +80,70 @@ export default function InstructorSubmissionDetail() {
       //  show an error message to the user
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleAutoGrade = async () => {
+    if (!submission) return;
+
+    setAutoGradeMessage(null);
+    setAutoGradeError(null);
+
+    const assignment = submission.assignment;
+    const hasBenchmark = Boolean(
+      assignment?.attachment_url?.trim() ||
+        assignment?.description?.trim() ||
+        assignment?.instructions?.trim()
+    );
+
+    if (!hasBenchmark) {
+      setAutoGradeError(
+        "Assignment must have a file, description, or instructions to auto-grade."
+      );
+      return;
+    }
+
+    const hasSubmissionWork = Boolean(
+      submission.content?.trim() || submission.attachment_url?.trim()
+    );
+
+    if (!hasSubmissionWork) {
+      setAutoGradeError(
+        "Submission must have content or an attachment to auto-grade."
+      );
+      return;
+    }
+
+    setIsAutoGrading(true);
+    try {
+      const res = await axios.post(
+        `/api/instructor/submission/${submissionId}/auto-grade`,
+        {
+          max_points: assignment?.max_points,
+          submission_id: submissionId,
+          description: assignment?.description ?? null,
+          instructions: assignment?.instructions ?? null,
+          assignment_attachment_url: assignment?.attachment_url ?? null,
+          content: submission.content ?? null,
+          submission_attachment_url: submission.attachment_url ?? null,
+        }
+      );
+
+      const suggestedGrade =
+        res.data?.grade === null || res.data?.grade === undefined
+          ? ""
+          : String(res.data.grade);
+      const suggestedFeedback =
+        typeof res.data?.feedback === "string" ? res.data.feedback : "";
+
+      setGrade(suggestedGrade);
+      setFeedback(suggestedFeedback);
+      setAutoGradeMessage("Auto-grade suggestion ready. Review then Save Grade.");
+    } catch (error) {
+      console.error("Failed to auto-grade submission:", error);
+      setAutoGradeError("Failed to auto-grade submission.");
+    } finally {
+      setIsAutoGrading(false);
     }
   };
 
@@ -165,12 +232,30 @@ export default function InstructorSubmissionDetail() {
                 <span>•</span>
                 <span>{submission.assignment?.course?.code}</span>
               </div>
+              {autoGradeMessage && (
+                <p className={styles.helperText}>{autoGradeMessage}</p>
+              )}
+              {autoGradeError && (
+                <p className={styles.errorText}>{autoGradeError}</p>
+              )}
             </div>
             <div className={styles.headerActions}>
               <button
+                className={`${styles.actionButton} ${styles.secondaryButton}`}
+                onClick={handleAutoGrade}
+                disabled={isAutoGrading || isSaving}
+              >
+                {isAutoGrading ? (
+                  <LuClock className={styles.loadingSpinner} />
+                ) : (
+                  <LuCheckCheck />
+                )}
+                {isAutoGrading ? "Auto-grading..." : "Auto Grade with AI"}
+              </button>
+              <button
                 className={`${styles.actionButton} ${styles.primaryButton}`}
                 onClick={handleGradeAssignment}
-                disabled={isSaving}
+                disabled={isSaving || isAutoGrading}
               >
                 {isSaving ? (
                   <LuClock className={styles.loadingSpinner} />
