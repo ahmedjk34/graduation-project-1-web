@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { decrypt, encrypt } from "@/utils/encryptionUtils";
 import { Profile } from "@/types";
 
@@ -13,7 +14,7 @@ export async function createSession(profile: Profile) {
 
   cookieStore.set("session", session, {
     httpOnly: true,
-    secure: true,
+    secure: false,
     expires: expiresAt,
     sameSite: "lax", // same site, we don't use a separate server
     path: "/",
@@ -33,21 +34,30 @@ export async function updateSession() {
   const cookieStore = await cookies();
   cookieStore.set("session", session, {
     httpOnly: true,
-    secure: true,
+    secure: false,
     expires: expires,
     sameSite: "lax",
     path: "/",
   });
 }
 
-export async function deleteSession() {
-  const cookieStore = await cookies();
-  cookieStore.delete("session");
+function parseBearerToken(authorization: string | null): string | null {
+  if (!authorization) return null;
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  return match?.[1]?.trim() || null;
 }
 
+// Mobile-friendly auth: allow `Authorization: Bearer <token>` as an alternative to cookies.
+// Token is the same encrypted session payload used for cookies.
 export async function getCurrentUser(): Promise<Profile | null> {
+  // 1) Cookie-based session (web)
   const cookieStore = await cookies();
-  const session = cookieStore.get("session")?.value;
+  const cookieSession = cookieStore.get("session")?.value;
+
+  // 2) Bearer token session (mobile)
+  const bearer = parseBearerToken((await headers()).get("authorization"));
+  const session = cookieSession || bearer;
+
   if (!session) return null;
 
   try {
@@ -65,4 +75,9 @@ export async function getCurrentUser(): Promise<Profile | null> {
   } catch {
     return null;
   }
+}
+
+export async function deleteSession() {
+  const cookieStore = await cookies();
+  cookieStore.delete("session");
 }
