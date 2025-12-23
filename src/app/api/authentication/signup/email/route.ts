@@ -1,6 +1,25 @@
 // OLD SUPABASE AUTH - COMMENTED OUT
 // Now using cookie-based auth with service functions instead
 
+import { NextResponse } from "next/server";
+
+/**
+ * Legacy route (disabled).
+ *
+ * This file must export a handler to satisfy Next.js typechecking/build.
+ * The previous Supabase-auth implementation is intentionally kept commented out below.
+ */
+export async function POST() {
+  return NextResponse.json(
+    {
+      error: "Endpoint disabled",
+      message:
+        "This legacy auth endpoint is commented out. Use the new cookie-based auth flow.",
+    },
+    { status: 410 }
+  );
+}
+
 // import { createAnonClient } from "@/lib/supabase/server";
 // import { NextRequest, NextResponse } from "next/server";
 
