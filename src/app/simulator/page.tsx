@@ -1,28 +1,48 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Canvas, Rect } from "fabric";
-import { init } from "next/dist/compiled/webpack/webpack";
+import { Canvas } from "fabric";
 import { createRectangle, initializeFabricCanvas } from "@/utils/fabricJSUtils";
-import { create } from "domain";
+import styles from "@/styles/simulation-page.module.css";
 
 function Page() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<Canvas | null>(null);
 
   useEffect(() => {
-    if (canvasRef.current && !canvas) {
+    if (canvasRef.current && containerRef.current && !canvas) {
+      const { clientWidth, clientHeight } = containerRef.current;
+      // Ensure dimensions are valid
+      const width = clientWidth || 800;
+      const height = clientHeight || 600;
+
       const fabricCanvas = initializeFabricCanvas(
         canvasRef.current,
-        800,
-        600,
-        "#ffffff"
+        width,
+        height,
+        "hsl(210, 25%, 15%)"
       );
 
       fabricCanvas.renderAll();
+
       setCanvas(fabricCanvas);
 
+      const resizeObserver = new ResizeObserver(() => {
+        if (containerRef.current && fabricCanvas) {
+          fabricCanvas.setDimensions({
+            width: containerRef.current.clientWidth,
+            height: containerRef.current.clientHeight,
+          });
+          fabricCanvas.renderAll();
+        }
+      });
+
+      resizeObserver.observe(containerRef.current);
+
       return () => {
+        resizeObserver.disconnect();
         fabricCanvas.dispose();
+        setCanvas(null);
       };
     }
   }, []);
@@ -47,23 +67,25 @@ function Page() {
   };
 
   return (
-    <div style={{ padding: "16px" }}>
-      <div style={{ marginBottom: "16px" }}>
-        <button
-          onClick={addRectangle}
-          style={{
-            padding: "8px 16px",
-            backgroundColor: "#3b82f6",
-            color: "white",
-            border: "none",
-            borderRadius: "4px",
-            cursor: "pointer",
-          }}
-        >
-          Add Rectangle
-        </button>
-      </div>
-      <canvas ref={canvasRef} style={{ border: "1px solid black" }} />
+    <div ref={containerRef} className={styles.canvasWrapper}>
+      <canvas ref={canvasRef} />
+      <button
+        onClick={addRectangle}
+        style={{
+          position: "absolute",
+          bottom: "20px",
+          right: "20px",
+          padding: "8px 16px",
+          backgroundColor: "#3b82f6",
+          color: "white",
+          border: "none",
+          borderRadius: "4px",
+          cursor: "pointer",
+          zIndex: 10,
+        }}
+      >
+        Add Test Rect
+      </button>
     </div>
   );
 }

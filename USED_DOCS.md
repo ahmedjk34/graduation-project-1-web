@@ -87,3 +87,6 @@ I first implemented the component directly, BUT was looking through the react-ho
 
 Get the MIME type of a file, for conditional uploading for bucket / drive
 [https://www.geeksforgeeks.org/javascript/javascript-webapi-file-file-type-property/]
+
+For the simulautor page, I used ResizeObserver to detect canvas container size changes, for the sidebar open and close
+[https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver]
