@@ -15,6 +15,23 @@ export function initializeFabricCanvas(
   return fabricCanvas;
 }
 
+export function deleteActiveObjectsFromCanvas(
+  event: KeyboardEvent,
+  canvas: Canvas | null
+) {
+  if (!canvas) return;
+  if (event.key === "Delete" || event.key === "Backspace") {
+    const activeObjects = canvas.getActiveObjects();
+    if (activeObjects.length) {
+      activeObjects.forEach((obj) => {
+        canvas.remove(obj);
+      });
+      canvas.discardActiveObject();
+      canvas.requestRenderAll();
+    }
+  }
+}
+
 // These functions might change, but I will try to match them to the idea in mind.
 // E,g, tutorial on youtube intilizes the rectingle with only a color
 // But, we probably want it with a border and some text [e.g. for a flip flop]

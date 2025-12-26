@@ -1,7 +1,11 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { Canvas } from "fabric";
-import { createRectangle, initializeFabricCanvas } from "@/utils/fabricJSUtils";
+import {
+  createRectangle,
+  deleteActiveObjectsFromCanvas,
+  initializeFabricCanvas,
+} from "@/utils/fabricJSUtils";
 import styles from "@/styles/simulation-page.module.css";
 
 function Page() {
@@ -9,6 +13,7 @@ function Page() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<Canvas | null>(null);
 
+  //Initlize the canvas
   useEffect(() => {
     if (canvasRef.current && containerRef.current && !canvas) {
       const { clientWidth, clientHeight } = containerRef.current;
@@ -46,6 +51,19 @@ function Page() {
       };
     }
   }, []);
+
+  //Event listener for delete key to remove selected objects
+  useEffect(() => {
+    window.addEventListener("keydown", (e) => {
+      deleteActiveObjectsFromCanvas(e, canvas);
+    });
+
+    return () => {
+      window.removeEventListener("keydown", (e) => {
+        deleteActiveObjectsFromCanvas(e, canvas);
+      });
+    };
+  }, [canvas]);
 
   const addRectangle = () => {
     if (canvas) {
