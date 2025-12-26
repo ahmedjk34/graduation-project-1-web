@@ -25,7 +25,7 @@ interface SideBarProps {
   isOpen: boolean;
 }
 
-export default function SideBar({ isOpen }: SideBarProps) {
+export default function DigitalSideBar({ isOpen }: SideBarProps) {
   return (
     <aside className={`${styles.sidebar} ${!isOpen ? styles.collapsed : ""}`}>
       <div className={styles.sidebarHeader}>
