@@ -70,6 +70,13 @@ Note: will be creating the buckets themselves via Supabase dashboard, even thoug
 
 ---
 
+## SIMULATOR
+
+### FABRIC JS
+
+[https://www.youtube.com/watch?v=eSiEBH7D1mM] (honestly, this entire youtube series was used to learn fabricjs basics)
+[https://fabricjs.com/docs/] (the docs were also used)
+
 ## RANDOMS
 
 Turns out, firefox does not support datetime-local component, so I'm using a light weight library:
