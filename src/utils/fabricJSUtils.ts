@@ -74,5 +74,12 @@ export function createRectangle(
     originY: "center",
   });
 
+  group.setControlsVisibility({
+    mt: false,
+    mb: false,
+    ml: false,
+    mr: false,
+  });
+
   return text ? group : rect;
 }

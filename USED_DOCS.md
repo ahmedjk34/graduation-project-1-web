@@ -76,6 +76,9 @@ Note: will be creating the buckets themselves via Supabase dashboard, even thoug
 
 [https://www.youtube.com/watch?v=eSiEBH7D1mM] (honestly, this entire youtube series was used to learn fabricjs basics)
 [https://fabricjs.com/docs/] (the docs were also used)
+[https://stackoverflow.com/questions/56565640/updated-version-of-delete-button-as-control-replacement-for-object-in-fabricjs]
+[https://stackoverflow.com/questions/14971363/how-can-i-disable-scaling-points-of-canvas-elements-using-fabric-js]
+[]
 
 ## RANDOMS
 
