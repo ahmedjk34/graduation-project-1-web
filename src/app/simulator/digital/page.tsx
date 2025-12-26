@@ -2,7 +2,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Canvas } from "fabric";
 import {
-  createRectangle,
   deleteActiveObjectsFromCanvas,
   initializeFabricCanvas,
 } from "@/utils/fabricJSUtils";
@@ -72,47 +71,11 @@ function Page() {
     };
   }, [canvas]);
 
-  const addRectangle = () => {
-    if (canvas) {
-      const rectangle = createRectangle(
-        100,
-        100,
-        "red",
-        60,
-        70,
-        "black",
-        "JK-FF"
-      );
-      canvas.add(rectangle);
-      canvas.renderAll();
-      console.log("Rectangle added!");
-    } else {
-      console.log("Canvas not initialized");
-    }
-  };
-
   return (
     <div className={styles.container}>
       <main className={styles.mainContent}>
         <div ref={containerRef} className={styles.canvasWrapper}>
           <canvas ref={canvasRef} />
-          <button
-            onClick={addRectangle}
-            style={{
-              position: "absolute",
-              bottom: "20px",
-              right: "20px",
-              padding: "8px 16px",
-              backgroundColor: "#3b82f6",
-              color: "white",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              zIndex: 10,
-            }}
-          >
-            Add Test Rect
-          </button>
         </div>
         <button
           className={`${styles.toggleButton} ${
@@ -124,7 +87,7 @@ function Page() {
           {isSidebarOpen ? <FaTimes /> : <FaBars />}
         </button>
       </main>
-      <DigitalSideBar isOpen={isSidebarOpen} />
+      <DigitalSideBar canvas={canvas} isOpen={isSidebarOpen} />
     </div>
   );
 }
