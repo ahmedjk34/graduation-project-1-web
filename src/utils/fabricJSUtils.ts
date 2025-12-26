@@ -12,7 +12,6 @@ export function initializeFabricCanvas(
     height,
     backgroundColor,
   });
-  fabricCanvas.renderAll();
   return fabricCanvas;
 }
 
