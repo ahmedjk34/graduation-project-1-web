@@ -38,6 +38,8 @@ export default function DigitalSideBar({ isOpen, canvas }: SideBarProps) {
         60,
         70,
         "black",
+        2,
+        1,
         componentName
       );
       canvas.add(rectangle);

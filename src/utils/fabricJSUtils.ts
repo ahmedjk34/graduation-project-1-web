@@ -43,30 +43,87 @@ export function createRectangle(
   width: number = 60,
   height: number = 70,
   border: string = "black",
-  text?: string
+  inputPinsCount: number = 0,
+  outputPinsCount: number = 0,
+  text: string
 ): Group | Rect {
   const rect = new Rect({
-    left,
-    top,
+    left: 0,
+    top: 0,
     fill,
     width,
     height,
     stroke: border,
   });
 
-  const textBox = new Textbox(text ?? "", {
-    left,
-    top,
-    width: width, // Match rectangle width to prevent spilling (WHICH DID NOT WORK LOL, !!TO-DO: FIX THIS!!)
-    height: height, // Match rectangle height
-    fontSize: height * 0.5, // Scale font size based on rectangle height
-    textAlign: "center", // Center the text horizontally
+  const objects: any[] = [rect];
+
+  const textBox = new Textbox(text, {
+    left: 0,
+    top: 0,
+    width: width,
+    height: height,
+    fontSize: height * 0.5,
+    textAlign: "center",
     fill: "black",
-    originX: "center", // Align the center of the textbox to the left/top coordinates
+    originX: "center",
     originY: "center",
   });
+  objects.push(textBox);
 
-  const group = new Group([rect, textBox], {
+  const pinLength = 45; // Length of pin lines extending from rectangle
+  const pinStrokeWidth = 2.5;
+
+  // Create input pins on the left side
+  if (inputPinsCount > 0) {
+    const inputPins: Line[] = [];
+    const spacing = height / (inputPinsCount + 1); // Evenly space pins with padding
+
+    for (let i = 0; i < inputPinsCount; i++) {
+      const yOffset = spacing * (i + 1) - height / 2; // Center relative to rectangle
+      const pin = new Line([-pinLength, yOffset, 0, yOffset], {
+        stroke: "black",
+        strokeWidth: pinStrokeWidth,
+      });
+      inputPins.push(pin);
+    }
+
+    // Group input pins
+    const inputGroup = new Group(inputPins, {
+      left: -width / 2,
+      top: 0,
+      originX: "center",
+      originY: "center",
+    });
+    objects.push(inputGroup);
+  }
+
+  // Create output pins on the right side
+  if (outputPinsCount > 0) {
+    const outputPins: Line[] = [];
+    const spacing = height / (outputPinsCount + 1); // Evenly space pins with padding
+
+    for (let i = 0; i < outputPinsCount; i++) {
+      const yOffset = spacing * (i + 1) - height / 2; // Center relative to rectangle
+      const pin = new Line([0, yOffset, pinLength, yOffset], {
+        stroke: "black",
+        strokeWidth: pinStrokeWidth,
+      });
+      outputPins.push(pin);
+    }
+
+    // Group output pins
+    const outputGroup = new Group(outputPins, {
+      left: width / 2,
+      top: 0,
+      originX: "center",
+      originY: "center",
+    });
+    objects.push(outputGroup);
+  }
+
+  // Create main group with all objects
+  const group = new Group(objects, {
     left,
     top,
     originX: "center",
@@ -80,7 +137,7 @@ export function createRectangle(
     mr: false,
   });
 
-  return text ? group : rect;
+  return group;
 }
 
 export function createWire(x1: number, y1: number) {
