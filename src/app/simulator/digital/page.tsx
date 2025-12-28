@@ -1,7 +1,8 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Canvas } from "fabric";
+import { Canvas, Line } from "fabric";
 import {
+  createWire,
   deleteActiveObjectsFromCanvas,
   initializeFabricCanvas,
 } from "@/utils/fabricJSUtils";
@@ -14,16 +15,17 @@ function Page() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<Canvas | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isDrawingWire, setIsDrawingWire] = useState(false);
+  const [currentWire, setCurrentWire] = useState<Line | null>(null);
 
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
   };
 
-  //Initlize the canvas
+  // Initialize the canvas
   useEffect(() => {
     if (canvasRef.current && containerRef.current && !canvas) {
       const { clientWidth, clientHeight } = containerRef.current;
-      // Ensure dimensions are valid
       const width = clientWidth || 800;
       const height = clientHeight || 600;
 
@@ -35,7 +37,6 @@ function Page() {
       );
 
       fabricCanvas.renderAll();
-
       setCanvas(fabricCanvas);
 
       const resizeObserver = new ResizeObserver(() => {
@@ -58,18 +59,70 @@ function Page() {
     }
   }, []);
 
-  //Event listener for delete key to remove selected objects
+  // Event listener for delete key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       deleteActiveObjectsFromCanvas(e, canvas);
     };
 
     window.addEventListener("keydown", handleKeyDown);
-
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [canvas]);
+
+  useEffect(() => {
+    if (!canvas) return;
+
+    const handleMouseDown = (options: any) => {
+      if (options.target) {
+        // Clicked on an object - start drawing wire
+        canvas.selection = false;
+        setIsDrawingWire(true);
+
+        const wireCreated = createWire(
+          options.scenePoint!.x,
+          options.scenePoint!.y
+        );
+
+        setCurrentWire(wireCreated);
+        canvas.add(wireCreated);
+        canvas.renderAll();
+
+        console.log("an object was clicked! ", options.target);
+      } else {
+        // Clicked on canvas
+        if (isDrawingWire) {
+          // Finish drawing wire
+          setIsDrawingWire(false);
+          setCurrentWire(null);
+          canvas.selection = true;
+          console.log("wire drawing finished");
+        } else {
+          console.log("canvas was clicked");
+        }
+      }
+    };
+
+    const handleMouseMove = (options: any) => {
+      console.log("isDrawingWire:", isDrawingWire);
+      if (isDrawingWire && currentWire) {
+        console.log("Drawing wire - moving...");
+        const pointer = options.scenePoint;
+        currentWire.set({ x2: pointer.x, y2: pointer.y });
+        canvas.renderAll();
+      }
+    };
+
+    canvas.on("mouse:down", handleMouseDown);
+    canvas.on("mouse:move", handleMouseMove);
+
+    // THIS NEEDS TO HAPPEN, OTHERWISE MULTIPLE LISTENERS WILL BE ATTACHED. THIS TOOK ME 30 MINS.
+    return () => {
+      canvas.off("mouse:down", handleMouseDown);
+      canvas.off("mouse:move", handleMouseMove);
+    };
+  }, [canvas, isDrawingWire, currentWire]);
 
   return (
     <div className={styles.container}>

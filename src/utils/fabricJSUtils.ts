@@ -1,5 +1,4 @@
-import { Canvas, Group, Rect, Text, Textbox } from "fabric";
-import { text } from "stream/consumers";
+import { Canvas, Group, Line, Rect, Text, Textbox } from "fabric";
 
 export function initializeFabricCanvas(
   htmlCanvasElement: HTMLCanvasElement,
@@ -82,4 +81,13 @@ export function createRectangle(
   });
 
   return text ? group : rect;
+}
+
+export function createWire(x1: number, y1: number) {
+  //start with a point, then extend it as mouse moves
+  const line = new Line([x1, y1, x1, y1], {
+    stroke: "black",
+    strokeWidth: 2,
+  });
+  return line;
 }

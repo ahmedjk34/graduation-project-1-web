@@ -78,7 +78,11 @@ Note: will be creating the buckets themselves via Supabase dashboard, even thoug
 [https://fabricjs.com/docs/] (the docs were also used)
 [https://stackoverflow.com/questions/56565640/updated-version-of-delete-button-as-control-replacement-for-object-in-fabricjs]
 [https://stackoverflow.com/questions/14971363/how-can-i-disable-scaling-points-of-canvas-elements-using-fabric-js]
-[]
+[https://fabricjs.com/docs/using-custom-properties/]
+
+These two helped me draw lines between inputs / input | output
+[https://stackoverflow.com/questions/60753858/fabric-js-line-from-point-to-point]
+[https://jsfiddle.net/77vg88mc/34/]
 
 ## RANDOMS
 
