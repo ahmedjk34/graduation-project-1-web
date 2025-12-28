@@ -4,6 +4,7 @@ import { Canvas, Line } from "fabric";
 import {
   createWire,
   deleteActiveObjectsFromCanvas,
+  getPinWireStartingPoint,
   initializeFabricCanvas,
 } from "@/utils/fabricJSUtils";
 import styles from "@/styles/simulation-page.module.css";
@@ -76,20 +77,25 @@ function Page() {
 
     const handleMouseDown = (options: any) => {
       if (options.target) {
+        const subTarget = options.subTargets?.[0]; // The actual object within the group
+        if (!subTarget?.isPin) return;
+
+        console.log("Clicked on Target:", options.target);
+
+        console.log("Clicked on pin:", subTarget.oCoords.mr.x);
+
         // Clicked on an object - start drawing wire
         canvas.selection = false;
         setIsDrawingWire(true);
 
-        const wireCreated = createWire(
-          options.scenePoint!.x,
-          options.scenePoint!.y
-        );
+        const { x: xStartingPoint, y: yStartingPoint } =
+          getPinWireStartingPoint(subTarget);
+
+        const wireCreated = createWire(xStartingPoint, yStartingPoint);
 
         setCurrentWire(wireCreated);
         canvas.add(wireCreated);
         canvas.renderAll();
-
-        console.log("an object was clicked! ", options.target);
       } else {
         // Clicked on canvas
         if (isDrawingWire) {

@@ -1,3 +1,4 @@
+import { Pin } from "@/simulator/typeClasses";
 import { Canvas, Group, Line, Rect, Text, Textbox } from "fabric";
 
 export function initializeFabricCanvas(
@@ -76,12 +77,12 @@ export function createRectangle(
 
   // Create input pins on the left side
   if (inputPinsCount > 0) {
-    const inputPins: Line[] = [];
+    const inputPins: Pin[] = [];
     const spacing = height / (inputPinsCount + 1); // Evenly space pins with padding
 
     for (let i = 0; i < inputPinsCount; i++) {
       const yOffset = spacing * (i + 1) - height / 2; // Center relative to rectangle
-      const pin = new Line([-pinLength, yOffset, 0, yOffset], {
+      const pin = new Pin([-pinLength, yOffset, 0, yOffset], "input", {
         stroke: "black",
         strokeWidth: pinStrokeWidth,
       });
@@ -94,18 +95,19 @@ export function createRectangle(
       top: 0,
       originX: "center",
       originY: "center",
+      subTargetCheck: true, // Allow interaction with pins inside group
     });
     objects.push(inputGroup);
   }
 
   // Create output pins on the right side
   if (outputPinsCount > 0) {
-    const outputPins: Line[] = [];
+    const outputPins: Pin[] = [];
     const spacing = height / (outputPinsCount + 1); // Evenly space pins with padding
 
     for (let i = 0; i < outputPinsCount; i++) {
       const yOffset = spacing * (i + 1) - height / 2; // Center relative to rectangle
-      const pin = new Line([0, yOffset, pinLength, yOffset], {
+      const pin = new Pin([0, yOffset, pinLength, yOffset], "output", {
         stroke: "black",
         strokeWidth: pinStrokeWidth,
       });
@@ -118,6 +120,7 @@ export function createRectangle(
       top: 0,
       originX: "center",
       originY: "center",
+      subTargetCheck: true, // Allow interaction with pins inside group
     });
     objects.push(outputGroup);
   }
@@ -128,6 +131,7 @@ export function createRectangle(
     top,
     originX: "center",
     originY: "center",
+    subTargetCheck: true, // Allow interaction with pins inside group
   });
 
   group.setControlsVisibility({
@@ -139,7 +143,6 @@ export function createRectangle(
 
   return group;
 }
-
 export function createWire(x1: number, y1: number) {
   //start with a point, then extend it as mouse moves
   const line = new Line([x1, y1, x1, y1], {
@@ -147,4 +150,20 @@ export function createWire(x1: number, y1: number) {
     strokeWidth: 2,
   });
   return line;
+}
+
+//helpers:
+
+export function getPinWireStartingPoint(pin: Pin) {
+  //kept fiddling around until i found an object on line called oCoords, was going to pass it directly, but turns out it has it's own function!
+  //for an input line, they are on the left, we want ml x,y cords [middle left]
+  //for an output line, they are on the right, we want mr x,y cords [middle right]
+  //if you click on an object, you'd see how ml and mr are shown, and they are what we want
+  //minus or plus 10 pixels, bcz the the borders of the resize box are a little outside the actual object
+  const coords = pin.calcOCoords();
+  if (pin.pinType === "input") {
+    return { x: coords.ml.x + 10, y: coords.ml.y };
+  } else {
+    return { x: coords.mr.x - 10, y: coords.mr.y };
+  }
 }

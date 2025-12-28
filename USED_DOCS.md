@@ -84,6 +84,8 @@ These two helped me draw lines between inputs / input | output
 [https://stackoverflow.com/questions/60753858/fabric-js-line-from-point-to-point]
 [https://jsfiddle.net/77vg88mc/34/]
 
+[https://stackoverflow.com/questions/34047094/fabricjs-catch-click-on-object-inside-group]
+
 ## RANDOMS
 
 Turns out, firefox does not support datetime-local component, so I'm using a light weight library:
