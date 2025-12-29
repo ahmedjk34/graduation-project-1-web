@@ -1,9 +1,9 @@
-import { Path, Rect } from "fabric";
+import { Group, Path, Rect, FabricText, Line } from "fabric";
 
 export type LogicValue = 1 | 0 | "x";
 export type PinDirection = "input" | "output";
 
-export class Pin extends Path {
+export class Pin extends Line {
   isPin: boolean = true;
   pinType: PinDirection;
   pinId: string = "";
@@ -14,8 +14,7 @@ export class Pin extends Path {
     pinType: PinDirection,
     options?: any
   ) {
-    const pathData = `M ${points[0]} ${points[1]} L ${points[2]} ${points[3]}`;
-    super(pathData, options);
+    super(points, options);
     this.pinType = pinType;
     this.isPin = true;
     this.pinId = crypto.randomUUID();
@@ -50,6 +49,101 @@ export abstract class DigitalComponent extends Rect {
     this.inputPins = inputPins;
     this.outputPins = outputPins;
     this.category = category;
+  }
+
+  createVisualRepresentation(
+    x: number = 100,
+    y: number = 100,
+    width: number = 80,
+    height: number = 60,
+    bodyColor: string = "#f0f0f0",
+    borderColor: string = "#333333"
+  ): Group {
+    const pinLength = 15;
+
+    // Create main rectangle body - centered at origin for the group
+    const body = new Rect({
+      left: 0,
+      top: 0,
+      width,
+      height,
+      fill: bodyColor,
+      stroke: borderColor,
+      strokeWidth: 2,
+      rx: 4,
+      ry: 4,
+      originX: "left",
+      originY: "top",
+    });
+
+    // Create display name text - centered within the body
+    const label = new FabricText(this.displayName, {
+      fontSize: 12,
+      fill: "#333333",
+      left: width / 2,
+      top: height / 2,
+      originX: "center",
+      originY: "center",
+    });
+
+    // Calculate pin spacing and create pin lines
+    const inputCount = this.inputPins.length;
+    const outputCount = this.outputPins.length;
+
+    // Create input pin visual lines on the left side
+    if (inputCount > 0) {
+      const inputSpacing = height / (inputCount + 1);
+      this.inputPins.forEach((pin, index) => {
+        const pinY = inputSpacing * (index + 1);
+        // Update pin coordinates to be positioned correctly relative to the group
+        pin.set({
+          x1: -pinLength,
+          y1: pinY,
+          x2: 0,
+          y2: pinY,
+          stroke: "#333333",
+          strokeWidth: 2,
+          selectable: false,
+          evented: true, // IMPORTANT: Allow events so we can click on pins
+        });
+      });
+    }
+
+    // Create output pin visual lines on the right side
+    if (outputCount > 0) {
+      const outputSpacing = height / (outputCount + 1);
+      this.outputPins.forEach((pin, index) => {
+        const pinY = outputSpacing * (index + 1);
+        // Update pin coordinates to be positioned correctly relative to the group
+        pin.set({
+          x1: width,
+          y1: pinY,
+          x2: width + pinLength,
+          y2: pinY,
+          stroke: "#333333",
+          strokeWidth: 2,
+          selectable: false,
+          evented: true, // IMPORTANT: Allow events so we can click on pins
+        });
+      });
+    }
+
+    // Create the group with all elements - use actual Pin objects, not separate lines
+    const allElements = [body, label, ...this.inputPins, ...this.outputPins];
+
+    const group = new Group(allElements, {
+      left: x,
+      top: y,
+      selectable: true,
+      hasControls: true,
+      hasBorders: true,
+      subTargetCheck: true,
+    });
+
+    // Store reference to the component in the group for later access
+    (group as any).digitalComponent = this;
+
+    return group;
   }
 
   // This method will always run, and it will change the state of the component, and return it

@@ -1,7 +1,18 @@
 import { ComponentGenericInfo } from "@/simulator/constants";
-import { Pin } from "@/simulator/typeClasses";
+import {
+  Pin,
+  DigitalComponent,
+  AndGate,
+  OrGate,
+  NotGate,
+  ToggleSwitch,
+  PushButton,
+  Clock,
+  LEDIndicator,
+  VCC,
+  GND,
+} from "@/simulator/typeClasses";
 import { Canvas, Group, Line, Rect, Text, Textbox } from "fabric";
-import { Component } from "react";
 
 export function initializeFabricCanvas(
   htmlCanvasElement: HTMLCanvasElement,
@@ -39,127 +50,126 @@ export function deleteActiveObjectsFromCanvas(
 // But, we probably want it with a border and some text [e.g. for a flip flop]
 // So yeah, I will work with the tutorial on youtube because the docs are a little messy, but use them for stuff like this
 
-export function createRectangle(
-  left: number,
-  top: number,
-  fill: string = "red",
-  width: number = 60,
-  height: number = 70,
-  border: string = "black",
-  inputPinsCount: number = 0,
-  outputPinsCount: number = 0,
-  text: string
-): Group | Rect {
-  console.log(inputPinsCount, outputPinsCount);
-  console.log("Creating rectangle for component:", text);
-  const rect = new Rect({
-    left: 0,
-    top: 0,
-    fill,
-    width,
-    height,
-    stroke: border,
-  });
-
-  const objects: any[] = [rect];
-
-  const textBox = new Textbox(text, {
-    left: 0,
-    top: 0,
-    width: width,
-    height: height,
-    fontSize: height * 0.5,
-    textAlign: "center",
-    fill: "black",
-    originX: "center",
-    originY: "center",
-  });
-  objects.push(textBox);
-
-  const pinLength = 45; // Length of pin lines extending from rectangle
-  const pinStrokeWidth = 2.5;
-
-  // Create input pins on the left side
-  if (inputPinsCount > 0) {
-    const inputPins: Pin[] = [];
-    const spacing = height / (inputPinsCount + 1); // Evenly space pins with padding
-
-    for (let i = 0; i < inputPinsCount; i++) {
-      const yOffset = spacing * (i + 1) - height / 2; // Center relative to rectangle
-      const pin = new Pin([-pinLength, yOffset, 0, yOffset], "input", {
-        stroke: "black",
-        strokeWidth: pinStrokeWidth,
-      });
-      inputPins.push(pin);
-    }
-
-    // Group input pins
-    const inputGroup = new Group(inputPins, {
-      left: -width / 2,
-      top: 0,
-      originX: "center",
-      originY: "center",
-      subTargetCheck: true, // Allow interaction with pins inside group
-    });
-    objects.push(inputGroup);
+// Helper to create pins for a component
+function createPins(count: number, type: "input" | "output"): Pin[] {
+  const pins: Pin[] = [];
+  for (let i = 0; i < count; i++) {
+    // Initial position doesn't matter as createVisualRepresentation will reposition them
+    pins.push(
+      new Pin([0, 0, 10, 0], type, {
+        stroke: "#333333",
+        strokeWidth: 2,
+        selectable: false,
+      })
+    );
   }
-
-  // Create output pins on the right side
-  if (outputPinsCount > 0) {
-    const outputPins: Pin[] = [];
-    const spacing = height / (outputPinsCount + 1); // Evenly space pins with padding
-
-    for (let i = 0; i < outputPinsCount; i++) {
-      const yOffset = spacing * (i + 1) - height / 2; // Center relative to rectangle
-      const pin = new Pin([0, yOffset, pinLength, yOffset], "output", {
-        stroke: "black",
-        strokeWidth: pinStrokeWidth,
-      });
-      outputPins.push(pin);
-    }
-
-    // Group output pins
-    const outputGroup = new Group(outputPins, {
-      left: width / 2,
-      top: 0,
-      originX: "center",
-      originY: "center",
-      subTargetCheck: true, // Allow interaction with pins inside group
-    });
-    objects.push(outputGroup);
-  }
-
-  // Create main group with all objects
-  const group = new Group(objects, {
-    left,
-    top,
-    originX: "center",
-    originY: "center",
-    subTargetCheck: true, // Allow interaction with pins inside group
-  });
-
-  group.setControlsVisibility({
-    mt: false,
-    mb: false,
-    ml: false,
-    mr: false,
-  });
-
-  return group;
+  return pins;
 }
 
-export function createComponent(component: ComponentGenericInfo) {
-  return createRectangle(
-    100,
-    100,
-    "red",
-    60,
-    70,
-    "black",
-    component.inputs,
-    component.outputs,
-    component.displayName
-  );
+export function createComponent(component: ComponentGenericInfo): Group {
+  const { key, displayName, inputs, outputs } = component;
+
+  // Create input and output pins
+  const inputPins = createPins(inputs, "input");
+  const outputPins = createPins(outputs, "output");
+
+  let digitalComponent: DigitalComponent;
+
+  // Switch based on the key to create the correct component type
+  switch (key) {
+    // Basic Gates
+    case "NOTGate":
+      digitalComponent = new NotGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Basic Gates"
+      );
+      break;
+    case "ANDGate2Input":
+      digitalComponent = new AndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Basic Gates"
+      );
+      break;
+    case "ORGate2Input":
+      digitalComponent = new OrGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Basic Gates"
+      );
+      break;
+
+    // Inputs
+    case "ToggleSwitch":
+      digitalComponent = new ToggleSwitch(
+        displayName,
+        inputPins,
+        outputPins,
+        "Inputs"
+      );
+      break;
+    case "PushButton":
+      digitalComponent = new PushButton(
+        displayName,
+        inputPins,
+        outputPins,
+        "Inputs"
+      );
+      break;
+    case "Clock":
+      digitalComponent = new Clock(
+        displayName,
+        inputPins,
+        outputPins,
+        "Inputs"
+      );
+      break;
+
+    // Outputs & Probes
+    case "LEDIndicator":
+      digitalComponent = new LEDIndicator(
+        displayName,
+        inputPins,
+        outputPins,
+        "Outputs & Probes"
+      );
+      break;
+
+    // Constants & Power
+    case "VCC":
+      digitalComponent = new VCC(
+        displayName,
+        inputPins,
+        outputPins,
+        "Constants & Power"
+      );
+      break;
+    case "GND":
+      digitalComponent = new GND(
+        displayName,
+        inputPins,
+        outputPins,
+        "Constants & Power"
+      );
+      break;
+
+    default:
+      // Fallback: create a generic AND gate for unknown components
+      digitalComponent = new AndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Unknown"
+      );
+      break;
+  }
+
+  // Create and return the visual representation
+  return digitalComponent.createVisualRepresentation();
 }
 export function createWire(x1: number, y1: number) {
   //start with a point, then extend it as mouse moves

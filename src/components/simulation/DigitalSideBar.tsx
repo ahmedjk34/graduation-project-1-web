@@ -2,7 +2,7 @@
 import React from "react";
 import styles from "@/styles/simulation-page.module.css";
 import { Canvas } from "fabric";
-import { createComponent, createRectangle } from "@/utils/fabricJSUtils";
+import { createComponent } from "@/utils/fabricJSUtils";
 import { COMPONENTS_MAP } from "@/simulator/constants";
 
 interface SideBarProps {
