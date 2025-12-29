@@ -7,6 +7,7 @@ export class Pin extends Path {
   isPin: boolean = true;
   pinType: PinDirection;
   pinId: string = "";
+  logicValue: LogicValue = "x";
 
   constructor(
     points: [number, number, number, number],
@@ -18,6 +19,14 @@ export class Pin extends Path {
     this.pinType = pinType;
     this.isPin = true;
     this.pinId = crypto.randomUUID();
+  }
+
+  setLogicValue(value: LogicValue) {
+    this.logicValue = value;
+  }
+
+  getLogicValue(): LogicValue {
+    return this.logicValue;
   }
 }
 
@@ -48,6 +57,16 @@ export abstract class DigitalComponent extends Rect {
 
   // This method will return the current state of the component without changing it.
   getState(): LogicValue[] {
+    return this.state;
+  }
+}
+
+export class AndGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const result = this.inputPins.every((pin) => pin.getLogicValue() === 1)
+      ? 1
+      : 0;
+    this.state = [result];
     return this.state;
   }
 }
