@@ -1,5 +1,7 @@
+import { ComponentGenericInfo } from "@/simulator/constants";
 import { Pin } from "@/simulator/typeClasses";
 import { Canvas, Group, Line, Rect, Text, Textbox } from "fabric";
+import { Component } from "react";
 
 export function initializeFabricCanvas(
   htmlCanvasElement: HTMLCanvasElement,
@@ -48,6 +50,8 @@ export function createRectangle(
   outputPinsCount: number = 0,
   text: string
 ): Group | Rect {
+  console.log(inputPinsCount, outputPinsCount);
+  console.log("Creating rectangle for component:", text);
   const rect = new Rect({
     left: 0,
     top: 0,
@@ -142,6 +146,20 @@ export function createRectangle(
   });
 
   return group;
+}
+
+export function createComponent(component: ComponentGenericInfo) {
+  return createRectangle(
+    100,
+    100,
+    "red",
+    60,
+    70,
+    "black",
+    component.inputs,
+    component.outputs,
+    component.displayName
+  );
 }
 export function createWire(x1: number, y1: number) {
   //start with a point, then extend it as mouse moves

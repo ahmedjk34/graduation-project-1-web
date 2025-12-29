@@ -1,4 +1,11 @@
-export const COMPONENTS_MAP = {
+export interface ComponentGenericInfo {
+  key: string;
+  displayName: string;
+  inputs: number;
+  outputs: number;
+}
+
+export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
   Inputs: [
     {
       key: "ToggleSwitch",
