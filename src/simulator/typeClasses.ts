@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { Line } from "fabric";
+import { Line, Rect } from "fabric";
 
 export type LogicValue = 1 | 0 | "x";
 export type PinDirection = "input" | "output";
@@ -22,24 +22,32 @@ export class Pin extends Line {
 }
 
 // Component classes
-abstract class DigitalComponent {
+export abstract class DigitalComponent extends Rect {
   displayName: string;
-  type: string;
   inputPins: Pin[];
   outputPins: Pin[];
   category: string;
+  state: LogicValue[] = [];
 
   constructor(
     displayName: string,
-    type: string,
     inputPins: Pin[],
     outputPins: Pin[],
-    category: string
+    category: string,
+    rectOptions?: any // REQUIRED: options for Rect
   ) {
+    super(rectOptions); // We pass them to superclass constructor
     this.displayName = displayName;
-    this.type = type;
     this.inputPins = inputPins;
     this.outputPins = outputPins;
     this.category = category;
+  }
+
+  // This method will always run, and it will change the state of the component, and return it
+  abstract evaluate(): LogicValue[];
+
+  // This method will return the current state of the component without changing it.
+  getState(): LogicValue[] {
+    return this.state;
   }
 }
