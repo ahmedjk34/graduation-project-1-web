@@ -1,10 +1,9 @@
-import { randomUUID } from "crypto";
-import { Line, Rect } from "fabric";
+import { Path, Rect } from "fabric";
 
 export type LogicValue = 1 | 0 | "x";
 export type PinDirection = "input" | "output";
 
-export class Pin extends Line {
+export class Pin extends Path {
   isPin: boolean = true;
   pinType: PinDirection;
   pinId: string = "";
@@ -14,10 +13,11 @@ export class Pin extends Line {
     pinType: PinDirection,
     options?: any
   ) {
-    super(points, options);
+    const pathData = `M ${points[0]} ${points[1]} L ${points[2]} ${points[3]}`;
+    super(pathData, options);
     this.pinType = pinType;
     this.isPin = true;
-    this.pinId = randomUUID();
+    this.pinId = crypto.randomUUID();
   }
 }
 
