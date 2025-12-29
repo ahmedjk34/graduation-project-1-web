@@ -10,13 +10,13 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
     {
       key: "ToggleSwitch",
       displayName: "Toggle Switch",
-      inputs: 0,
+      inputs: 1,
       outputs: 1,
     },
     {
       key: "PushButton",
       displayName: "Push Button",
-      inputs: 0,
+      inputs: 1,
       outputs: 1,
     },
     {
