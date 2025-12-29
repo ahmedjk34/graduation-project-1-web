@@ -70,3 +70,22 @@ export class AndGate extends DigitalComponent {
     return this.state;
   }
 }
+
+export class OrGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const result = this.inputPins.some((pin) => pin.getLogicValue() === 1)
+      ? 1
+      : 0;
+    this.state = [result];
+    return this.state;
+  }
+}
+
+export class NotGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const inputVal = this.inputPins[0].getLogicValue();
+    const result = inputVal === 1 ? 0 : 1;
+    this.state = [result];
+    return this.state;
+  }
+}
