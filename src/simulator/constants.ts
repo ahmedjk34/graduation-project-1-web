@@ -33,12 +33,6 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
       inputs: 1,
       outputs: 0,
     },
-    {
-      key: "LogicProbe",
-      displayName: "Logic Probe",
-      inputs: 1,
-      outputs: 0,
-    },
   ],
   "Basic Gates": [
     {

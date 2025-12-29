@@ -201,7 +201,42 @@ function ClockTest() {
   }, 900);
 }
 
-// Run input tests
-ToggleSwitchTest();
-PushButtonTest();
-ClockTest();
+(function () {
+  // Run input tests
+  ToggleSwitchTest();
+  PushButtonTest();
+})();
+
+// OUTPUT TESTS
+import { LEDIndicator } from "@/simulator/typeClasses";
+
+function LEDIndicatorTest() {
+  console.log("\nTesting LEDIndicator:\n");
+  const inputPin = new Pin([0, 0, 0, 0], "input");
+  const led = new LEDIndicator(
+    "LED Indicator",
+    [inputPin],
+    [],
+    "Outputs & Probes",
+    { x: 0, y: 0, width: 40, height: 20 }
+  );
+
+  // Test input 0
+  inputPin.setLogicValue(0);
+  let out = led.evaluate();
+  console.log(`LED with input 0: output = ${out[0]}`); // expect 0
+
+  // Test input 1
+  inputPin.setLogicValue(1);
+  out = led.evaluate();
+  console.log(`LED with input 1: output = ${out[0]}`); // expect 1
+}
+
+(function () {
+  LEDIndicatorTest();
+})();
+
+// CLOCK TEST LAST BCZ IT USES ASYNC TIMEOUTS
+(function () {
+  ClockTest();
+})();

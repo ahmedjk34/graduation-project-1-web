@@ -220,3 +220,12 @@ export class Clock extends DigitalComponent {
     this.stop();
   }
 }
+
+// Outputs & Probes
+export class LEDIndicator extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const inputVal = this.inputPins[0].getLogicValue();
+    this.state = [inputVal];
+    return this.state;
+  }
+}
