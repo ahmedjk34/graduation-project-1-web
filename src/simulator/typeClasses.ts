@@ -137,7 +137,7 @@ export class PushButton extends DigitalComponent {
 export class Clock extends DigitalComponent {
   clockStatus: 0 | 1 = 0; // Current state of the clock (high or low)
   clockSpeed: number = 1000000; // 1MHz in Hz
-  private intervalId: number | null = null;
+  private intervalId: number | NodeJS.Timeout | null = null;
   isRunning: boolean = false;
 
   constructor(
@@ -173,15 +173,25 @@ export class Clock extends DigitalComponent {
     const periodMs = 1000 / this.clockSpeed; // Convert Hz to milliseconds
     const halfPeriodMs = periodMs / 2; // Time for half a cycle
 
-    this.intervalId = window.setInterval(() => {
-      this.tick();
-    }, halfPeriodMs);
+    // Thanks to my very advanced testing tactics, I have determined an issue where the old code only caused it to run in a browser env, not node js env, which who gives a fuck about node js env for a clock but still
+    this.intervalId =
+      typeof window !== "undefined" && window.setInterval
+        ? window.setInterval(() => {
+            this.tick();
+          }, halfPeriodMs)
+        : setInterval(() => {
+            this.tick();
+          }, halfPeriodMs);
   }
 
   // Stop the clock
   stop(): void {
     if (this.intervalId !== null) {
-      clearInterval(this.intervalId);
+      if (typeof window !== "undefined" && window.clearInterval) {
+        window.clearInterval(this.intervalId);
+      } else {
+        clearInterval(this.intervalId);
+      }
       this.intervalId = null;
     }
     this.isRunning = false;

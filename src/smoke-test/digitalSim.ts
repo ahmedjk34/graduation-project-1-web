@@ -94,3 +94,114 @@ function NotGateTest() {
   OrGateTest();
   NotGateTest();
 })();
+
+// TESTS FOR INPUTS
+
+import { ToggleSwitch, PushButton, Clock } from "@/simulator/typeClasses";
+
+function ToggleSwitchTest() {
+  console.log("\nTesting ToggleSwitch:\n");
+  const inputPin = new Pin([0, 0, 0, 0], "input");
+  inputPin.setLogicValue(1);
+  const outputPin = new Pin([0, 0, 0, 0], "output");
+  const toggle = new ToggleSwitch(
+    "Toggle Switch",
+    [inputPin],
+    [outputPin],
+    "Inputs",
+    { x: 0, y: 0, width: 40, height: 20 }
+  );
+
+  // Initially off
+  let out = toggle.evaluate();
+  console.log(`Toggle OFF, input 1: output = ${out[0]}`); // expect 'x'
+
+  // Turn ON
+  toggle.toggleValue();
+  out = toggle.evaluate();
+  console.log(`Toggle ON, input 1: output = ${out[0]}`); // expect 1
+
+  // Change input to 0 while ON
+  inputPin.setLogicValue(0);
+  out = toggle.evaluate();
+  console.log(`Toggle ON, input 0: output = ${out[0]}`); // expect 0
+
+  // Turn OFF
+  toggle.toggleValue();
+  out = toggle.evaluate();
+  console.log(`Toggle OFF, input 0: output = ${out[0]}`); // expect 'x'
+}
+
+function PushButtonTest() {
+  console.log("\nTesting PushButton:\n");
+  const inputPin = new Pin([0, 0, 0, 0], "input");
+  inputPin.setLogicValue(1);
+  const outputPin = new Pin([0, 0, 0, 0], "output");
+  const button = new PushButton(
+    "Push Button",
+    [inputPin],
+    [outputPin],
+    "Inputs",
+    { x: 0, y: 0, width: 40, height: 20 }
+  );
+
+  // Not pressed
+  let out = button.evaluate();
+  console.log(`Button NOT pressed, input 1: output = ${out[0]}`); // expect 'x'
+
+  // Pressed
+  button.pressButton();
+  out = button.evaluate();
+  console.log(`Button PRESSED, input 1: output = ${out[0]}`); // expect 1
+
+  // Change input to 0 while pressed
+  inputPin.setLogicValue(0);
+  out = button.evaluate();
+  console.log(`Button PRESSED, input 0: output = ${out[0]}`); // expect 0
+
+  // Release
+  button.releaseButton();
+  out = button.evaluate();
+  console.log(`Button NOT pressed, input 0: output = ${out[0]}`); // expect 'x'
+}
+
+function ClockTest() {
+  console.log("\nTesting Clock:\n");
+  const outputPin = new Pin([0, 0, 0, 0], "output");
+  const clock = new Clock(
+    "Clock",
+    [],
+    [outputPin],
+    "Inputs",
+    2, // 2 Hz for test
+    { x: 0, y: 0, width: 40, height: 20 }
+  );
+
+  // Initial state
+  let out = clock.evaluate();
+  console.log(`Clock initial: output = ${out[0]}`); // expect 0
+
+  // Start clock, check output at intervals to see both 0 and 1
+  clock.start();
+  setTimeout(() => {
+    out = clock.evaluate();
+    console.log(`Clock after 300ms: output = ${out[0]}`); // should be 1
+  }, 300);
+  setTimeout(() => {
+    out = clock.evaluate();
+    console.log(`Clock after 600ms: output = ${out[0]}`); // should be 0
+  }, 600);
+  setTimeout(() => {
+    out = clock.evaluate();
+    console.log(`Clock after 900ms: output = ${out[0]}`); // should be 1
+    clock.stop();
+    clock.reset();
+    out = clock.evaluate();
+    console.log(`Clock after reset: output = ${out[0]}`); // expect 0
+  }, 900);
+}
+
+// Run input tests
+ToggleSwitchTest();
+PushButtonTest();
+ClockTest();
