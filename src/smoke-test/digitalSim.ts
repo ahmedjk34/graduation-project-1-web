@@ -236,6 +236,39 @@ function LEDIndicatorTest() {
   LEDIndicatorTest();
 })();
 
+// TEST FOR CONSTANTS AND POWER
+import { VCC, GND } from "@/simulator/typeClasses";
+
+function VCCGNDTest() {
+  console.log("\nTesting VCC and GND:\n");
+
+  // Test VCC
+  const vccOutputPin = new Pin([0, 0, 0, 0], "output");
+  const vcc = new VCC("VCC", [], [vccOutputPin], "Constants & Power", {
+    x: 0,
+    y: 0,
+    width: 40,
+    height: 20,
+  });
+  let out = vcc.evaluate();
+  console.log(`VCC output: ${out[0]}`); // expect 1
+
+  // Test GND
+  const gndOutputPin = new Pin([0, 0, 0, 0], "output");
+  const gnd = new GND("GND", [], [gndOutputPin], "Constants & Power", {
+    x: 0,
+    y: 0,
+    width: 40,
+    height: 20,
+  });
+  out = gnd.evaluate();
+  console.log(`GND output: ${out[0]}`); // expect 0
+}
+
+(function () {
+  VCCGNDTest();
+})();
+
 // CLOCK TEST LAST BCZ IT USES ASYNC TIMEOUTS
 (function () {
   ClockTest();

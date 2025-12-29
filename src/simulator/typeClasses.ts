@@ -229,3 +229,42 @@ export class LEDIndicator extends DigitalComponent {
     return this.state;
   }
 }
+
+// Constants & Power
+export class VCC extends DigitalComponent {
+  constructor(
+    displayName: string,
+    inputPins: Pin[],
+    outputPins: Pin[],
+    category: string,
+    rectOptions?: any
+  ) {
+    super(displayName, inputPins, outputPins, category, rectOptions);
+    // Ensure output pin is always set to 1
+    this.outputPins[0].setLogicValue(1);
+    this.state = [1];
+  }
+
+  evaluate(): LogicValue[] {
+    return this.state;
+  }
+}
+
+export class GND extends DigitalComponent {
+  constructor(
+    displayName: string,
+    inputPins: Pin[],
+    outputPins: Pin[],
+    category: string,
+    rectOptions?: any
+  ) {
+    super(displayName, inputPins, outputPins, category, rectOptions);
+    // Ensure output pin is always set to 0
+    this.outputPins[0].setLogicValue(0);
+    this.state = [0];
+  }
+
+  evaluate(): LogicValue[] {
+    return this.state;
+  }
+}
