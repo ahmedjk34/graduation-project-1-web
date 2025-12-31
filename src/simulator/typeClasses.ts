@@ -3,6 +3,43 @@ import { Group, Path, Rect, FabricText, Line } from "fabric";
 export type LogicValue = 1 | 0 | "x";
 export type PinDirection = "input" | "output";
 
+export class Wire extends Line {
+  isWire: boolean = true;
+  fromPinId: string = "";
+  toPinId: string = "";
+
+  constructor(points: [number, number, number, number], options?: any) {
+    super(points, {
+      stroke: "#8b949e", // Default gray (unknown state)
+      strokeWidth: 2,
+      selectable: true,
+      evented: true,
+      ...options,
+    });
+  }
+
+  // Connect this wire between two pins
+  connect(fromPinId: string, toPinId: string) {
+    this.fromPinId = fromPinId;
+    this.toPinId = toPinId;
+  }
+
+  // Check if the wire is fully connected
+  isConnected(): boolean {
+    return this.fromPinId !== "" && this.toPinId !== "";
+  }
+
+  // Get the source pin ID
+  getFromPinId(): string {
+    return this.fromPinId;
+  }
+
+  // Get the destination pin ID
+  getToPinId(): string {
+    return this.toPinId;
+  }
+}
+
 export class Pin extends Line {
   isPin: boolean = true;
   pinType: PinDirection;
