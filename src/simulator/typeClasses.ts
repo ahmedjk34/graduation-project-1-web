@@ -8,6 +8,14 @@ export class Pin extends Line {
   pinType: PinDirection;
   pinId: string = "";
   logicValue: LogicValue = "x";
+  //Okay - had to dig deep into object oriented programming to figure this one out
+  // This static property allows us to set a global callback that triggers whenever any pin's logic value changes.
+  // This is useful for propagating changes through the circuit without tightly coupling components.
+  static onAnyPinChange?: (
+    pin: Pin,
+    previousValue: LogicValue,
+    nextValue: LogicValue
+  ) => void;
 
   constructor(
     points: [number, number, number, number],
@@ -21,7 +29,12 @@ export class Pin extends Line {
   }
 
   setLogicValue(value: LogicValue) {
+    if (this.logicValue === value) return;
+    const previousValue = this.logicValue;
     this.logicValue = value;
+    // Trigger the global callback if set [CONDITIONAL CHAINING]
+    // This is a function we can use to simulate stuff in the actual canvas, on pin changes!
+    Pin.onAnyPinChange?.(this, previousValue, value);
   }
 
   getLogicValue(): LogicValue {
@@ -162,6 +175,7 @@ export class AndGate extends DigitalComponent {
       ? 1
       : 0;
     this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
     return this.state;
   }
 }
@@ -172,6 +186,7 @@ export class OrGate extends DigitalComponent {
       ? 1
       : 0;
     this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
     return this.state;
   }
 }
@@ -181,6 +196,7 @@ export class NotGate extends DigitalComponent {
     const inputVal = this.inputPins[0].getLogicValue();
     const result = inputVal === 1 ? 0 : 1;
     this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
     return this.state;
   }
 }
