@@ -60,7 +60,7 @@ export default function InstructorDashboard() {
 
   useEffect(() => {
     if (!instructorId) return;
-    
+
     const fetchData = async () => {
       try {
         setIsLoading(true);

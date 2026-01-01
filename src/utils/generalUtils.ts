@@ -54,6 +54,7 @@ export function truncateText(value: string | null, maxLength: number) {
   if (value.length <= maxLength) return value;
   return `${value.slice(0, maxLength)}...`;
 }
+
 export function formatDate(dateString?: string | null): string {
   if (!dateString) return "No due date";
 
