@@ -1,3 +1,5 @@
+import { LogicValue } from "@/simulator/typeClasses";
+
 export function numericToLetterGrade(
   numeric: number | null | undefined
 ): string {
@@ -100,5 +102,18 @@ export function formatLateDuration(
     return `${diffHours} hour${diffHours > 1 ? "s" : ""} late`;
   } else {
     return `${diffMinutes} minute${diffMinutes > 1 ? "s" : ""} late`;
+  }
+}
+
+// Digital Simulator UI Helpers
+
+export function logicToColor(value: LogicValue): string {
+  switch (value) {
+    case 1:
+      return "#3fb950"; // green
+    case 0:
+      return "#f85149"; // red
+    default:
+      return "#8b949e"; // gray
   }
 }
