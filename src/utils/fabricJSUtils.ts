@@ -1,0 +1,195 @@
+import { ComponentGenericInfo } from "@/simulator/constants";
+import {
+  Pin,
+  Wire,
+  DigitalComponent,
+  AndGate,
+  OrGate,
+  NotGate,
+  ToggleSwitch,
+  PushButton,
+  Clock,
+  LEDIndicator,
+  VCC,
+  GND,
+} from "@/simulator/typeClasses";
+import { Canvas, Group, Rect, Text, Textbox } from "fabric";
+
+export function initializeFabricCanvas(
+  htmlCanvasElement: HTMLCanvasElement,
+  width: number,
+  height: number,
+  backgroundColor: string = "#ffffff"
+): Canvas {
+  const fabricCanvas = new Canvas(htmlCanvasElement, {
+    width,
+    height,
+    backgroundColor,
+  });
+  return fabricCanvas;
+}
+
+export function deleteActiveObjectsFromCanvas(
+  event: KeyboardEvent,
+  canvas: Canvas | null
+) {
+  if (!canvas) return;
+  if (event.key === "Delete" || event.key === "Backspace") {
+    const activeObjects = canvas.getActiveObjects();
+    if (activeObjects.length) {
+      activeObjects.forEach((obj) => {
+        canvas.remove(obj);
+      });
+      canvas.discardActiveObject();
+      canvas.requestRenderAll();
+    }
+  }
+}
+
+// These functions might change, but I will try to match them to the idea in mind.
+// E,g, tutorial on youtube intilizes the rectingle with only a color
+// But, we probably want it with a border and some text [e.g. for a flip flop]
+// So yeah, I will work with the tutorial on youtube because the docs are a little messy, but use them for stuff like this
+
+// Helper to create pins for a component
+function createPins(count: number, type: "input" | "output"): Pin[] {
+  const pins: Pin[] = [];
+  for (let i = 0; i < count; i++) {
+    // Initial position doesn't matter as createVisualRepresentation will reposition them
+    pins.push(
+      new Pin([0, 0, 10, 0], type, {
+        stroke: "#333333",
+        strokeWidth: 2,
+        selectable: false,
+      })
+    );
+  }
+  return pins;
+}
+
+export function createComponent(component: ComponentGenericInfo): Group {
+  const { key, displayName, inputs, outputs } = component;
+
+  // Create input and output pins
+  const inputPins = createPins(inputs, "input");
+  const outputPins = createPins(outputs, "output");
+
+  let digitalComponent: DigitalComponent;
+
+  // Switch based on the key to create the correct component type
+  switch (key) {
+    // Basic Gates
+    case "NOTGate":
+      digitalComponent = new NotGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Basic Gates"
+      );
+      break;
+    case "ANDGate2Input":
+      digitalComponent = new AndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Basic Gates"
+      );
+      break;
+    case "ORGate2Input":
+      digitalComponent = new OrGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Basic Gates"
+      );
+      break;
+
+    // Inputs
+    case "ToggleSwitch":
+      digitalComponent = new ToggleSwitch(
+        displayName,
+        inputPins,
+        outputPins,
+        "Inputs"
+      );
+      break;
+    case "PushButton":
+      digitalComponent = new PushButton(
+        displayName,
+        inputPins,
+        outputPins,
+        "Inputs"
+      );
+      break;
+    case "Clock":
+      digitalComponent = new Clock(
+        displayName,
+        inputPins,
+        outputPins,
+        "Inputs"
+      );
+      break;
+
+    // Outputs & Probes
+    case "LEDIndicator":
+      digitalComponent = new LEDIndicator(
+        displayName,
+        inputPins,
+        outputPins,
+        "Outputs & Probes"
+      );
+      break;
+
+    // Constants & Power
+    case "VCC":
+      digitalComponent = new VCC(
+        displayName,
+        inputPins,
+        outputPins,
+        "Constants & Power"
+      );
+      break;
+    case "GND":
+      digitalComponent = new GND(
+        displayName,
+        inputPins,
+        outputPins,
+        "Constants & Power"
+      );
+      break;
+
+    default:
+      // Fallback: create a generic AND gate for unknown components
+      digitalComponent = new AndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Unknown"
+      );
+      break;
+  }
+
+  // Create and return the visual representation
+  return digitalComponent.createVisualRepresentation();
+}
+
+export function createWire(x1: number, y1: number): Wire {
+  // Start with a point, then extend it as mouse moves
+  return new Wire([x1, y1, x1, y1]);
+}
+
+//helpers:
+
+export function getPinWireStartingPoint(pin: Pin) {
+  //kept fiddling around until i found an object on line called oCoords, was going to pass it directly, but turns out it has it's own function!
+  //for an input line, they are on the left, we want ml x,y cords [middle left]
+  //for an output line, they are on the right, we want mr x,y cords [middle right]
+  //if you click on an object, you'd see how ml and mr are shown, and they are what we want
+  //minus or plus 10 pixels, bcz the the borders of the resize box are a little outside the actual object
+  const coords = pin.calcOCoords();
+  if (pin.pinType === "input") {
+    return { x: coords.ml.x + 10, y: coords.ml.y };
+  } else {
+    return { x: coords.mr.x - 10, y: coords.mr.y };
+  }
+}

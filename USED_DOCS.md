@@ -70,6 +70,22 @@ Note: will be creating the buckets themselves via Supabase dashboard, even thoug
 
 ---
 
+## SIMULATOR
+
+### FABRIC JS
+
+[https://www.youtube.com/watch?v=eSiEBH7D1mM] (honestly, this entire youtube series was used to learn fabricjs basics)
+[https://fabricjs.com/docs/] (the docs were also used)
+[https://stackoverflow.com/questions/56565640/updated-version-of-delete-button-as-control-replacement-for-object-in-fabricjs]
+[https://stackoverflow.com/questions/14971363/how-can-i-disable-scaling-points-of-canvas-elements-using-fabric-js]
+[https://fabricjs.com/docs/using-custom-properties/]
+
+These two helped me draw lines between inputs / input | output
+[https://stackoverflow.com/questions/60753858/fabric-js-line-from-point-to-point]
+[https://jsfiddle.net/77vg88mc/34/]
+
+[https://stackoverflow.com/questions/34047094/fabricjs-catch-click-on-object-inside-group]
+
 ## RANDOMS
 
 Turns out, firefox does not support datetime-local component, so I'm using a light weight library:
@@ -80,3 +96,6 @@ I first implemented the component directly, BUT was looking through the react-ho
 
 Get the MIME type of a file, for conditional uploading for bucket / drive
 [https://www.geeksforgeeks.org/javascript/javascript-webapi-file-file-type-property/]
+
+For the simulautor page, I used ResizeObserver to detect canvas container size changes, for the sidebar open and close
+[https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver]

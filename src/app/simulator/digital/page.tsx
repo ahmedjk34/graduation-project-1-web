@@ -1,0 +1,321 @@
+"use client";
+import React, { useEffect, useRef, useState } from "react";
+import { Canvas, Group } from "fabric";
+import {
+  createWire,
+  deleteActiveObjectsFromCanvas,
+  getPinWireStartingPoint,
+  initializeFabricCanvas,
+} from "@/utils/fabricJSUtils";
+import styles from "@/styles/simulation-page.module.css";
+import DigitalSideBar from "@/components/simulation/DigitalSideBar";
+import { FaBars, FaTimes } from "react-icons/fa";
+import {
+  Clock,
+  Pin,
+  Wire,
+  PushButton,
+  ToggleSwitch,
+} from "@/simulator/typeClasses";
+import {
+  SimulationState,
+  runSimulation,
+  registerGroupPins,
+  unregisterGroupPins,
+  cleanupWire,
+  removeConnectedWires,
+  updateWiresForGroup,
+} from "@/simulator/simulationHelpers";
+
+function Page() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [canvas, setCanvas] = useState<Canvas | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+
+  // Wire drawing state
+  const [isDrawingWire, setIsDrawingWire] = useState(false);
+  const [currentWire, setCurrentWire] = useState<Wire | null>(null);
+  const [wireStartPin, setWireStartPin] = useState<Pin | null>(null);
+
+  // Simulation State (refs for performance - no re-renders needed)
+  const simStateRef = useRef<SimulationState>({
+    pinMap: new Map(),
+    wires: new Set(),
+    inputDrivers: new Map(),
+  });
+  const activePushButtonRef = useRef<PushButton | null>(null);
+  const scheduledRef = useRef(false);
+  const isEvaluatingRef = useRef(false);
+
+  // Simulation trigger (debounced via requestAnimationFrame)
+  const scheduleSimulation = () => {
+    if (scheduledRef.current || !canvas) return;
+    scheduledRef.current = true;
+    requestAnimationFrame(() => {
+      scheduledRef.current = false;
+      isEvaluatingRef.current = true;
+      runSimulation(canvas, simStateRef.current);
+      isEvaluatingRef.current = false;
+    });
+  };
+
+  // Initialize the canvas
+  useEffect(() => {
+    if (canvasRef.current && containerRef.current && !canvas) {
+      const { clientWidth, clientHeight } = containerRef.current;
+      const width = clientWidth || 800;
+      const height = clientHeight || 600;
+
+      const fabricCanvas = initializeFabricCanvas(
+        canvasRef.current,
+        width,
+        height,
+        "hsl(210, 25%, 15%)"
+      );
+
+      fabricCanvas.renderAll();
+      setCanvas(fabricCanvas);
+
+      const resizeObserver = new ResizeObserver(() => {
+        if (containerRef.current && fabricCanvas) {
+          fabricCanvas.setDimensions({
+            width: containerRef.current.clientWidth,
+            height: containerRef.current.clientHeight,
+          });
+          fabricCanvas.renderAll();
+        }
+      });
+
+      resizeObserver.observe(containerRef.current);
+
+      return () => {
+        resizeObserver.disconnect();
+        fabricCanvas.dispose();
+        setCanvas(null);
+      };
+    }
+  }, []);
+
+  // Event listener for delete key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      deleteActiveObjectsFromCanvas(e, canvas);
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [canvas]);
+
+  // Pin change callback (for Clock ticks, etc.)
+  useEffect(() => {
+    Pin.onAnyPinChange = () => {
+      if (!isEvaluatingRef.current) scheduleSimulation();
+    };
+    return () => {
+      Pin.onAnyPinChange = undefined;
+    };
+  }, [canvas]);
+
+  // Canvas Event Handlers
+  useEffect(() => {
+    if (!canvas) return;
+    const state = simStateRef.current;
+
+    const cancelWireDrawing = () => {
+      if (currentWire) canvas.remove(currentWire);
+      setCurrentWire(null);
+      setWireStartPin(null);
+      setIsDrawingWire(false);
+      canvas.selection = true;
+    };
+
+    const finalizeWire = (endPin: Pin) => {
+      if (!currentWire || !wireStartPin) return;
+
+      const fromPoint = getPinWireStartingPoint(wireStartPin);
+      const toPoint = getPinWireStartingPoint(endPin);
+      currentWire.set({
+        x1: fromPoint.x,
+        y1: fromPoint.y,
+        x2: toPoint.x,
+        y2: toPoint.y,
+      });
+
+      // Use Wire's connect method instead of setWireData
+      currentWire.connect(wireStartPin.pinId, endPin.pinId);
+      state.wires.add(currentWire);
+      state.inputDrivers.set(endPin.pinId, currentWire);
+
+      setCurrentWire(null);
+      setWireStartPin(null);
+      setIsDrawingWire(false);
+      canvas.selection = true;
+      scheduleSimulation();
+    };
+
+    const handleMouseDown = (opt: any) => {
+      const subTarget = opt.subTargets?.[0];
+
+      // Clicked on a pin?
+      if (subTarget?.isPin) {
+        const pin = subTarget as Pin;
+
+        if (!isDrawingWire) {
+          // Start wire from output pin only
+          if (pin.pinType !== "output") return;
+          const { x, y } = getPinWireStartingPoint(pin);
+          const wire = createWire(x, y);
+          setCurrentWire(wire);
+          setWireStartPin(pin);
+          setIsDrawingWire(true);
+          canvas.selection = false;
+          canvas.add(wire);
+          canvas.requestRenderAll();
+          return;
+        }
+
+        // End wire on input pin
+        if (pin.pinType !== "input") {
+          cancelWireDrawing();
+          return;
+        }
+        // Block if input already has a driver
+        if (state.inputDrivers.has(pin.pinId)) {
+          cancelWireDrawing();
+          return;
+        }
+        finalizeWire(pin);
+        return;
+      }
+
+      // Clicked elsewhere while drawing? Cancel
+      if (isDrawingWire) {
+        cancelWireDrawing();
+        return;
+      }
+
+      // Component interactions
+      const component = (opt.target as any)?.digitalComponent;
+      if (!component) return;
+
+      if (component instanceof ToggleSwitch) {
+        component.toggleValue();
+        scheduleSimulation();
+      } else if (component instanceof PushButton) {
+        component.pressButton();
+        activePushButtonRef.current = component;
+        scheduleSimulation();
+      } else if (component instanceof Clock) {
+        component.isRunning ? component.stop() : component.start();
+        scheduleSimulation();
+      }
+    };
+
+    const handleMouseMove = (opt: any) => {
+      if (!isDrawingWire || !currentWire) return;
+      const pointer = opt.scenePoint ?? opt.pointer;
+      if (!pointer) return;
+      currentWire.set({ x2: pointer.x, y2: pointer.y });
+      canvas.requestRenderAll();
+    };
+
+    const handleMouseUp = () => {
+      const btn = activePushButtonRef.current;
+      if (!btn) return;
+      btn.releaseButton();
+      activePushButtonRef.current = null;
+      scheduleSimulation();
+    };
+
+    const handleObjectAdded = (e: any) => {
+      const obj = e.target;
+      if (!obj) return;
+
+      if ((obj as any).digitalComponent) {
+        registerGroupPins(obj as Group, state.pinMap);
+        const comp = (obj as any).digitalComponent;
+        if (comp instanceof Clock && !comp.isRunning) comp.start();
+        scheduleSimulation();
+      }
+      if (obj instanceof Wire) {
+        state.wires.add(obj);
+        scheduleSimulation();
+      }
+    };
+
+    const handleObjectRemoved = (e: any) => {
+      const obj = e.target;
+      if (!obj) return;
+
+      if (obj instanceof Wire) {
+        cleanupWire(obj, state);
+        scheduleSimulation();
+      }
+      if ((obj as any).digitalComponent) {
+        const comp = (obj as any).digitalComponent;
+        if (comp instanceof Clock) comp.destroy();
+        removeConnectedWires(obj as Group, canvas, state);
+        unregisterGroupPins(obj as Group, state.pinMap);
+        scheduleSimulation();
+      }
+    };
+
+    const handleObjectMoving = (e: any) => {
+      const target = e.target;
+      if (!target || !(target as any).digitalComponent) return;
+      updateWiresForGroup(target as Group, canvas, state.wires);
+    };
+
+    canvas.getObjects().forEach((obj) => {
+      if ((obj as any).digitalComponent) {
+        registerGroupPins(obj as Group, state.pinMap);
+      }
+      if (obj instanceof Wire) {
+        state.wires.add(obj);
+      }
+    });
+
+    canvas.on("mouse:down", handleMouseDown);
+    canvas.on("mouse:move", handleMouseMove);
+    canvas.on("mouse:up", handleMouseUp);
+    canvas.on("object:added", handleObjectAdded);
+    canvas.on("object:removed", handleObjectRemoved);
+    canvas.on("object:moving", handleObjectMoving);
+    canvas.on("object:modified", handleObjectMoving);
+
+    return () => {
+      canvas.off("mouse:down", handleMouseDown);
+      canvas.off("mouse:move", handleMouseMove);
+      canvas.off("mouse:up", handleMouseUp);
+      canvas.off("object:added", handleObjectAdded);
+      canvas.off("object:removed", handleObjectRemoved);
+      canvas.off("object:moving", handleObjectMoving);
+      canvas.off("object:modified", handleObjectMoving);
+    };
+  }, [canvas, isDrawingWire, currentWire, wireStartPin]);
+
+  return (
+    <div className={styles.container}>
+      <main className={styles.mainContent}>
+        <div ref={containerRef} className={styles.canvasWrapper}>
+          <canvas ref={canvasRef} />
+        </div>
+        <button
+          className={`${styles.toggleButton} ${
+            isSidebarOpen ? styles.sidebarOpen : ""
+          }`}
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+          aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+        >
+          {isSidebarOpen ? <FaTimes /> : <FaBars />}
+        </button>
+      </main>
+      <DigitalSideBar canvas={canvas} isOpen={isSidebarOpen} />
+    </div>
+  );
+}
+
+export default Page;
