@@ -1,12 +1,15 @@
 import { CreateAssignmentSchema } from "@/schema/instructor/assignment";
 import type {
+  ActivityLogEntry,
   Assignment,
   AssignmentStatus,
   Course,
   CourseStatus,
+  CourseModule,
   Profile,
   QuestionType,
   Submission,
+  SubmissionStatus,
   UserRole,
 } from "./index";
 
@@ -65,6 +68,84 @@ export interface DashboardCourseRow {
 export interface ExtendedSubmission extends Submission {
   student?: Profile;
   assignment?: Assignment & { course?: Course };
+}
+
+// Student service types
+export interface StudentEnrollmentSummary {
+  course: Course;
+  progress: number;
+  final_grade: number | null;
+}
+
+export interface StudentAssignment extends Assignment {
+  course_code: string | null | undefined;
+  course_name: string | null;
+  submission_status: SubmissionStatus | null;
+  submission_id: string | null;
+  submission_updated_at: string | null;
+}
+
+export interface StudentQuizAttemptInfo {
+  id: string;
+  started_at: string | null;
+  completed_at: string | null;
+  score: number | null;
+  max_score: number | null;
+}
+
+export interface StudentQuiz extends CourseModule {
+  course_code: string | null;
+  course_name: string | null;
+  attempt: StudentQuizAttemptInfo | null;
+  question_count: number;
+  answered_count: number;
+}
+
+export interface StudentRecentFeedbackItem {
+  kind: "assignment" | "quiz";
+  title: string;
+  course_id: string | null;
+  course_code: string | null;
+  course_name: string | null;
+  grade: number | null;
+  max_score: number | null;
+  percent: number | null;
+  feedback: string | null;
+  date: string;
+  submission_id: string | null;
+  quiz_id: string | null;
+}
+
+export interface StudentResumeAssignmentItem {
+  submission_id: string;
+  assignment_id: string;
+  course_id: string | null;
+  title: string;
+  course_code: string | null;
+  course_name: string | null;
+  updated_at: string | null;
+}
+
+export interface StudentResumeQuizItem {
+  attempt_id: string;
+  quiz_id: string;
+  course_id: string | null;
+  title: string;
+  course_code: string | null;
+  course_name: string | null;
+  answered_count: number;
+  question_count: number;
+  started_at: string | null;
+}
+
+export interface StudentDashboardData {
+  enrollments: StudentEnrollmentSummary[];
+  assignments: StudentAssignment[];
+  quizzes: StudentQuiz[];
+  recentFeedback: StudentRecentFeedbackItem[];
+  resumeAssignments: StudentResumeAssignmentItem[];
+  resumeQuizzes: StudentResumeQuizItem[];
+  activities: ActivityLogEntry[];
 }
 
 //Auth service types
