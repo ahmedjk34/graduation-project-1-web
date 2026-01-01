@@ -148,6 +148,11 @@ export interface StudentDashboardData {
   activities: ActivityLogEntry[];
 }
 
+export interface StudentCalendarData {
+  assignments: StudentAssignment[];
+  quizzes: StudentQuiz[];
+}
+
 //Auth service types
 
 export interface JWTProfile {
