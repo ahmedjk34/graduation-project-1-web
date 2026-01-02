@@ -1,7 +1,8 @@
 // I spent 3 mins naming this file bc I am bad at naming things lol
 
 import type { SubmissionStatus } from "@/types";
-import type { StudentQuiz } from "@/types/serviceTypes";
+import type { StudentCourseDetail, StudentQuiz } from "@/types/serviceTypes";
+import { formatDate, parseDate } from "./generalUtils";
 
 // STATUS TYPES
 
@@ -55,4 +56,41 @@ export function getQuizAction(
   const startsAt = quiz.starts_at ? new Date(quiz.starts_at) : null;
   if (startsAt && now.getTime() < startsAt.getTime()) return "View Details";
   return "Start";
+}
+
+// More student stuff
+
+export type CourseModuleItem = StudentCourseDetail["modules"][number];
+
+type QuizEvent = {
+  eventDate: Date;
+  label: "opens" | "closes";
+};
+
+export function getModuleScheduleLabel(module: CourseModuleItem) {
+  const scheduleParts: string[] = [];
+  if (module.starts_at) {
+    scheduleParts.push(`Opens ${formatDate(module.starts_at)}`);
+  }
+  if (module.ends_at) {
+    scheduleParts.push(`Closes ${formatDate(module.ends_at)}`);
+  }
+  return scheduleParts.length > 0 ? scheduleParts.join(" | ") : "Self-paced";
+}
+
+export function getQuizEvent(quiz: StudentQuiz, now: Date): QuizEvent | null {
+  const startsAt = parseDate(quiz.starts_at);
+  const endsAt = parseDate(quiz.ends_at);
+
+  if (startsAt && now < startsAt) {
+    return { eventDate: startsAt, label: "opens" };
+  }
+  if (endsAt) {
+    return { eventDate: endsAt, label: "closes" };
+  }
+  if (startsAt) {
+    return { eventDate: startsAt, label: "opens" };
+  }
+
+  return null;
 }

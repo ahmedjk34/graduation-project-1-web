@@ -8,14 +8,13 @@ import { Footer } from "@/components/layout/Footer";
 import { useAuth } from "@/context/AuthContext";
 import styles from "@/styles/student-courses.module.css";
 import type { StudentCourseOverview } from "@/types/serviceTypes";
-import { formatDate, formatRelativeTime } from "@/utils/generalUtils";
+import {
+  formatDate,
+  formatNumericGrade,
+  formatRelativeTime,
+} from "@/utils/generalUtils";
 import { numericToLetterGrade } from "@/utils/uiUtils";
 import { LuBookOpen, LuChevronRight, LuSearch } from "react-icons/lu";
-
-function formatNumericGrade(value: number) {
-  const rounded = Math.round(value * 100) / 100;
-  return rounded.toString();
-}
 
 export default function StudentCourses() {
   const [courses, setCourses] = useState<StudentCourseOverview[]>([]);

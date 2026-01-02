@@ -85,3 +85,18 @@ export function formatTime(dateString?: string | null): string {
     timeZone: "Asia/Hebron",
   });
 }
+
+export function clampNumber(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function formatNumericGrade(value: number) {
+  const rounded = Math.round(value * 100) / 100;
+  return rounded.toString();
+}
+
+export function parseDate(value?: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
