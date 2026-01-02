@@ -8,6 +8,7 @@ import type {
   CourseModule,
   Profile,
   QuestionType,
+  SlideDeck,
   Submission,
   SubmissionStatus,
   UserRole,
@@ -151,6 +152,58 @@ export interface StudentDashboardData {
 export interface StudentCalendarData {
   assignments: StudentAssignment[];
   quizzes: StudentQuiz[];
+}
+
+export type StudentCourseEventLabel = "due" | "opens" | "closes";
+
+export interface StudentCourseNextEvent {
+  kind: "assignment" | "quiz";
+  title: string;
+  date: string;
+  label: StudentCourseEventLabel;
+}
+
+export interface StudentCourseOverview {
+  // Course fields (flat from view)
+  student_id: string;
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  semester: string | null;
+  instructor_id: string;
+  status: CourseStatus;
+  created_at: string;
+  updated_at: string;
+  student_count: number;
+  total_assignments: number;
+  // Enrollment fields
+  progress: number;
+  final_grade: number | null;
+  // Instructor fields
+  instructor_name: string | null;
+  instructor_email: string | null;
+  // Computed fields
+  next_event: StudentCourseNextEvent | null;
+  has_overdue: boolean;
+  is_new: boolean;
+}
+
+export interface StudentCourseInstructorInfo {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+}
+
+export interface StudentCourseDetail {
+  course: Course;
+  progress: number;
+  final_grade: number | null;
+  instructor: StudentCourseInstructorInfo | null;
+  modules: CourseModule[];
+  assignments: StudentAssignment[];
+  quizzes: StudentQuiz[];
+  slide_decks: SlideDeck[];
 }
 
 //Auth service types

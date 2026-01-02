@@ -3,6 +3,9 @@
 import { createAnonClient } from "@/lib/supabase/server";
 import type {
   StudentCalendarData,
+  StudentCourseDetail,
+  StudentCourseOverview,
+  StudentCourseNextEvent,
   StudentDashboardData,
 } from "@/types/serviceTypes";
 
@@ -53,5 +56,106 @@ export async function getStudentCalendarData(
   return {
     assignments: dashboardData.assignments,
     quizzes: dashboardData.quizzes,
+  };
+}
+
+export async function getStudentCoursesOverview(
+  studentId: string
+): Promise<StudentCourseOverview[]> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  const supabase = await createAnonClient();
+  const { data, error } = await supabase
+    .from("student_course_overview")
+    .select("*")
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error("Error fetching student courses: " + error.message);
+  }
+
+  return data as StudentCourseOverview[];
+}
+
+export async function getStudentCourseDetail(
+  studentId: string,
+  courseId: string
+): Promise<StudentCourseDetail> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  // Use existing view that already has course + enrollment + instructor_name + instructor_email
+  const { data: courseOverview, error: courseError } = await supabase
+    .from("student_course_overview")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error fetching course: " + courseError.message);
+  }
+
+  if (!courseOverview) {
+    throw new Error("Course not found or student not enrolled");
+  }
+
+  // Get modules and slide decks in parallel
+  const [modulesResult, decksResult] = await Promise.all([
+    supabase
+      .from("course_modules")
+      .select("*")
+      .eq("course_id", courseId)
+      .eq("status", "Published")
+      .order("order_index", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: true }),
+
+    supabase
+      .from("slide_decks")
+      .select("*")
+      .eq("course_id", courseId)
+      .order("uploaded_at", { ascending: false }),
+  ]);
+
+  if (modulesResult.error) {
+    throw new Error("Error fetching modules: " + modulesResult.error.message);
+  }
+
+  if (decksResult.error) {
+    throw new Error("Error fetching slide decks: " + decksResult.error.message);
+  }
+
+  // Use dashboard RPC which [NOT EFFICIENTLY TBH] gets assignments + quizzes [will replace it later. when i create assignment / quizzes pages and respective functions]
+  const dashboardData = await getStudentDashboardData(studentId);
+  const assignments = dashboardData.assignments.filter(
+    (assignment) => assignment.course_id === courseId
+  );
+  const quizzes = dashboardData.quizzes.filter(
+    (quiz) => quiz.course_id === courseId
+  );
+
+  return {
+    course: courseOverview,
+    progress: courseOverview.progress,
+    final_grade: courseOverview.final_grade,
+    instructor: {
+      id: courseOverview.instructor_id,
+      full_name: courseOverview.instructor_name,
+      email: courseOverview.instructor_email,
+    },
+    modules: modulesResult.data,
+    assignments,
+    quizzes,
+    slide_decks: decksResult.data,
   };
 }

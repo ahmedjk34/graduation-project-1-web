@@ -190,11 +190,9 @@ DECLARE
 	result JSONB;
 BEGIN
 	WITH active_courses AS (
-		SELECT cwc.*, ce.progress, ce.final_grade
-		FROM public.courses_with_counts cwc
-		JOIN public.course_enrollments ce ON ce.course_id = cwc.id
-		WHERE ce.student_id = p_student_id
-		  AND cwc.status = 'active'
+		SELECT *
+		FROM public.student_course_overview sco
+		WHERE sco.student_id = p_student_id
 	),
 	assignments_with_submission AS (
 		SELECT
@@ -363,7 +361,15 @@ BEGIN
 			(
 				SELECT jsonb_agg(
 					jsonb_build_object(
-						'course', to_jsonb(ac) - 'progress' - 'final_grade',
+						'course',
+						to_jsonb(ac)
+						  - 'student_id'
+						  - 'progress'
+						  - 'final_grade'
+						  - 'instructor_name'
+						  - 'has_overdue'
+						  - 'is_new'
+						  - 'next_event',
 						'progress', ac.progress,
 						'final_grade', ac.final_grade
 					)
