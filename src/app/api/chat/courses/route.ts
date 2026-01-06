@@ -1,4 +1,5 @@
 import { getInstructorCoursesData } from "@/services/instructorService";
+import { getStudentCoursesOverview } from "@/services/studentService";
 import { Course } from "@/types";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -18,9 +19,7 @@ export async function GET(request: NextRequest) {
     //Fetch the courses related based on user type
     let courses: Course[] = [];
     if (userRole === "student") {
-      //TODO: implement student courses fetch
-      //   courses = await getStudentCoursesData(userId);
-      courses = [];
+      courses = await getStudentCoursesOverview(userId);
     } else if (userRole === "instructor") {
       courses = await getInstructorCoursesData(userId);
     } else {
