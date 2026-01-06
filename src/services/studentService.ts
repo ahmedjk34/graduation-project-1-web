@@ -2,11 +2,11 @@
 
 import { createAnonClient } from "@/lib/supabase/server";
 import type {
+  StudentAssignmentDetailData,
   StudentCalendarData,
   StudentCourseAssignmentsData,
   StudentCourseDetail,
   StudentCourseOverview,
-  StudentCourseNextEvent,
   StudentDashboardData,
 } from "@/types/serviceTypes";
 
@@ -200,5 +200,52 @@ export async function getStudentCourseAssignments(
   return {
     course,
     assignments,
+  };
+}
+
+export async function getStudentAssignmentDetail(
+  studentId: string,
+  courseId: string,
+  assignmentId: string
+): Promise<StudentAssignmentDetailData> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!assignmentId) {
+    throw new Error("assignmentId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data: assignment, error } = await supabase
+    .from("student_assignments_with_submission")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("course_id", courseId)
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error("Error fetching assignment detail: " + error.message);
+  }
+
+  if (!assignment || !assignment.id) {
+    throw new Error("Assignment not found or student not enrolled");
+  }
+
+  const course = {
+    id: courseId,
+    code: assignment?.course_code ?? null,
+    name: assignment?.course_name ?? null,
+  };
+
+  return {
+    course,
+    assignment,
   };
 }

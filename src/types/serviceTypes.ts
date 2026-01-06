@@ -83,6 +83,10 @@ export interface StudentAssignment extends Assignment {
   course_name: string | null;
   submission_status: SubmissionStatus | null;
   submission_id: string | null;
+  submission_content?: string | null;
+  submission_attachment_url?: string | null;
+  submission_circuit_id?: string | null;
+  submission_created_at?: string | null;
   submission_updated_at: string | null;
   submission_submitted_at?: string | null;
   submission_graded_at?: string | null;
@@ -219,6 +223,11 @@ export interface StudentCourseAssignmentsCourse {
 export interface StudentCourseAssignmentsData {
   course: StudentCourseAssignmentsCourse | null;
   assignments: StudentAssignment[];
+}
+
+export interface StudentAssignmentDetailData {
+  course: StudentCourseAssignmentsCourse | null;
+  assignment: StudentAssignment | null;
 }
 
 //Auth service types
