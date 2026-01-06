@@ -206,3 +206,161 @@ JOIN public.assignments a
   ON a.id = s.assignment_id
 JOIN public.courses c
   ON c.id = a.course_id;
+
+
+
+-- Okay, so I think I will use this like everywhere 
+-- It will simplify the RPC function first of all (I tried reading it and got a seizure, AI can really be a great tool sometimes Imagine I had to write that)
+-- Also it will make /courses easier to do and design for my vision
+-- Also obviously super useful for /course/:id 
+-- SO YEAH, this should have basically everything we need in one place without complex joins
+-- It includes next upcoming event (assignment due or quiz open/close), overdue flag, enrollment info, and course stats
+CREATE OR REPLACE VIEW public.student_course_overview AS
+WITH base AS (
+  SELECT
+    ce.student_id,
+    cwc.*,
+    ce.progress,
+    ce.final_grade,
+    p.full_name AS instructor_name,
+    p.email AS instructor_email
+  FROM public.course_enrollments ce
+  JOIN public.courses_with_counts cwc ON cwc.id = ce.course_id
+  LEFT JOIN public.profiles p ON p.id = cwc.instructor_id
+  WHERE cwc.status = 'active'
+),
+assignment_events AS (
+  SELECT
+    b.student_id,
+    b.id AS course_id,
+    'assignment'::TEXT AS kind,
+    a.title AS title,
+    a.due_date AS event_date,
+    'due'::TEXT AS label,
+    (a.due_date < NOW()) AS is_overdue
+  FROM base b
+  JOIN public.assignments a ON a.course_id = b.id
+  LEFT JOIN public.submissions s
+    ON s.assignment_id = a.id
+   AND s.student_id = b.student_id
+  WHERE a.status = 'published'
+    AND a.due_date IS NOT NULL
+    AND (s.status IS NULL OR s.status NOT IN ('submitted', 'graded'))
+),
+quiz_events AS (
+  SELECT
+    b.student_id,
+    b.id AS course_id,
+    'quiz'::TEXT AS kind,
+    m.title AS title,
+    CASE
+      WHEN m.starts_at IS NOT NULL AND m.starts_at > NOW() THEN m.starts_at
+      WHEN m.ends_at IS NOT NULL THEN m.ends_at
+      ELSE NULL
+    END AS event_date,
+    CASE
+      WHEN m.starts_at IS NOT NULL AND m.starts_at > NOW() THEN 'opens'
+      WHEN m.ends_at IS NOT NULL THEN 'closes'
+      ELSE NULL
+    END AS label,
+    (m.ends_at IS NOT NULL AND m.ends_at < NOW()) AS is_overdue
+  FROM base b
+  JOIN public.course_modules m ON m.course_id = b.id
+  LEFT JOIN public.quiz_attempts qa
+    ON qa.module_id = m.id
+   AND qa.student_id = b.student_id
+  WHERE m.type = 'Quiz'
+    AND m.status = 'Published'
+    AND qa.completed_at IS NULL
+),
+all_events AS (
+  SELECT * FROM assignment_events
+  UNION ALL
+  SELECT * FROM quiz_events
+),
+overdue_flags AS (
+  SELECT
+    student_id,
+    course_id,
+    BOOL_OR(is_overdue) AS has_overdue
+  FROM all_events
+  GROUP BY student_id, course_id
+)
+SELECT
+  b.student_id,
+  b.id,
+  b.code,
+  b.name,
+  b.description,
+  b.semester,
+  b.instructor_id,
+  b.status,
+  b.created_at,
+  b.updated_at,
+  b.student_count,
+  b.total_assignments,
+  b.progress,
+  b.final_grade,
+  b.instructor_name,
+  b.instructor_email,
+  COALESCE(of1.has_overdue, false) AS has_overdue,
+  (b.created_at >= NOW() - INTERVAL '7 days') AS is_new,
+  (
+    SELECT jsonb_build_object(
+      'kind', e.kind,
+      'title', e.title,
+      'date', e.event_date,
+      'label', e.label
+    )
+    FROM all_events e
+    WHERE e.student_id = b.student_id
+      AND e.course_id = b.id
+      AND e.event_date IS NOT NULL
+      AND e.event_date >= NOW()
+    ORDER BY e.event_date ASC
+    LIMIT 1
+  ) AS next_event
+FROM base b
+LEFT JOIN overdue_flags of1
+  ON of1.student_id = b.student_id
+ AND of1.course_id = b.id;
+
+
+-- Student assignments with submission info (per enrolled student)
+-- Course metadata is limited to code and name for assignment lists
+CREATE OR REPLACE VIEW public.student_assignments_with_submission AS
+SELECT
+  ce.student_id,
+  ce.course_id AS course_id,
+  c.code AS course_code,
+  c.name AS course_name,
+  a.id,
+  a.title,
+  a.description,
+  a.instructions,
+  a.due_date,
+  a.max_points,
+  a.status,
+  a.template_id,
+  a.created_at,
+  a.updated_at,
+  a.attachment_url,
+  s.status AS submission_status,
+  s.id AS submission_id,
+  s.content AS submission_content,
+  s.attachment_url AS submission_attachment_url,
+  s.circuit_id AS submission_circuit_id,
+  s.created_at AS submission_created_at,
+  s.updated_at AS submission_updated_at,
+  s.submitted_at AS submission_submitted_at,
+  s.graded_at AS submission_graded_at,
+  s.grade AS submission_grade,
+  s.feedback AS submission_feedback
+FROM public.course_enrollments ce
+JOIN public.courses c ON c.id = ce.course_id
+LEFT JOIN public.assignments a
+  ON a.course_id = ce.course_id
+ AND a.status = 'published'
+LEFT JOIN public.submissions s
+  ON s.assignment_id = a.id
+ AND s.student_id = ce.student_id;

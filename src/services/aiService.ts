@@ -6,6 +6,7 @@ import {
   AutoGradeSubmissionResult,
   GeneratedRAGQuiz,
 } from "@/types/serviceTypes";
+import { truncateText } from "@/utils/generalUtils";
 
 const BASE_SERVER_URL = "http://localhost:5000";
 
@@ -34,10 +35,7 @@ function buildConversationContext(
     recentMessages.forEach((msg) => {
       const roleLabel = msg.role === "USER" ? "User" : "AI";
       // Truncate very long messages to avoid overwhelming the context
-      const content =
-        msg.content.length > 500
-          ? msg.content.substring(0, 500) + "..."
-          : msg.content;
+      const content = truncateText(msg.content, 500);
       contextParts.push(`${roleLabel}: ${content}`);
     });
     contextParts.push(""); // Empty line separator

@@ -12,6 +12,7 @@ import {
   deleteChat,
 } from "@/services/chatService";
 import { Message } from "@/types";
+import { truncateText } from "@/utils/generalUtils";
 
 export async function POST(request: NextRequest) {
   try {
@@ -44,8 +45,7 @@ export async function POST(request: NextRequest) {
     // If no chatId and user is authenticated, create a new chat
     if (!currentChatId && userId) {
       // Generate chat name from first message (truncate to 50 chars)
-      const chatName =
-        message.length > 50 ? message.substring(0, 50) + "..." : message;
+      const chatName = truncateText(message, 50);
       const newChat = await createChat(userId, chatName);
       currentChatId = newChat.id;
     }

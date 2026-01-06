@@ -178,6 +178,294 @@ END;
 $$;
 
 -- function 2
+-- Student dashboard overview
+CREATE OR REPLACE FUNCTION public.get_student_dashboard_overview(
+	p_student_id UUID
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+	result JSONB;
+BEGIN
+	WITH active_courses AS (
+		SELECT *
+		FROM public.student_course_overview sco
+		WHERE sco.student_id = p_student_id
+	),
+	assignments_with_submission AS (
+		SELECT
+			a.*,
+			c.code AS course_code,
+			c.name AS course_name,
+			s.status AS submission_status,
+			s.id AS submission_id,
+			s.updated_at AS submission_updated_at
+		FROM public.assignments a
+		JOIN active_courses c ON c.id = a.course_id
+		LEFT JOIN public.submissions s
+		  ON s.assignment_id = a.id
+		 AND s.student_id = p_student_id
+		WHERE a.status = 'published'
+	),
+	quiz_modules AS (
+		SELECT
+			m.*,
+			c.code AS course_code,
+			c.name AS course_name
+		FROM public.course_modules m
+		JOIN active_courses c ON c.id = m.course_id
+		WHERE m.type = 'Quiz'
+		  AND m.status = 'Published'
+	),
+	quiz_attempts AS (
+		SELECT qa.*
+		FROM public.quiz_attempts qa
+		JOIN quiz_modules qm ON qm.id = qa.module_id
+		WHERE qa.student_id = p_student_id
+	),
+	question_counts AS (
+		SELECT qq.module_id, COUNT(*)::INT AS question_count
+		FROM public.quiz_questions qq
+		JOIN quiz_modules qm ON qm.id = qq.module_id
+		GROUP BY qq.module_id
+	),
+	answered_counts AS (
+		SELECT qa.attempt_id, COUNT(*)::INT AS answered_count
+		FROM public.quiz_answers qa
+		JOIN quiz_attempts at ON at.id = qa.attempt_id
+		GROUP BY qa.attempt_id
+	),
+	quiz_rows AS (
+		SELECT
+			qm.*,
+			qa.id AS attempt_id,
+			qa.started_at,
+			qa.completed_at,
+			qa.score,
+			qa.max_score,
+			COALESCE(qc.question_count, 0) AS question_count,
+			COALESCE(ac.answered_count, 0) AS answered_count
+		FROM quiz_modules qm
+		LEFT JOIN quiz_attempts qa ON qa.module_id = qm.id
+		LEFT JOIN question_counts qc ON qc.module_id = qm.id
+		LEFT JOIN answered_counts ac ON ac.attempt_id = qa.id
+	),
+	assignment_feedback AS (
+		SELECT
+			'assignment'::TEXT AS kind,
+			a.title AS title,
+			c.id AS course_id,
+			c.code AS course_code,
+			c.name AS course_name,
+			s.grade AS grade,
+			a.max_points AS max_score,
+			NULL::INT AS percent,
+			s.feedback AS feedback,
+			COALESCE(s.graded_at, s.updated_at, s.created_at) AS date,
+			s.id AS submission_id,
+			NULL::UUID AS quiz_id
+		FROM public.submissions s
+		JOIN public.assignments a ON a.id = s.assignment_id
+		JOIN public.courses c ON c.id = a.course_id
+		WHERE s.student_id = p_student_id
+		  AND s.status = 'graded'
+		  AND s.graded_at >= NOW() - INTERVAL '7 days'
+	),
+	quiz_feedback AS (
+		SELECT
+			'quiz'::TEXT AS kind,
+			qm.title AS title,
+			qm.course_id AS course_id,
+			qm.course_code AS course_code,
+			qm.course_name AS course_name,
+			qa.score AS grade,
+			qa.max_score AS max_score,
+			CASE
+				WHEN qa.score IS NOT NULL
+				  AND qa.max_score IS NOT NULL
+				  AND qa.max_score <> 0
+				THEN ROUND((qa.score / qa.max_score) * 100)
+				ELSE NULL
+			END AS percent,
+			NULL::TEXT AS feedback,
+			qa.completed_at AS date,
+			NULL::UUID AS submission_id,
+			qm.id AS quiz_id
+		FROM quiz_attempts qa
+		JOIN quiz_modules qm ON qm.id = qa.module_id
+		WHERE qa.completed_at IS NOT NULL
+		  AND qa.completed_at >= NOW() - INTERVAL '7 days'
+	),
+	recent_feedback AS (
+		SELECT * FROM assignment_feedback
+		UNION ALL
+		SELECT * FROM quiz_feedback
+		ORDER BY date DESC
+		LIMIT 7
+	),
+	resume_assignments AS (
+		SELECT
+			s.id AS submission_id,
+			a.id AS assignment_id,
+			c.id AS course_id,
+			a.title AS title,
+			c.code AS course_code,
+			c.name AS course_name,
+			s.updated_at AS updated_at
+		FROM public.submissions s
+		JOIN public.assignments a ON a.id = s.assignment_id
+		JOIN public.courses c ON c.id = a.course_id
+		WHERE s.student_id = p_student_id
+		  AND s.status = 'in_progress'
+		ORDER BY s.updated_at DESC
+		LIMIT 5
+	),
+	resume_quizzes AS (
+		SELECT
+			qr.attempt_id AS attempt_id,
+			qr.id AS quiz_id,
+			qr.course_id AS course_id,
+			qr.title AS title,
+			qr.course_code AS course_code,
+			qr.course_name AS course_name,
+			qr.answered_count AS answered_count,
+			qr.question_count AS question_count,
+			qr.started_at AS started_at
+		FROM quiz_rows qr
+		WHERE qr.attempt_id IS NOT NULL
+		  AND qr.completed_at IS NULL
+	),
+	activity_rows AS (
+		SELECT
+			al.id AS activity_id,
+			al.activity_type,
+			al.description,
+			al.user_id,
+			al.course_id,
+			al.assignment_id,
+			al.template_id,
+			al.created_at,
+			c.code AS course_code,
+			c.name AS course_name
+		FROM public.activity_log al
+		LEFT JOIN public.courses c ON c.id = al.course_id
+		WHERE al.user_id = p_student_id
+		ORDER BY al.created_at DESC
+		LIMIT 12
+	)
+	SELECT jsonb_build_object(
+		'enrollments',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'course',
+						to_jsonb(ac)
+						  - 'student_id'
+						  - 'progress'
+						  - 'final_grade'
+						  - 'instructor_name'
+						  - 'has_overdue'
+						  - 'is_new'
+						  - 'next_event',
+						'progress', ac.progress,
+						'final_grade', ac.final_grade
+					)
+					ORDER BY ac.created_at DESC
+				)
+				FROM active_courses ac
+			),
+			'[]'::jsonb
+		),
+		'assignments',
+		COALESCE(
+			(
+				SELECT jsonb_agg(to_jsonb(aws) ORDER BY aws.due_date)
+				FROM assignments_with_submission aws
+			),
+			'[]'::jsonb
+		),
+		'quizzes',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'id', qr.id,
+						'course_id', qr.course_id,
+						'title', qr.title,
+						'type', qr.type,
+						'status', qr.status,
+						'content', qr.content,
+						'order_index', qr.order_index,
+						'created_at', qr.created_at,
+						'updated_at', qr.updated_at,
+						'attachment_url', qr.attachment_url,
+						'starts_at', qr.starts_at,
+						'ends_at', qr.ends_at,
+						'template_id', qr.template_id,
+						'course_code', qr.course_code,
+						'course_name', qr.course_name,
+						'attempt',
+						CASE
+							WHEN qr.attempt_id IS NULL THEN NULL
+							ELSE jsonb_build_object(
+								'id', qr.attempt_id,
+								'started_at', qr.started_at,
+								'completed_at', qr.completed_at,
+								'score', qr.score,
+								'max_score', qr.max_score
+							)
+						END,
+						'question_count', qr.question_count,
+						'answered_count', qr.answered_count
+					)
+					ORDER BY qr.starts_at NULLS LAST, qr.created_at DESC
+				)
+				FROM quiz_rows qr
+			),
+			'[]'::jsonb
+		),
+		'recentFeedback',
+		COALESCE(
+			(
+				SELECT jsonb_agg(to_jsonb(rf) ORDER BY rf.date DESC)
+				FROM recent_feedback rf
+			),
+			'[]'::jsonb
+		),
+		'resumeAssignments',
+		COALESCE(
+			(
+				SELECT jsonb_agg(to_jsonb(ra) ORDER BY ra.updated_at DESC)
+				FROM resume_assignments ra
+			),
+			'[]'::jsonb
+		),
+		'resumeQuizzes',
+		COALESCE(
+			(
+				SELECT jsonb_agg(to_jsonb(rq) ORDER BY rq.started_at DESC)
+				FROM resume_quizzes rq
+			),
+			'[]'::jsonb
+		),
+		'activities',
+		COALESCE(
+			(
+				SELECT jsonb_agg(to_jsonb(ar) ORDER BY ar.created_at DESC)
+				FROM activity_rows ar
+			),
+			'[]'::jsonb
+		)
+	) INTO result;
+
+	RETURN result;
+END;
+$$;
+
+-- function 3
 -- Admin Analytics Dashboard - One-shot fetch for all analytics data
 CREATE OR REPLACE FUNCTION public.get_admin_analytics()
 RETURNS JSONB

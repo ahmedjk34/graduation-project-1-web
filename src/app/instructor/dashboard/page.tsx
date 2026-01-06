@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { Carousel } from "@/components/ui/Carousel";
+import { CourseCard } from "@/components/ui/CourseCard";
+import courseCardStyles from "@/components/ui/CourseCard.module.css";
 import styles from "@/styles/instructor-dashboard.module.css";
 import {
   LuBookOpen,
@@ -13,8 +16,6 @@ import {
   LuClock,
   LuCheck,
   LuTriangle,
-  LuChevronLeft,
-  LuChevronRight,
   LuArrowRight,
 } from "react-icons/lu";
 import axios from "axios";
@@ -37,11 +38,7 @@ export default function InstructorDashboard() {
   const [activityHeight, setActivityHeight] = useState<number | undefined>(
     undefined
   );
-  const [showCoursesArrows, setShowCoursesArrows] = useState(false);
-  const [showAssignmentsArrows, setShowAssignmentsArrows] = useState(false);
 
-  const coursesRef = useRef<HTMLDivElement>(null);
-  const assignmentsRef = useRef<HTMLDivElement>(null);
   const mainColumnRef = useRef<HTMLDivElement>(null);
 
   const { user } = useAuth();
@@ -63,7 +60,7 @@ export default function InstructorDashboard() {
 
   useEffect(() => {
     if (!instructorId) return;
-    
+
     const fetchData = async () => {
       try {
         setIsLoading(true);
@@ -95,19 +92,6 @@ export default function InstructorDashboard() {
       } else {
         setActivityHeight(undefined);
       }
-
-      // Check if carousels need arrows
-      if (coursesRef.current) {
-        setShowCoursesArrows(
-          coursesRef.current.scrollWidth > coursesRef.current.clientWidth
-        );
-      }
-      if (assignmentsRef.current) {
-        setShowAssignmentsArrows(
-          assignmentsRef.current.scrollWidth >
-            assignmentsRef.current.clientWidth
-        );
-      }
     };
 
     const timer = setTimeout(updateLayout, 100);
@@ -117,18 +101,6 @@ export default function InstructorDashboard() {
       clearTimeout(timer);
     };
   }, [isLoading, courses.length, assignments.length]);
-
-  const scrollCarousel = (
-    ref: React.RefObject<HTMLDivElement | null>,
-    direction: "left" | "right"
-  ) => {
-    if (ref.current) {
-      ref.current.scrollBy({
-        left: direction === "left" ? -340 : 340,
-        behavior: "smooth",
-      });
-    }
-  };
 
   return (
     <div className={styles.page}>
@@ -198,82 +170,42 @@ export default function InstructorDashboard() {
           <div className={styles.contentLayout}>
             <div className={styles.mainColumn} ref={mainColumnRef}>
               {/* Active Courses */}
-              <section className={styles.carouselSection}>
-                <div className={styles.sectionHeader}>
-                  <h2 className={styles.sectionTitle}>Active Courses</h2>
-                  <div className={styles.carouselControls}>
-                    {showCoursesArrows && (
-                      <>
-                        <button
-                          onClick={() => scrollCarousel(coursesRef, "left")}
-                          className={styles.carouselButton}
-                          aria-label="Scroll left"
-                        >
-                          <LuChevronLeft size={20} />
-                        </button>
-                        <button
-                          onClick={() => scrollCarousel(coursesRef, "right")}
-                          className={styles.carouselButton}
-                          aria-label="Scroll right"
-                        >
-                          <LuChevronRight size={20} />
-                        </button>
-                      </>
-                    )}
-                    <Link
-                      href="/instructor/courses"
-                      className={styles.viewAllLink}
-                    >
-                      View All <LuArrowRight size={16} />
-                    </Link>
+              <Carousel
+                title={<h2 className={styles.sectionTitle}>Active Courses</h2>}
+                actions={
+                  <Link
+                    href="/instructor/courses"
+                    className={styles.viewAllLink}
+                  >
+                    View All <LuArrowRight size={16} />
+                  </Link>
+                }
+                itemCount={courses.length}
+                isLoading={isLoading}
+                scrollStep={340}
+              >
+                {courses.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    variant="instructor"
+                    code={course.code}
+                    name={course.name}
+                    href={`/instructor/courses/${course.id}`}
+                    studentCount={course.student_count ?? 0}
+                    assignmentCount={course.total_assignments ?? 0}
+                  />
+                ))}
+                {courses.length === 0 && !isLoading && (
+                  <div className={styles.emptyState}>
+                    <LuBookOpen size={48} />
+                    <p>No active courses found.</p>
                   </div>
-                </div>
-                <div className={styles.carouselContainer} ref={coursesRef}>
-                  {courses.map((course) => (
-                    <div key={course.id} className={styles.courseCard}>
-                      <div className={styles.courseBanner}>
-                        <div className={styles.courseBannerOverlay} />
-                        <span className={styles.courseCodeTag}>
-                          {course.code}
-                        </span>
-                      </div>
-                      <div className={styles.courseBody}>
-                        <h3 className={styles.courseName}>{course.name}</h3>
-                        <div className={styles.courseStats}>
-                          <div className={styles.courseStatItem}>
-                            <LuUsers size={14} />
-                            <span>{course.student_count ?? 0} Students</span>
-                          </div>
-                          <div className={styles.courseStatItem}>
-                            <LuBookOpen size={14} />
-                            <span>
-                              {course.total_assignments ?? 0} Assignments
-                            </span>
-                          </div>
-                        </div>
-                        <div className={styles.courseFooter}>
-                          <Link
-                            href={`/instructor/courses/${course.id}`}
-                            className={styles.manageButton}
-                          >
-                            Manage Course
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {courses.length === 0 && !isLoading && (
-                    <div className={styles.emptyState}>
-                      <LuBookOpen size={48} />
-                      <p>No active courses found.</p>
-                    </div>
-                  )}
-                </div>
-              </section>
+                )}
+              </Carousel>
 
               {/* Needs Review */}
-              <section className={styles.carouselSection}>
-                <div className={styles.sectionHeader}>
+              <Carousel
+                title={
                   <div className={styles.titleWrapper}>
                     <h2 className={styles.sectionTitle}>Needs Review</h2>
                     {assignments.length > 0 && (
@@ -282,79 +214,55 @@ export default function InstructorDashboard() {
                       </span>
                     )}
                   </div>
-                  <div className={styles.carouselControls}>
-                    {showAssignmentsArrows && (
-                      <>
-                        <button
-                          onClick={() => scrollCarousel(assignmentsRef, "left")}
-                          className={styles.carouselButton}
-                          aria-label="Scroll left"
+                }
+                itemCount={assignments.length}
+                isLoading={isLoading}
+                scrollStep={340}
+              >
+                {assignments.map((assignment) => (
+                  <div
+                    key={assignment.id}
+                    className={`${courseCardStyles.courseCard} ${courseCardStyles.assignmentCard}`}
+                  >
+                    <div className={courseCardStyles.courseBanner}>
+                      <div className={courseCardStyles.courseBannerOverlay} />
+                      <span className={courseCardStyles.dueTag}>
+                        Due {formatDate(assignment.due_date)}
+                      </span>
+                    </div>
+                    <div className={courseCardStyles.courseBody}>
+                      <h3 className={courseCardStyles.courseName}>
+                        {assignment.title}
+                      </h3>
+                      <p className={courseCardStyles.assignmentCourseCode}>
+                        {assignment.course_code ?? "Unknown Course"}
+                      </p>
+                      <div className={courseCardStyles.courseStats}>
+                        <div
+                          className={`${courseCardStyles.courseStatItem} ${courseCardStyles.urgentStat}`}
                         >
-                          <LuChevronLeft size={20} />
-                        </button>
-                        <button
-                          onClick={() =>
-                            scrollCarousel(assignmentsRef, "right")
-                          }
-                          className={styles.carouselButton}
-                          aria-label="Scroll right"
+                          <LuTriangle size={14} />
+                          <span>{assignment.ungraded_count ?? 0} Ungraded</span>
+                        </div>
+                      </div>
+                      <div className={courseCardStyles.courseFooter}>
+                        <Link
+                          href={`/instructor/courses/${assignment.course_id}/assignments/${assignment.id}`}
+                          className={`${courseCardStyles.actionButton} ${courseCardStyles.actionButtonGrade}`}
                         >
-                          <LuChevronRight size={20} />
-                        </button>
-                      </>
-                    )}
+                          Grade Now
+                        </Link>
+                      </div>
+                    </div>
                   </div>
-                </div>
-                <div className={styles.carouselContainer} ref={assignmentsRef}>
-                  {assignments.map((assignment) => (
-                    <div
-                      key={assignment.id}
-                      className={`${styles.courseCard} ${styles.assignmentCard}`}
-                    >
-                      <div
-                        className={`${styles.courseBanner} ${styles.assignmentBanner}`}
-                      >
-                        <div className={styles.courseBannerOverlay} />
-                        <span className={styles.dueTag}>
-                          Due {formatDate(assignment.due_date)}
-                        </span>
-                      </div>
-                      <div className={styles.courseBody}>
-                        <h3 className={styles.courseName}>
-                          {assignment.title}
-                        </h3>
-                        <p className={styles.assignmentCourseCode}>
-                          {assignment.course_code ?? "Unknown Course"}
-                        </p>
-                        <div className={styles.courseStats}>
-                          <div
-                            className={`${styles.courseStatItem} ${styles.urgentStat}`}
-                          >
-                            <LuTriangle size={14} />
-                            <span>
-                              {assignment.ungraded_count ?? 0} Ungraded
-                            </span>
-                          </div>
-                        </div>
-                        <div className={styles.courseFooter}>
-                          <Link
-                            href={`/instructor/courses/${assignment.course_id}/assignments/${assignment.id}`}
-                            className={`${styles.manageButton} ${styles.gradeButton}`}
-                          >
-                            Grade Now
-                          </Link>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {assignments.length === 0 && !isLoading && (
-                    <div className={styles.emptyState}>
-                      <LuCheck size={48} />
-                      <p>All assignments graded!</p>
-                    </div>
-                  )}
-                </div>
-              </section>
+                ))}
+                {assignments.length === 0 && !isLoading && (
+                  <div className={styles.emptyState}>
+                    <LuCheck size={48} />
+                    <p>All assignments graded!</p>
+                  </div>
+                )}
+              </Carousel>
             </div>
 
             {/* Activity Sidebar */}

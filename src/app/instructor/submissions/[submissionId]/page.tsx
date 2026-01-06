@@ -138,7 +138,9 @@ export default function InstructorSubmissionDetail() {
 
       setGrade(suggestedGrade);
       setFeedback(suggestedFeedback);
-      setAutoGradeMessage("Auto-grade suggestion ready. Review then Save Grade.");
+      setAutoGradeMessage(
+        "Auto-grade suggestion ready. Review then Save Grade."
+      );
     } catch (error) {
       console.error("Failed to auto-grade submission:", error);
       setAutoGradeError("Failed to auto-grade submission.");

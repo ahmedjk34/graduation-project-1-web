@@ -1,0 +1,251 @@
+"use server";
+
+import { createAnonClient } from "@/lib/supabase/server";
+import type {
+  StudentAssignmentDetailData,
+  StudentCalendarData,
+  StudentCourseAssignmentsData,
+  StudentCourseDetail,
+  StudentCourseOverview,
+  StudentDashboardData,
+} from "@/types/serviceTypes";
+
+export async function getStudentDashboardData(
+  studentId: string
+): Promise<StudentDashboardData> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase.rpc("get_student_dashboard_overview", {
+    p_student_id: studentId,
+  });
+
+  if (error) {
+    throw new Error("Error fetching student dashboard data: " + error.message);
+  }
+
+  if (!data) {
+    return {
+      enrollments: [],
+      assignments: [],
+      quizzes: [],
+      recentFeedback: [],
+      resumeAssignments: [],
+      resumeQuizzes: [],
+      activities: [],
+    };
+  }
+
+  return data as StudentDashboardData;
+}
+
+//listen, is this efficient? no
+// is it new years and im bored as fuck? yes.
+// I'm like about to be 21
+// IF I need student assignments and quizzes in the same page, I might make an efficient function  for this. hm.
+// but like the sql is kind of annoying, hm, take all the course ids from course_enrollement where the id = student id
+// then, fetch all assignments & quizzes in array of course id
+// do it later plz
+// TODO: DELETE THESE COMMENTS BEFORE DISCUSSION WITH DR Haya
+export async function getStudentCalendarData(
+  studentId: string
+): Promise<StudentCalendarData> {
+  const dashboardData = await getStudentDashboardData(studentId);
+  return {
+    assignments: dashboardData.assignments,
+    quizzes: dashboardData.quizzes,
+  };
+}
+
+export async function getStudentCoursesOverview(
+  studentId: string
+): Promise<StudentCourseOverview[]> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  const supabase = await createAnonClient();
+  const { data, error } = await supabase
+    .from("student_course_overview")
+    .select("*")
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error("Error fetching student courses: " + error.message);
+  }
+
+  return data as StudentCourseOverview[];
+}
+
+export async function getStudentCourseDetail(
+  studentId: string,
+  courseId: string
+): Promise<StudentCourseDetail> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  // Use existing view that already has course + enrollment + instructor_name + instructor_email
+  const { data: courseOverview, error: courseError } = await supabase
+    .from("student_course_overview")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error fetching course: " + courseError.message);
+  }
+
+  if (!courseOverview) {
+    throw new Error("Course not found or student not enrolled");
+  }
+
+  // Get modules and slide decks in parallel
+  const [modulesResult, decksResult] = await Promise.all([
+    supabase
+      .from("course_modules")
+      .select("*")
+      .eq("course_id", courseId)
+      .eq("status", "Published")
+      .order("order_index", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: true }),
+
+    supabase
+      .from("slide_decks")
+      .select("*")
+      .eq("course_id", courseId)
+      .order("uploaded_at", { ascending: false }),
+  ]);
+
+  if (modulesResult.error) {
+    throw new Error("Error fetching modules: " + modulesResult.error.message);
+  }
+
+  if (decksResult.error) {
+    throw new Error("Error fetching slide decks: " + decksResult.error.message);
+  }
+
+  // Use dashboard RPC which [NOT EFFICIENTLY TBH] gets assignments + quizzes [will replace it later. when i create assignment / quizzes pages and respective functions]
+  const dashboardData = await getStudentDashboardData(studentId);
+  const assignments = dashboardData.assignments.filter(
+    (assignment) => assignment.course_id === courseId
+  );
+  const quizzes = dashboardData.quizzes.filter(
+    (quiz) => quiz.course_id === courseId
+  );
+
+  return {
+    course: courseOverview,
+    progress: courseOverview.progress,
+    final_grade: courseOverview.final_grade,
+    instructor: {
+      id: courseOverview.instructor_id,
+      full_name: courseOverview.instructor_name,
+      email: courseOverview.instructor_email,
+    },
+    modules: modulesResult.data,
+    assignments,
+    quizzes,
+    slide_decks: decksResult.data,
+  };
+}
+
+export async function getStudentCourseAssignments(
+  studentId: string,
+  courseId: string
+): Promise<StudentCourseAssignmentsData> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data: assignments, error: assignmentsError } = await supabase
+    .from("student_assignments_with_submission")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("course_id", courseId)
+    .order("due_date", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (assignmentsError) {
+    throw new Error("Error fetching assignments: " + assignmentsError.message);
+  }
+
+  if (assignments.length === 0) {
+    throw new Error("Course not found or student not enrolled");
+  }
+
+  const course = {
+    id: courseId,
+    code: assignments[0]?.course_code ?? null,
+    name: assignments[0]?.course_name ?? null,
+  };
+
+  return {
+    course,
+    assignments,
+  };
+}
+
+export async function getStudentAssignmentDetail(
+  studentId: string,
+  courseId: string,
+  assignmentId: string
+): Promise<StudentAssignmentDetailData> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!assignmentId) {
+    throw new Error("assignmentId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data: assignment, error } = await supabase
+    .from("student_assignments_with_submission")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("course_id", courseId)
+    .eq("id", assignmentId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error("Error fetching assignment detail: " + error.message);
+  }
+
+  if (!assignment || !assignment.id) {
+    throw new Error("Assignment not found or student not enrolled");
+  }
+
+  const course = {
+    id: courseId,
+    code: assignment?.course_code ?? null,
+    name: assignment?.course_name ?? null,
+  };
+
+  return {
+    course,
+    assignment,
+  };
+}
