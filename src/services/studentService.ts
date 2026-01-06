@@ -3,6 +3,7 @@
 import { createAnonClient } from "@/lib/supabase/server";
 import type {
   StudentCalendarData,
+  StudentCourseAssignmentsData,
   StudentCourseDetail,
   StudentCourseOverview,
   StudentCourseNextEvent,
@@ -157,5 +158,47 @@ export async function getStudentCourseDetail(
     assignments,
     quizzes,
     slide_decks: decksResult.data,
+  };
+}
+
+export async function getStudentCourseAssignments(
+  studentId: string,
+  courseId: string
+): Promise<StudentCourseAssignmentsData> {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data: assignments, error: assignmentsError } = await supabase
+    .from("student_assignments_with_submission")
+    .select("*")
+    .eq("student_id", studentId)
+    .eq("course_id", courseId)
+    .order("due_date", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (assignmentsError) {
+    throw new Error("Error fetching assignments: " + assignmentsError.message);
+  }
+
+  if (assignments.length === 0) {
+    throw new Error("Course not found or student not enrolled");
+  }
+
+  const course = {
+    id: courseId,
+    code: assignments[0]?.course_code ?? null,
+    name: assignments[0]?.course_name ?? null,
+  };
+
+  return {
+    course,
+    assignments,
   };
 }

@@ -324,3 +324,39 @@ FROM base b
 LEFT JOIN overdue_flags of1
   ON of1.student_id = b.student_id
  AND of1.course_id = b.id;
+
+
+-- Student assignments with submission info (per enrolled student)
+-- Course metadata is limited to code and name for assignment lists
+CREATE OR REPLACE VIEW public.student_assignments_with_submission AS
+SELECT
+  ce.student_id,
+  ce.course_id AS course_id,
+  c.code AS course_code,
+  c.name AS course_name,
+  a.id,
+  a.title,
+  a.description,
+  a.instructions,
+  a.due_date,
+  a.max_points,
+  a.status,
+  a.template_id,
+  a.created_at,
+  a.updated_at,
+  a.attachment_url,
+  s.status AS submission_status,
+  s.id AS submission_id,
+  s.updated_at AS submission_updated_at,
+  s.submitted_at AS submission_submitted_at,
+  s.graded_at AS submission_graded_at,
+  s.grade AS submission_grade,
+  s.feedback AS submission_feedback
+FROM public.course_enrollments ce
+JOIN public.courses c ON c.id = ce.course_id
+LEFT JOIN public.assignments a
+  ON a.course_id = ce.course_id
+ AND a.status = 'published'
+LEFT JOIN public.submissions s
+  ON s.assignment_id = a.id
+ AND s.student_id = ce.student_id;

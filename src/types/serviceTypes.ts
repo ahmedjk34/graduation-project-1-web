@@ -84,6 +84,10 @@ export interface StudentAssignment extends Assignment {
   submission_status: SubmissionStatus | null;
   submission_id: string | null;
   submission_updated_at: string | null;
+  submission_submitted_at?: string | null;
+  submission_graded_at?: string | null;
+  submission_grade?: number | null;
+  submission_feedback?: string | null;
 }
 
 export interface StudentQuizAttemptInfo {
@@ -204,6 +208,17 @@ export interface StudentCourseDetail {
   assignments: StudentAssignment[];
   quizzes: StudentQuiz[];
   slide_decks: SlideDeck[];
+}
+
+export interface StudentCourseAssignmentsCourse {
+  id: string;
+  code: string | null;
+  name: string | null;
+}
+
+export interface StudentCourseAssignmentsData {
+  course: StudentCourseAssignmentsCourse | null;
+  assignments: StudentAssignment[];
 }
 
 //Auth service types
