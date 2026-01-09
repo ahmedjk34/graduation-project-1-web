@@ -5,6 +5,7 @@ import { deleteActiveObjectsFromCanvas } from "@/utils/fabricJSUtils";
 import { setupCanvas } from "@/simulator/shared/canvasSetup";
 import styles from "@/styles/simulation-page.module.css";
 import { FaBars, FaTimes } from "react-icons/fa";
+import ElectricalSideBar from "@/components/simulation/ElectricalSideBar";
 
 function Page() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -56,7 +57,7 @@ function Page() {
           {isSidebarOpen ? <FaTimes /> : <FaBars />}
         </button>
       </main>
-      {/* Sidebar will be added rn js wait I have a work meeting rn */}
+      <ElectricalSideBar canvas={canvas} isOpen={isSidebarOpen} />
     </div>
   );
 }
