@@ -5,8 +5,8 @@ import {
   createWire,
   deleteActiveObjectsFromCanvas,
   getPinWireStartingPoint,
-  initializeFabricCanvas,
 } from "@/utils/fabricJSUtils";
+import { setupCanvas } from "@/simulator/shared/canvasSetup";
 import styles from "@/styles/simulation-page.module.css";
 import DigitalSideBar from "@/components/simulation/DigitalSideBar";
 import { FaBars, FaTimes } from "react-icons/fa";
@@ -63,35 +63,14 @@ function Page() {
   // Initialize the canvas
   useEffect(() => {
     if (canvasRef.current && containerRef.current && !canvas) {
-      const { clientWidth, clientHeight } = containerRef.current;
-      const width = clientWidth || 800;
-      const height = clientHeight || 600;
-
-      const fabricCanvas = initializeFabricCanvas(
-        canvasRef.current,
-        width,
-        height,
-        "hsl(210, 25%, 15%)"
+      const { canvas: fabricCanvas, cleanup } = setupCanvas(
+        canvasRef,
+        containerRef
       );
-
-      fabricCanvas.renderAll();
       setCanvas(fabricCanvas);
 
-      const resizeObserver = new ResizeObserver(() => {
-        if (containerRef.current && fabricCanvas) {
-          fabricCanvas.setDimensions({
-            width: containerRef.current.clientWidth,
-            height: containerRef.current.clientHeight,
-          });
-          fabricCanvas.renderAll();
-        }
-      });
-
-      resizeObserver.observe(containerRef.current);
-
       return () => {
-        resizeObserver.disconnect();
-        fabricCanvas.dispose();
+        cleanup();
         setCanvas(null);
       };
     }
