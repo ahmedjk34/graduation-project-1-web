@@ -1,4 +1,4 @@
-import { ComponentGenericInfo } from "@/simulator/constants";
+import { ComponentGenericInfo } from "@/simulator/digital/constants";
 import {
   Pin,
   Wire,
@@ -12,7 +12,7 @@ import {
   LEDIndicator,
   VCC,
   GND,
-} from "@/simulator/typeClasses";
+} from "@/simulator/digital/typeClasses";
 import { Canvas, Group, Rect, Text, Textbox } from "fabric";
 
 export function initializeFabricCanvas(

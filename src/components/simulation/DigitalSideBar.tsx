@@ -3,7 +3,7 @@ import React from "react";
 import styles from "@/styles/simulation-page.module.css";
 import { Canvas } from "fabric";
 import { createComponent } from "@/utils/fabricJSUtils";
-import { COMPONENTS_MAP } from "@/simulator/constants";
+import { COMPONENTS_MAP } from "@/simulator/digital/constants";
 
 interface SideBarProps {
   isOpen: boolean;

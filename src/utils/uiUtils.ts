@@ -1,4 +1,4 @@
-import { LogicValue } from "@/simulator/typeClasses";
+import { LogicValue } from "@/simulator/digital/typeClasses";
 
 export function numericToLetterGrade(
   numeric: number | null | undefined

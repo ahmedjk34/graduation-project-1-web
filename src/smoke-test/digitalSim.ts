@@ -1,7 +1,7 @@
 //This fill will literaly be the simplest and straight forward way of testing the digital simulator functionalities as we build it
 // Yes, tests will be written with AI ;)
 
-import { AndGate, NotGate, OrGate, Pin } from "@/simulator/typeClasses";
+import { AndGate, NotGate, OrGate, Pin } from "@/simulator/digital/typeClasses";
 function AndGateTest() {
   console.log("Testing AND Gate with all input combinations:\n");
 
@@ -97,7 +97,11 @@ function NotGateTest() {
 
 // TESTS FOR INPUTS
 
-import { ToggleSwitch, PushButton, Clock } from "@/simulator/typeClasses";
+import {
+  ToggleSwitch,
+  PushButton,
+  Clock,
+} from "@/simulator/digital/typeClasses";
 
 function ToggleSwitchTest() {
   console.log("\nTesting ToggleSwitch:\n");
@@ -208,7 +212,7 @@ function ClockTest() {
 })();
 
 // OUTPUT TESTS
-import { LEDIndicator } from "@/simulator/typeClasses";
+import { LEDIndicator } from "@/simulator/digital/typeClasses";
 
 function LEDIndicatorTest() {
   console.log("\nTesting LEDIndicator:\n");
@@ -237,7 +241,7 @@ function LEDIndicatorTest() {
 })();
 
 // TEST FOR CONSTANTS AND POWER
-import { VCC, GND } from "@/simulator/typeClasses";
+import { VCC, GND } from "@/simulator/digital/typeClasses";
 
 function VCCGNDTest() {
   console.log("\nTesting VCC and GND:\n");

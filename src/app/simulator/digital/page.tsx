@@ -16,7 +16,7 @@ import {
   Wire,
   PushButton,
   ToggleSwitch,
-} from "@/simulator/typeClasses";
+} from "@/simulator/digital/typeClasses";
 import {
   SimulationState,
   runSimulation,
@@ -25,7 +25,7 @@ import {
   cleanupWire,
   removeConnectedWires,
   updateWiresForGroup,
-} from "@/simulator/simulationHelpers";
+} from "@/simulator/digital/simulationHelpers";
 
 function Page() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
