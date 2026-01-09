@@ -60,6 +60,23 @@ export abstract class ElectricalComponent extends Rect {
     this.name = name;
   }
 
+  // This will be used to get all the data we need to simulate [kind of evaluate equivalent in dig]
+  // Like, we use this to 'get current status' of the component aka evaluate the component
+  // Yes it does not directly change a state, but it's used to get data needed for state change and then we push to py backend
+  abstract extractData(): any;
+
+  // This function was actually implemented after I did some spaghetti 10 if statements LMAO.
+  // Sometimes really gotta think. sometimes
+  getNodes(): number[] {
+    const nodes: number[] = [];
+    this.connectionPoints.forEach((cp) => {
+      if (cp.nodeId !== null && cp.nodeId !== undefined) {
+        nodes.push(cp.nodeId);
+      }
+    });
+    return nodes;
+  }
+
   createVisualRepresentation(
     x: number = 100,
     y: number = 100,
@@ -155,6 +172,17 @@ export class VoltageSource extends ElectricalComponent {
 
     this.voltage = voltage;
   }
+
+  extractData() {
+    const fromNode = this.connectionPoints[0]?.nodeId ?? this.fromNode ?? 1;
+    const toNode = this.connectionPoints[1]?.nodeId ?? this.toNode ?? 0;
+    return {
+      name: this.name,
+      from: fromNode,
+      to: toNode,
+      voltage: this.voltage,
+    };
+  }
 }
 
 export class Ground extends ElectricalComponent {
@@ -175,6 +203,11 @@ export class Ground extends ElectricalComponent {
     // Ground is always node 0
     this.toNode = 0;
     this.connectionPoints[0].setNodeId(0);
+  }
+
+  extractData() {
+    // Ground doesn't need to be included in extraction, it's handled via node 0
+    return null;
   }
 }
 
@@ -202,6 +235,17 @@ export class Resistor extends ElectricalComponent {
 
     this.resistance = resistance;
   }
+
+  extractData() {
+    const fromNode = this.connectionPoints[0]?.nodeId ?? this.fromNode ?? 1;
+    const toNode = this.connectionPoints[1]?.nodeId ?? this.toNode ?? 2;
+    return {
+      name: this.name,
+      from: fromNode,
+      to: toNode,
+      resistance: this.resistance,
+    };
+  }
 }
 
 export class Capacitor extends ElectricalComponent {
@@ -226,6 +270,17 @@ export class Capacitor extends ElectricalComponent {
     });
 
     this.capacitance = capacitance;
+  }
+
+  extractData() {
+    const fromNode = this.connectionPoints[0]?.nodeId ?? this.fromNode ?? 1;
+    const toNode = this.connectionPoints[1]?.nodeId ?? this.toNode ?? 2;
+    return {
+      name: this.name,
+      from: fromNode,
+      to: toNode,
+      capacitance: this.capacitance,
+    };
   }
 }
 
@@ -253,6 +308,17 @@ export class Diode extends ElectricalComponent {
 
     this.model = model;
   }
+
+  extractData() {
+    const fromNode = this.connectionPoints[0]?.nodeId ?? this.fromNode ?? 1;
+    const toNode = this.connectionPoints[1]?.nodeId ?? this.toNode ?? 2;
+    return {
+      name: this.name,
+      from: fromNode,
+      to: toNode,
+      model: this.model,
+    };
+  }
 }
 
 export class BJT_NPN extends ElectricalComponent {
@@ -279,5 +345,19 @@ export class BJT_NPN extends ElectricalComponent {
     });
 
     this.model = model;
+  }
+
+  extractData() {
+    const collector = this.connectionPoints[0]?.nodeId ?? 1;
+    const base = this.connectionPoints[1]?.nodeId ?? 2;
+    const emitter = this.connectionPoints[2]?.nodeId ?? 0;
+    return {
+      name: this.name,
+      type: this.transistorType,
+      collector,
+      base,
+      emitter,
+      model: this.model,
+    };
   }
 }
