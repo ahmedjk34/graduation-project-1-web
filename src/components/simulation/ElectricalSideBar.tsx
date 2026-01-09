@@ -3,6 +3,7 @@ import React from "react";
 import styles from "@/styles/simulation-page.module.css";
 import { Canvas } from "fabric";
 import { ELECTRICAL_COMPONENTS } from "@/simulator/electrical/constants";
+import { createElectricalComponent } from "@/simulator/electrical/componentFactory";
 
 interface SideBarProps {
   isOpen: boolean;
@@ -12,7 +13,9 @@ interface SideBarProps {
 export default function ElectricalSideBar({ isOpen, canvas }: SideBarProps) {
   const addComponent = (component: any) => {
     if (canvas) {
-      console.log("Component to add:", component);
+      const componentToAdd = createElectricalComponent(component);
+      canvas.add(componentToAdd);
+      canvas.renderAll();
     } else {
       console.log("Canvas not initialized");
     }
