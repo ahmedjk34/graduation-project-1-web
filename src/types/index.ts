@@ -189,6 +189,7 @@ export interface ActivityLogEntry {
   course_id: string | null; // UUID
   assignment_id: string | null; // UUID
   template_id: string | null; // UUID
+  module_id: string | null; // UUID
   activity_type: string; // NOT NULL
   description: string; // NOT NULL
   created_at: string; // TIMESTAMPTZ NOT NULL
