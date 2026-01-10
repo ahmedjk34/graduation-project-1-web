@@ -7,8 +7,112 @@ import type {
   StudentQuiz,
   StudentCourseOverview,
 } from "@/types/serviceTypes";
-import { formatRelativeTime, formatDate, parseDate } from "./generalUtils";
-import { formatGradeLabel } from "./uiUtils";
+import {
+  formatRelativeTime,
+  formatDate,
+  parseDate,
+  clampNumber,
+  formatTimeAgo,
+  truncateText,
+} from "./generalUtils";
+import {
+  formatGradeLabel,
+  formatAssignmentGrade,
+  formatLateDuration,
+} from "./uiUtils";
+
+// ============================================================================
+// SHARED HELPERS
+// ============================================================================
+
+function formatEventTimeLabel(
+  date: Date,
+  now: Date,
+  eventType: "due" | "opens" | "closes"
+): string {
+  const relative = formatRelativeTime(date, now);
+
+  if (relative.isOverdue) {
+    switch (eventType) {
+      case "due":
+        return `Overdue by ${relative.label}`;
+      case "opens":
+        return `Opened ${relative.label} ago`;
+      case "closes":
+        return `Closed ${relative.label} ago`;
+    }
+  } else {
+    switch (eventType) {
+      case "due":
+        return `Due in ${relative.label}`;
+      case "opens":
+        return `Opens in ${relative.label}`;
+      case "closes":
+        return `Closes in ${relative.label}`;
+    }
+  }
+}
+
+function getAssignmentActionInfo(
+  status: ItemStatus,
+  submissionStatus: SubmissionStatus | null,
+  isOverdue: boolean
+): { label: string; secondary: boolean } {
+  if (submissionStatus === "graded") {
+    return { label: "View Feedback", secondary: true };
+  }
+
+  if (submissionStatus === "submitted") {
+    return { label: "View Submission", secondary: true };
+  }
+
+  if (submissionStatus === "in_progress") {
+    return { label: "Continue", secondary: false };
+  }
+
+  if (isOverdue) {
+    return { label: "Submit Late", secondary: false };
+  }
+
+  return { label: "Start", secondary: false };
+}
+
+function getAssignmentHref(
+  assignment: StudentAssignment,
+  courseId: string
+): string {
+  const assignmentHref = `/student/courses/${courseId}/assignments/${assignment.id}`;
+  if (assignment.submission_id) {
+    return `/student/submissions/${assignment.submission_id}`;
+  }
+  return assignmentHref;
+}
+
+function getModuleActionInfo(
+  module: CourseModuleItem,
+  quiz: StudentQuiz | null,
+  courseId: string,
+  now: Date
+): { actionLabel: string; actionHref: string } {
+  let actionLabel = "Open";
+  let actionHref = getModuleHref(courseId, module.type, module.id);
+
+  if (module.type === "Assignment") {
+    actionLabel = "View assignments";
+    actionHref = `/student/courses/${courseId}/assignments`;
+  } else if (quiz) {
+    const resolvedStatus = quiz ? getQuizStatus(quiz, now) : null;
+    if (resolvedStatus) {
+      actionLabel = getQuizAction(quiz, now, resolvedStatus);
+      actionHref =
+        resolvedStatus === "completed"
+          ? `/student/courses/${courseId}/quizzes/${module.id}/results`
+          : `/student/courses/${courseId}/quizzes/${module.id}`;
+    }
+  }
+
+  return { actionLabel, actionHref };
+}
 
 // STATUS TYPES
 
@@ -47,6 +151,7 @@ export type AssignmentCardData = {
   statusLabel: string;
   actionLabel: string;
   actionHref: string;
+  actionSecondary: boolean;
   timeLabel: string;
   dateLabel: string;
 };
@@ -237,25 +342,15 @@ export function getNextDueContent(nextDue: NextDueCandidate | null) {
     };
   }
   const now = new Date();
-  const relative = formatRelativeTime(nextDue.date, now);
-  const prefix =
-    nextDue.label === "due"
-      ? "Due"
-      : nextDue.label === "opens"
-      ? "Opens"
-      : "Closes";
-  const timeLabel = relative.isOverdue
-    ? nextDue.label === "due"
-      ? `Overdue by ${relative.label}`
-      : `${prefix} ${relative.label} ago`
-    : `${prefix} in ${relative.label}`;
+  const timeLabel = formatEventTimeLabel(nextDue.date, now, nextDue.label);
+  const isOverdue = formatRelativeTime(nextDue.date, now).isOverdue;
 
   return {
     title: `${nextDue.kind === "assignment" ? "Assignment" : "Quiz"}: ${
       nextDue.title
     }`,
     meta: `${timeLabel} - ${formatDate(nextDue.date.toISOString())}`,
-    isOverdue: relative.isOverdue,
+    isOverdue,
   };
 }
 
@@ -307,20 +402,12 @@ export function buildModuleTimeline(
     }
 
     // Compute action
-    let actionLabel = "Open";
-    let actionHref = getModuleHref(courseId, module.type, module.id);
-
-    if (module.type === "Assignment") {
-      actionLabel = "View assignments";
-      actionHref = `/student/courses/${courseId}/assignments`;
-    } else if (quiz) {
-      const resolvedStatus = quizStatus ?? getQuizStatus(quiz, now);
-      actionLabel = getQuizAction(quiz, now, resolvedStatus);
-      actionHref =
-        resolvedStatus === "completed"
-          ? `/student/courses/${courseId}/quizzes/${module.id}/results`
-          : `/student/courses/${courseId}/quizzes/${module.id}`;
-    }
+    const { actionLabel, actionHref } = getModuleActionInfo(
+      module,
+      quiz,
+      courseId,
+      now
+    );
 
     return {
       id: module.id,
@@ -372,28 +459,18 @@ export function buildAssignmentCard(
       ? statusClasses.overdue
       : statusClasses.upcoming;
 
-  const statusLabel =
-    submissionStatus === "submitted"
-      ? "Submitted"
-      : submissionStatus === "graded"
-      ? "Graded"
-      : submissionStatus === "in_progress"
-      ? "Draft saved"
-      : status === "overdue"
-      ? "Overdue"
-      : "Not started";
+  const isOverdue = dueDate ? dueDate.getTime() < now.getTime() : false;
+  const statusLabel = getAssignmentStatusLabel(
+    submissionStatus ?? "not_started",
+    isOverdue
+  );
 
-  const actionLabel = getAssignmentAction(status, submissionStatus);
-  const actionHref =
-    status === "completed" && assignment.submission_id
-      ? `/student/submissions/${assignment.submission_id}`
-      : `/student/courses/${courseId}/assignments/${assignment.id}`;
+  const { label: actionLabel, secondary: actionSecondary } =
+    getAssignmentActionInfo(status, submissionStatus, isOverdue);
+  const actionHref = getAssignmentHref(assignment, courseId);
 
-  const relative = dueDate ? formatRelativeTime(dueDate, now) : null;
-  const timeLabel = relative
-    ? relative.isOverdue
-      ? `Overdue by ${relative.label}`
-      : `Due in ${relative.label}`
+  const timeLabel = dueDate
+    ? formatEventTimeLabel(dueDate, now, "due")
     : "No due date";
   const dateLabel = dueDate
     ? formatDate(assignment.due_date ?? "")
@@ -405,6 +482,7 @@ export function buildAssignmentCard(
     statusLabel,
     actionLabel,
     actionHref,
+    actionSecondary,
     timeLabel,
     dateLabel,
   };
@@ -456,14 +534,7 @@ export function buildQuizSummary(
       ? `/student/courses/${courseId}/quizzes/${quiz.id}/results`
       : `/student/courses/${courseId}/quizzes/${quiz.id}`;
 
-  const relative = formatRelativeTime(eventDate, now);
-  const timeLabel = relative.isOverdue
-    ? label === "opens"
-      ? `Opened ${relative.label} ago`
-      : `Closed ${relative.label} ago`
-    : label === "opens"
-    ? `Opens in ${relative.label}`
-    : `Closes in ${relative.label}`;
+  const timeLabel = formatEventTimeLabel(eventDate, now, label);
 
   return {
     total,
@@ -482,6 +553,249 @@ export function buildQuizSummary(
           : "Questions TBD",
     },
   };
+}
+
+// ASSIGNMENT STATUS LABELS AND CLASSES
+
+export function getAssignmentStatusLabel(
+  submissionStatus: SubmissionStatus,
+  isOverdue: boolean
+): string {
+  if (submissionStatus === "graded") return "Graded";
+  if (submissionStatus === "submitted") return "Submitted";
+  if (submissionStatus === "in_progress") return "Draft saved";
+  if (isOverdue) return "Overdue";
+  return "Not started";
+}
+
+export function getAssignmentStatusClass(
+  submissionStatus: SubmissionStatus,
+  isOverdue: boolean,
+  statusClasses: {
+    completed: string;
+    overdue: string;
+    inProgress: string;
+    notStarted: string;
+    submitted: string;
+    graded: string;
+  }
+): string {
+  if (
+    isOverdue &&
+    submissionStatus !== "submitted" &&
+    submissionStatus !== "graded"
+  ) {
+    return statusClasses.overdue;
+  }
+  switch (submissionStatus) {
+    case "in_progress":
+      return statusClasses.inProgress;
+    case "submitted":
+      return statusClasses.submitted;
+    case "graded":
+      return statusClasses.graded;
+    default:
+      return statusClasses.notStarted;
+  }
+}
+
+// ASSIGNMENT PROGRESS CALCULATION
+
+export function calculateAssignmentProgress(
+  dueDate: Date | null,
+  createdAt: Date | null,
+  now: Date
+): number | null {
+  if (!dueDate) return null;
+  const start = createdAt ?? now;
+  const total = dueDate.getTime() - start.getTime();
+  if (total <= 0) {
+    return dueDate.getTime() <= now.getTime() ? 0 : 100;
+  }
+  const remaining = dueDate.getTime() - now.getTime();
+  const percent = (remaining / total) * 100;
+  return clampNumber(Math.round(percent), 0, 100);
+}
+
+// ASSIGNMENT METADATA BUILDER
+
+export type AssignmentMetaData = {
+  assignment: StudentAssignment;
+  submissionStatus: SubmissionStatus;
+  statusLabel: string;
+  statusClass: string;
+  timeLabel: string;
+  dueTimestamp: number;
+  isOverdue: boolean;
+  isDueSoon: boolean;
+  isCompleted: boolean;
+  progressPercent: number | null;
+  actionLabel: string;
+  actionHref: string;
+  actionSecondary: boolean;
+  gradeLabel: string;
+  lateLabel: string | null;
+  draftLabel: string | null;
+  summaryText: string | null;
+};
+
+export function buildAssignmentMeta(
+  assignment: StudentAssignment,
+  courseId: string,
+  statusClasses: {
+    completed: string;
+    overdue: string;
+    inProgress: string;
+    notStarted: string;
+    submitted: string;
+    graded: string;
+  }
+): AssignmentMetaData {
+  const now = new Date();
+  const submissionStatus = assignment.submission_status ?? "not_started";
+  const dueDate = parseDate(assignment.due_date);
+  const createdAt = parseDate(assignment.created_at);
+  const timeMeta = dueDate ? formatRelativeTime(dueDate, now) : null;
+  const isOverdue = Boolean(timeMeta?.isOverdue);
+  const isDueSoon = Boolean(timeMeta?.isDueSoon);
+  const isCompleted =
+    submissionStatus === "submitted" || submissionStatus === "graded";
+
+  const timelineStatus = dueDate
+    ? getAssignmentStatus(dueDate, submissionStatus, now)
+    : isCompleted
+    ? "completed"
+    : "upcoming";
+
+  const timeLabel = dueDate
+    ? formatEventTimeLabel(dueDate, now, "due")
+    : "Self-paced";
+
+  const progressPercent = calculateAssignmentProgress(dueDate, createdAt, now);
+
+  const { label, secondary } = getAssignmentActionInfo(
+    timelineStatus,
+    submissionStatus,
+    isOverdue
+  );
+  const href = getAssignmentHref(assignment, courseId);
+
+  const gradeLabel =
+    submissionStatus === "graded" && assignment.submission_grade !== null
+      ? formatAssignmentGrade(
+          assignment.submission_grade,
+          assignment.max_points
+        )
+      : submissionStatus === "submitted"
+      ? "Pending"
+      : "—";
+
+  const submittedAt = parseDate(assignment.submission_submitted_at ?? null);
+  const lateLabel =
+    dueDate && submittedAt
+      ? formatLateDuration(dueDate, submittedAt) || null
+      : null;
+
+  const draftLabel =
+    submissionStatus === "in_progress"
+      ? `Last saved ${formatTimeAgo(assignment.submission_updated_at)}`
+      : null;
+
+  const summarySource = assignment.description || assignment.instructions || "";
+  const summaryText = summarySource ? truncateText(summarySource, 160) : null;
+
+  return {
+    assignment,
+    submissionStatus,
+    statusLabel: getAssignmentStatusLabel(submissionStatus, isOverdue),
+    statusClass: getAssignmentStatusClass(
+      submissionStatus,
+      isOverdue,
+      statusClasses
+    ),
+    timeLabel: timelineStatus === "completed" ? "Completed" : timeLabel,
+    dueTimestamp: dueDate ? dueDate.getTime() : Number.POSITIVE_INFINITY,
+    isOverdue,
+    isDueSoon,
+    isCompleted,
+    progressPercent,
+    actionLabel: label,
+    actionHref: href,
+    actionSecondary: secondary,
+    gradeLabel,
+    lateLabel,
+    draftLabel,
+    summaryText,
+  };
+}
+
+// ============================================================================
+// ASSIGNMENT PAGE HELPERS
+// ============================================================================
+
+export function buildAssignmentPageData(
+  assignments: StudentAssignment[],
+  courseId: string,
+  statusClasses: {
+    completed: string;
+    overdue: string;
+    inProgress: string;
+    notStarted: string;
+    submitted: string;
+    graded: string;
+  }
+) {
+  const assignmentMeta = assignments.map((assignment) =>
+    buildAssignmentMeta(assignment, courseId, statusClasses)
+  );
+
+  const overdueCount = assignmentMeta.filter(
+    (item) => item.isOverdue && !item.isCompleted
+  ).length;
+
+  const completedCount = assignmentMeta.filter(
+    (item) =>
+      item.submissionStatus === "submitted" ||
+      item.submissionStatus === "graded"
+  ).length;
+
+  return {
+    assignmentMeta,
+    overdueCount,
+    completedCount,
+  };
+}
+
+export function filterAndSortAssignments(
+  assignmentMeta: AssignmentMetaData[],
+  search: string,
+  statusFilter: "all" | SubmissionStatus,
+  timeFilter: "all" | "upcoming" | "overdue"
+): AssignmentMetaData[] {
+  const searchValue = search.trim().toLowerCase();
+
+  return assignmentMeta
+    .filter((item) => {
+      if (statusFilter === "all") return true;
+      return item.submissionStatus === statusFilter;
+    })
+    .filter((item) => {
+      if (timeFilter === "all") return true;
+      if (timeFilter === "overdue") return item.isOverdue;
+      if (timeFilter === "upcoming")
+        return !item.isOverdue && !item.isCompleted;
+      return true;
+    })
+    .filter((item) => {
+      if (!searchValue) return true;
+      return item.assignment.title.toLowerCase().includes(searchValue);
+    })
+    .sort((a, b) => {
+      if (a.isOverdue !== b.isOverdue) {
+        return a.isOverdue ? -1 : 1;
+      }
+      return a.dueTimestamp - b.dueTimestamp;
+    });
 }
 
 // SIDEBAR NEXT ITEM LOGIC
