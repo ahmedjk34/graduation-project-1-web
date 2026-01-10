@@ -23,6 +23,7 @@ import {
 } from "react-icons/lu";
 import axios from "axios";
 import { ExtendedSubmission } from "@/types/serviceTypes";
+import { deriveFileNameFromUrl } from "@/utils/generalUtils";
 import { useAuth } from "@/context/AuthContext";
 import { formatLateDuration } from "@/utils/uiUtils";
 
@@ -157,10 +158,6 @@ export default function InstructorSubmissionDetail() {
     if (url.match(/\.(zip|rar|7z)$/i))
       return <LuFileArchive className={styles.attachmentIcon} />;
     return <LuFile className={styles.attachmentIcon} />;
-  };
-
-  const getFileName = (url: string) => {
-    return url.split("/").pop() || "Attached File";
   };
 
   if (!submission) {
@@ -314,7 +311,10 @@ export default function InstructorSubmissionDetail() {
                         {getFileIcon(submission.attachment_url)}
                         <div className={styles.attachmentInfo}>
                           <span className={styles.attachmentName}>
-                            {getFileName(submission.attachment_url)}
+                            {deriveFileNameFromUrl(
+                              submission.attachment_url,
+                              "Attached File"
+                            )}
                           </span>
                           <span className={styles.attachmentType}>
                             Click to download or view
