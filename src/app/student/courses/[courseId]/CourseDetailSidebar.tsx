@@ -3,110 +3,75 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import styles from "@/styles/student-course-detail.module.css";
-import type { StudentAssignment, StudentCourseDetail } from "@/types/serviceTypes";
-import type { ModuleTimelineItem } from "./ModuleTimelineSection";
+import type {
+  StudentAssignment,
+  StudentCourseDetail,
+  StudentQuiz,
+} from "@/types/serviceTypes";
+import type { ModuleTimelineData } from "@/utils/studentStatusHelpers";
 import { LuArrowRight } from "react-icons/lu";
-
-type ResourceAttachment = {
-  id: string;
-  title: string;
-  url: string;
-  source: string;
-  fileName: string;
-};
+import { getNextItem, buildAttachments } from "@/utils/studentStatusHelpers";
 
 type CourseDetailSidebarProps = {
   courseId: string;
-  moduleItems: ModuleTimelineItem[];
+  moduleItems: ModuleTimelineData[];
   slideDecks: StudentCourseDetail["slide_decks"];
   assignments: StudentAssignment[];
+  quizzes: StudentQuiz[];
   modules: StudentCourseDetail["modules"];
 };
-
-function getFileName(url: string) {
-  const cleaned = url.split("?")[0];
-  const parts = cleaned.split("/");
-  const name = parts[parts.length - 1] || "attachment";
-  return decodeURIComponent(name);
-}
 
 export function CourseDetailSidebar({
   courseId,
   moduleItems,
   slideDecks,
   assignments,
+  quizzes,
   modules,
 }: CourseDetailSidebarProps) {
-  const nextModule = useMemo(() => {
-    const available = moduleItems.find(
-      (item) => item.status === "available" || item.status === "in_progress"
-    );
-    if (available) return available;
-    return moduleItems.find((item) => item.status !== "completed") ?? null;
-  }, [moduleItems]);
+  const nextItem = useMemo(
+    () => getNextItem(assignments, quizzes, moduleItems, courseId),
+    [assignments, quizzes, moduleItems, courseId]
+  );
 
-  const attachments = useMemo<ResourceAttachment[]>(() => {
-    const items: ResourceAttachment[] = [];
-    const seen = new Set<string>();
+  const attachments = useMemo(
+    () => buildAttachments(assignments, modules),
+    [assignments, modules]
+  );
 
-    const addAttachment = (title: string, url: string, source: string) => {
-      if (!url || seen.has(url)) return;
-      seen.add(url);
-      items.push({
-        id: `${source}-${title}-${url}`,
-        title,
-        url,
-        source,
-        fileName: getFileName(url),
-      });
-    };
-
-    assignments.forEach((assignment) => {
-      if (assignment.attachment_url) {
-        addAttachment(assignment.title, assignment.attachment_url, "Assignment");
-      }
-    });
-
-    modules.forEach((module) => {
-      if (module.attachment_url) {
-        addAttachment(module.title, module.attachment_url, module.type);
-      }
-    });
-
-    return items;
-  }, [assignments, modules]);
+  const getButtonLabel = () => {
+    if (!nextItem) return "No items yet";
+    if (nextItem.status === "in_progress") return "Resume next item";
+    if (nextItem.status === "overdue") return "Complete overdue item";
+    return "Start next item";
+  };
 
   return (
     <aside className={styles.sidebarColumn}>
       <div className={styles.stickyPanel}>
+        {/* Start Next Item Card */}
         <div className={styles.startCard}>
           <h3 className={styles.startTitle}>Start next item</h3>
-          {nextModule ? (
-            nextModule.status === "locked" ? (
-              <div className={styles.startButtonDisabled}>
-                {nextModule.lockLabel ?? "Locked"}
-              </div>
+          {nextItem ? (
+            nextItem.isLocked ? (
+              <div className={styles.startButtonDisabled}>Locked</div>
             ) : (
-              <Link
-                href={nextModule.actionHref}
-                className={styles.startButton}
-              >
-                {nextModule.status === "in_progress"
-                  ? "Resume next item"
-                  : "Start next item"}
+              <Link href={nextItem.actionHref} className={styles.startButton}>
+                {getButtonLabel()}
                 <LuArrowRight size={16} />
               </Link>
             )
           ) : (
-            <div className={styles.startButtonDisabled}>No modules yet</div>
+            <div className={styles.startButtonDisabled}>No items yet</div>
           )}
           <span className={styles.startHint}>
-            {nextModule
-              ? `Next up: ${nextModule.title}`
-              : "Check back once modules are published."}
+            {nextItem
+              ? `Next up: ${nextItem.title}`
+              : "Check back once items are published."}
           </span>
         </div>
 
+        {/* Resources Card */}
         <div className={styles.resourcesCard}>
           <div className={styles.sectionHeader}>
             <div className={styles.sectionTitleRow}>
@@ -121,6 +86,7 @@ export function CourseDetailSidebar({
             </Link>
           </div>
 
+          {/* Slide Decks */}
           <div className={styles.resourceGroup}>
             <h3 className={styles.resourceGroupTitle}>Slide decks</h3>
             {slideDecks.length === 0 ? (
@@ -156,6 +122,7 @@ export function CourseDetailSidebar({
             )}
           </div>
 
+          {/* Attachments */}
           <div className={styles.resourceGroup}>
             <h3 className={styles.resourceGroupTitle}>Attachments</h3>
             {attachments.length === 0 ? (

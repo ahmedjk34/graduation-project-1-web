@@ -9,31 +9,16 @@ import { Footer } from "@/components/layout/Footer";
 import { useAuth } from "@/context/AuthContext";
 import styles from "@/styles/student-course-detail.module.css";
 import { CourseDetailSidebar } from "./CourseDetailSidebar";
+import { ModuleTimelineSection } from "./ModuleTimelineSection";
+import type { StudentCourseDetail } from "@/types/serviceTypes";
+import { clampNumber } from "@/utils/generalUtils";
 import {
-  ModuleTimelineSection,
-  type ModuleStatus,
-  type ModuleTimelineItem,
-} from "./ModuleTimelineSection";
-import type {
-  StudentAssignment,
-  StudentCourseDetail,
-  StudentQuiz,
-} from "@/types/serviceTypes";
-import {
-  clampNumber,
-  formatDate,
-  formatNumericGrade,
-  formatRelativeTime,
-  parseDate,
-} from "@/utils/generalUtils";
-import {
-  CourseModuleItem,
-  getAssignmentAction,
-  getAssignmentStatus,
-  getModuleScheduleLabel,
-  getQuizAction,
-  getQuizEvent,
-  getQuizStatus,
+  buildModuleTimeline,
+  buildAssignmentCard,
+  buildQuizSummary,
+  getNextDueItems,
+  selectNextEvent,
+  getNextDueContent,
 } from "@/utils/studentStatusHelpers";
 import { formatGradeLabel } from "@/utils/uiUtils";
 import {
@@ -43,226 +28,23 @@ import {
   LuMail,
 } from "react-icons/lu";
 
-type NextDueCandidate = {
-  kind: "assignment" | "quiz";
-  title: string;
-  date: Date;
-  label: "due" | "opens" | "closes";
+const STATUS_CLASSES = {
+  completed: styles.statusCompleted,
+  overdue: styles.statusOverdue,
+  upcoming: styles.statusUpcoming,
 };
-
-function getModuleHref(courseId: string, type: string, moduleId: string) {
-  if (type === "Quiz") {
-    return `/student/courses/${courseId}/quizzes/${moduleId}`;
-  }
-  if (type === "Lab") {
-    return `/student/courses/${courseId}/labs/${moduleId}`;
-  }
-  if (type === "Assignment") {
-    return `/student/courses/${courseId}/assignments`;
-  }
-  return `/student/courses/${courseId}/modules/${moduleId}`;
-}
-
-function getAssignmentCandidate(
-  assignment: StudentAssignment
-): NextDueCandidate | null {
-  const dueDate = parseDate(assignment.due_date);
-  if (!dueDate) return null;
-  if (
-    assignment.submission_status === "submitted" ||
-    assignment.submission_status === "graded"
-  ) {
-    return null;
-  }
-
-  return {
-    kind: "assignment",
-    title: assignment.title,
-    date: dueDate,
-    label: "due",
-  };
-}
-
-function getQuizCandidate(
-  quiz: StudentQuiz,
-  now: Date
-): NextDueCandidate | null {
-  if (quiz.attempt?.completed_at) return null;
-  const event = getQuizEvent(quiz, now);
-  if (!event) return null;
-
-  return {
-    kind: "quiz",
-    title: quiz.title,
-    date: event.eventDate,
-    label: event.label,
-  };
-}
-
-function selectNextEvent<T>(items: T[], now: Date, getDate: (item: T) => Date) {
-  if (items.length === 0) return null;
-  const upcoming = items
-    .filter((item) => getDate(item).getTime() >= now.getTime())
-    .sort((a, b) => getDate(a).getTime() - getDate(b).getTime());
-
-  if (upcoming.length > 0) {
-    return upcoming[0];
-  }
-
-  return items
-    .slice()
-    .sort((a, b) => getDate(b).getTime() - getDate(a).getTime())[0];
-}
-
-function getAssignmentStatusLabel(
-  status: string,
-  submissionStatus: StudentAssignment["submission_status"]
-) {
-  if (submissionStatus === "submitted") return "Submitted";
-  if (submissionStatus === "graded") return "Graded";
-  if (submissionStatus === "in_progress") return "Draft saved";
-  if (status === "overdue") return "Overdue";
-  return "Not started";
-}
-
-function getModuleStatusMeta({
-  quiz,
-  quizStatus,
-  startsAt,
-  endsAt,
-  now,
-}: {
-  quiz: StudentQuiz | null;
-  quizStatus: ReturnType<typeof getQuizStatus> | null;
-  startsAt: Date | null;
-  endsAt: Date | null;
-  now: Date;
-}) {
-  let status: ModuleStatus = "available";
-  let statusLabel = "Available";
-  let lockLabel: string | null = null;
-
-  if (quiz && quizStatus) {
-    if (quizStatus === "completed") {
-      status = "completed";
-      statusLabel = "Completed";
-    } else if (quizStatus === "overdue") {
-      status = "closed";
-      statusLabel = "Closed";
-    } else if (quiz.attempt && !quiz.attempt.completed_at) {
-      status = "in_progress";
-      statusLabel = "In progress";
-    } else if (startsAt && now < startsAt) {
-      status = "locked";
-      statusLabel = "Locked";
-    }
-  } else if (startsAt && now < startsAt) {
-    status = "locked";
-    statusLabel = "Locked";
-  } else if (endsAt && now > endsAt) {
-    status = "closed";
-    statusLabel = "Closed";
-  }
-
-  if (status === "locked" && startsAt) {
-    const relative = formatRelativeTime(startsAt, now);
-    lockLabel = `Opens in ${relative.label}`;
-  }
-
-  return { status, statusLabel, lockLabel };
-}
-
-function getModuleActionMeta({
-  module,
-  quiz,
-  quizStatus,
-  courseId,
-  now,
-}: {
-  module: CourseModuleItem;
-  quiz: StudentQuiz | null;
-  quizStatus: ReturnType<typeof getQuizStatus> | null;
-  courseId: string;
-  now: Date;
-}) {
-  let actionLabel = "Open";
-  let actionHref = getModuleHref(courseId, module.type, module.id);
-
-  if (module.type === "Assignment") {
-    actionLabel = "View assignments";
-    actionHref = `/student/courses/${courseId}/assignments`;
-  } else if (quiz) {
-    const resolvedStatus = quizStatus ?? getQuizStatus(quiz, now);
-    actionLabel = getQuizAction(quiz, now, resolvedStatus);
-    actionHref =
-      resolvedStatus === "completed"
-        ? `/student/courses/${courseId}/quizzes/${module.id}/results`
-        : `/student/courses/${courseId}/quizzes/${module.id}`;
-  }
-
-  return { actionLabel, actionHref };
-}
-
-function getAssignmentCardMeta(
-  assignment: StudentAssignment,
-  now: Date,
-  courseId: string
-) {
-  const dueDate = parseDate(assignment.due_date);
-  const hasDueDate = Boolean(dueDate);
-  const submissionStatus = assignment.submission_status ?? null;
-  const status = hasDueDate
-    ? getAssignmentStatus(dueDate as Date, submissionStatus, now)
-    : submissionStatus === "submitted" || submissionStatus === "graded"
-    ? "completed"
-    : "upcoming";
-
-  const statusClass =
-    status === "completed"
-      ? styles.statusCompleted
-      : status === "overdue"
-      ? styles.statusOverdue
-      : styles.statusUpcoming;
-
-  const statusLabel = getAssignmentStatusLabel(status, submissionStatus);
-  const actionLabel = getAssignmentAction(status, submissionStatus);
-  const actionHref =
-    status === "completed" && assignment.submission_id
-      ? `/student/submissions/${assignment.submission_id}`
-      : `/student/courses/${courseId}/assignments/${assignment.id}`;
-  const relative = dueDate ? formatRelativeTime(dueDate, now) : null;
-  const timeLabel = relative
-    ? relative.isOverdue
-      ? `Overdue by ${relative.label}`
-      : `Due in ${relative.label}`
-    : "No due date";
-  const dateLabel = hasDueDate
-    ? formatDate(assignment.due_date ?? "")
-    : "Self-paced";
-
-  return {
-    status,
-    statusClass,
-    statusLabel,
-    actionLabel,
-    actionHref,
-    timeLabel,
-    dateLabel,
-  };
-}
 
 export default function StudentCourseDetailPage() {
   const params = useParams();
   const courseId = params.courseId as string;
+  const { user } = useAuth();
+  const studentId = user?.id ?? null;
 
   const [courseData, setCourseData] = useState<StudentCourseDetail | null>(
     null
   );
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const { user } = useAuth();
-  const studentId = user?.id ?? null;
 
   useEffect(() => {
     if (!studentId || !courseId) return;
@@ -287,6 +69,7 @@ export default function StudentCourseDetailPage() {
     fetchCourseDetail();
   }, [studentId, courseId]);
 
+  // Destructure with defaults
   const {
     course,
     instructor,
@@ -307,7 +90,23 @@ export default function StudentCourseDetailPage() {
     final_grade: null,
   };
 
+  // Derived data
   const progressValue = clampNumber(Math.round(rawProgress ?? 0), 0, 100);
+  const moduleItems = useMemo(
+    () => buildModuleTimeline(modules, quizzes, courseId),
+    [modules, quizzes, courseId]
+  );
+  const quizSummary = useMemo(
+    () => buildQuizSummary(quizzes, courseId),
+    [quizzes, courseId]
+  );
+
+  const nextDueContent = useMemo(() => {
+    const now = new Date();
+    const candidates = getNextDueItems(assignments, quizzes, now);
+    const nextDue = selectNextEvent(candidates, now, (i) => i.date);
+    return getNextDueContent(nextDue);
+  }, [assignments, quizzes]);
 
   const assignmentsSorted = useMemo(() => {
     return [...assignments].sort((a, b) => {
@@ -317,177 +116,14 @@ export default function StudentCourseDetailPage() {
     });
   }, [assignments]);
 
-  const quizMap = useMemo(() => {
-    return new Map(quizzes.map((quiz) => [quiz.id, quiz]));
-  }, [quizzes]);
-
-  const moduleItems = useMemo<ModuleTimelineItem[]>(() => {
-    const now = new Date();
-    return modules.map((module) => {
-      const quiz =
-        module.type === "Quiz" ? quizMap.get(module.id) ?? null : null;
-      const startsAt = parseDate(module.starts_at);
-      const endsAt = parseDate(module.ends_at);
-      const scheduleLabel = getModuleScheduleLabel(module);
-      const quizStatus = quiz ? getQuizStatus(quiz, now) : null;
-      const { status, statusLabel, lockLabel } = getModuleStatusMeta({
-        quiz,
-        quizStatus,
-        startsAt,
-        endsAt,
-        now,
-      });
-      const { actionLabel, actionHref } = getModuleActionMeta({
-        module,
-        quiz,
-        quizStatus,
-        courseId,
-        now,
-      });
-
-      return {
-        id: module.id,
-        title: module.title,
-        type: module.type,
-        status,
-        statusLabel,
-        scheduleLabel,
-        actionLabel,
-        actionHref,
-        lockLabel,
-      };
-    });
-  }, [modules, quizMap, courseId]);
-
-  const nextDue = useMemo(() => {
-    const now = new Date();
-    const assignmentCandidates = assignments
-      .map((assignment) => getAssignmentCandidate(assignment))
-      .filter((item): item is NextDueCandidate => Boolean(item));
-    const quizCandidates = quizzes
-      .map((quiz) => getQuizCandidate(quiz, now))
-      .filter((item): item is NextDueCandidate => Boolean(item));
-    const candidates = [...assignmentCandidates, ...quizCandidates];
-
-    return selectNextEvent(candidates, now, (item) => item.date);
-  }, [assignments, quizzes]);
-
-  const quizSummary = useMemo(() => {
-    const now = new Date();
-    const total = quizzes.length;
-    const completed = quizzes.filter(
-      (quiz) => quiz.attempt?.completed_at
-    ).length;
-    const inProgress = quizzes.filter(
-      (quiz) => quiz.attempt && !quiz.attempt.completed_at
-    ).length;
-
-    const candidates = quizzes
-      .filter((quiz) => !quiz.attempt?.completed_at)
-      .map((quiz) => {
-        const event = getQuizEvent(quiz, now);
-        if (!event) return null;
-        return { quiz, eventDate: event.eventDate, label: event.label };
-      })
-      .filter(
-        (
-          value
-        ): value is {
-          quiz: StudentQuiz;
-          eventDate: Date;
-          label: "opens" | "closes";
-        } => Boolean(value)
-      );
-
-    const nextQuiz = selectNextEvent(candidates, now, (item) => item.eventDate);
-
-    if (!nextQuiz) {
-      return {
-        total,
-        completed,
-        inProgress,
-        nextQuiz: null,
-      };
-    }
-
-    const quizStatus = getQuizStatus(nextQuiz.quiz, now);
-    const actionLabel = getQuizAction(nextQuiz.quiz, now, quizStatus);
-    const actionHref =
-      quizStatus === "completed"
-        ? `/student/courses/${courseId}/quizzes/${nextQuiz.quiz.id}/results`
-        : `/student/courses/${courseId}/quizzes/${nextQuiz.quiz.id}`;
-
-    const relative = formatRelativeTime(nextQuiz.eventDate, now);
-    const timeLabel = relative.isOverdue
-      ? nextQuiz.label === "opens"
-        ? `Opened ${relative.label} ago`
-        : `Closed ${relative.label} ago`
-      : nextQuiz.label === "opens"
-      ? `Opens in ${relative.label}`
-      : `Closes in ${relative.label}`;
-
-    return {
-      total,
-      completed,
-      inProgress,
-      nextQuiz: {
-        title: nextQuiz.quiz.title,
-        status: quizStatus,
-        timeLabel,
-        dateLabel: formatDate(nextQuiz.eventDate.toISOString()),
-        actionLabel,
-        actionHref,
-        progressLabel:
-          nextQuiz.quiz.question_count > 0
-            ? `${nextQuiz.quiz.answered_count}/${nextQuiz.quiz.question_count} answered`
-            : "Questions TBD",
-      },
-    };
-  }, [quizzes, courseId]);
-
-  const nextDueContent = useMemo(() => {
-    if (!nextDue) {
-      return {
-        title: "No upcoming deadlines",
-        meta: "You are all caught up.",
-        isOverdue: false,
-      };
-    }
-
-    const now = new Date();
-    const relative = formatRelativeTime(nextDue.date, now);
-    const prefix =
-      nextDue.label === "due"
-        ? "Due"
-        : nextDue.label === "opens"
-        ? "Opens"
-        : "Closes";
-    const timeLabel = relative.isOverdue
-      ? nextDue.label === "due"
-        ? `Overdue by ${relative.label}`
-        : `${prefix} ${relative.label} ago`
-      : `${prefix} in ${relative.label}`;
-
-    return {
-      title: `${nextDue.kind === "assignment" ? "Assignment" : "Quiz"}: ${
-        nextDue.title
-      }`,
-      meta: `${timeLabel} - ${formatDate(nextDue.date.toISOString())}`,
-      isOverdue: relative.isOverdue,
-    };
-  }, [nextDue]);
-
-  const ringStyle = {
-    "--progress": progressValue,
-  } as CSSProperties;
-
-  const assignmentNow = new Date();
+  const ringStyle = { "--progress": progressValue } as CSSProperties;
 
   return (
     <div className={styles.page}>
       <Header />
       <main className={styles.main}>
         <div className={styles.container}>
+          {/* Breadcrumb */}
           <nav className={styles.breadcrumb}>
             <Link href="/student/courses" className={styles.breadcrumbLink}>
               <LuArrowLeft size={18} />
@@ -507,6 +143,7 @@ export default function StudentCourseDetailPage() {
             <div className={styles.emptyState}>Course not found.</div>
           ) : (
             <>
+              {/* Header Section */}
               <section className={styles.header}>
                 <div className={styles.headerMain}>
                   <div className={styles.badges}>
@@ -579,6 +216,7 @@ export default function StudentCourseDetailPage() {
                 </div>
               </section>
 
+              {/* Content Layout */}
               <div className={styles.contentLayout}>
                 <div className={styles.mainColumn}>
                   <ModuleTimelineSection
@@ -586,6 +224,7 @@ export default function StudentCourseDetailPage() {
                     moduleCount={modules.length}
                   />
 
+                  {/* Assignments Section */}
                   <section className={styles.section}>
                     <div className={styles.sectionHeader}>
                       <div className={styles.sectionTitleRow}>
@@ -610,19 +249,11 @@ export default function StudentCourseDetailPage() {
                         </div>
                       ) : (
                         assignmentsSorted.slice(0, 4).map((assignment) => {
-                          const {
-                            statusClass,
-                            statusLabel,
-                            actionLabel,
-                            actionHref,
-                            timeLabel,
-                            dateLabel,
-                          } = getAssignmentCardMeta(
+                          const card = buildAssignmentCard(
                             assignment,
-                            assignmentNow,
-                            courseId
+                            courseId,
+                            STATUS_CLASSES
                           );
-
                           return (
                             <div
                               key={assignment.id}
@@ -634,27 +265,27 @@ export default function StudentCourseDetailPage() {
                                     {assignment.title}
                                   </h3>
                                   <div className={styles.assignmentMeta}>
-                                    <span>{timeLabel}</span>
+                                    <span>{card.timeLabel}</span>
                                     <span className={styles.assignmentDate}>
-                                      {dateLabel}
+                                      {card.dateLabel}
                                     </span>
                                   </div>
                                 </div>
                                 <span
-                                  className={`${styles.statusBadge} ${statusClass}`}
+                                  className={`${styles.statusBadge} ${card.statusClass}`}
                                 >
-                                  {statusLabel}
+                                  {card.statusLabel}
                                 </span>
                               </div>
                               <div className={styles.assignmentFooter}>
                                 <span className={styles.assignmentStatus}>
-                                  Status: {statusLabel}
+                                  Status: {card.statusLabel}
                                 </span>
                                 <Link
-                                  href={actionHref}
+                                  href={card.actionHref}
                                   className={styles.actionButton}
                                 >
-                                  {actionLabel}
+                                  {card.actionLabel}
                                   <LuArrowRight size={14} />
                                 </Link>
                               </div>
@@ -665,6 +296,7 @@ export default function StudentCourseDetailPage() {
                     </div>
                   </section>
 
+                  {/* Quizzes Section */}
                   <section className={styles.section}>
                     <div className={styles.sectionHeader}>
                       <div className={styles.sectionTitleRow}>
@@ -755,6 +387,7 @@ export default function StudentCourseDetailPage() {
                   moduleItems={moduleItems}
                   slideDecks={slideDecks}
                   assignments={assignments}
+                  quizzes={quizzes}
                   modules={modules}
                 />
               </div>
