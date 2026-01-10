@@ -22,7 +22,7 @@ import {
   truncateText,
 } from "@/utils/generalUtils";
 import { getAssignmentStatus } from "@/utils/studentStatusHelpers";
-import { formatAssignmentGrade, formatLateDuration } from "@/utils/uiUtils";
+import { formatAssignmentGrade, formatLateDuration, formatCourseName } from "@/utils/uiUtils";
 import {
   LuBadgeAlert,
   LuArrowLeft,
@@ -331,7 +331,7 @@ export default function StudentCourseAssignmentsPage() {
   ).length;
 
   const formattedCourseName = course
-    ? `${course.code} ${course.name}`
+    ? formatCourseName(course.code, course.name)
     : "Course";
 
   return (

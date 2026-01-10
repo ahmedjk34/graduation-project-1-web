@@ -20,6 +20,7 @@ import {
   formatTimeAgo,
   truncateText,
 } from "@/utils/generalUtils";
+import { formatCourseName } from "@/utils/uiUtils";
 import {
   LuActivity,
   LuArrowRight,
@@ -87,10 +88,6 @@ const calculateAverageProgress = (enrollments: StudentEnrollmentSummary[]) =>
           enrollments.length
       )
     : 0;
-
-// Helper: Format course name
-const formatCourseName = (code: string | null, name: string | null) =>
-  `${code ?? "Course"}${name ? ` - ${name}` : ""}`;
 
 // Helper: Get icon by type
 const getTypeIcon = (type: string, size = 18) => {

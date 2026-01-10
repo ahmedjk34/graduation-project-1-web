@@ -13,6 +13,7 @@ import type {
   StudentQuiz,
 } from "@/types/serviceTypes";
 import { formatDate } from "@/utils/generalUtils";
+import { formatCourseName } from "@/utils/uiUtils";
 import {
   LuArrowRight,
   LuCalendar,
@@ -519,8 +520,7 @@ export default function StudentCalendar() {
                         >
                           <div className={styles.todayTitle}>{event.title}</div>
                           <div className={styles.todayMeta}>
-                            {event.course_code ?? "Course"}{" "}
-                            {event.course_name ? `- ${event.course_name}` : ""}
+                            {formatCourseName(event.course_code, event.course_name)}
                           </div>
                           <div className={styles.todayMeta}>
                             {getEventLabel(event)}

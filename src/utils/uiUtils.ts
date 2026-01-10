@@ -117,3 +117,11 @@ export function logicToColor(value: LogicValue): string {
       return "#8b949e"; // gray
   }
 }
+
+// Format course name consistently across the app [Course Code - Course Name]
+export function formatCourseName(
+  code: string | null,
+  name: string | null
+): string {
+  return `${code ?? "Course"}${name ? ` - ${name}` : ""}`;
+}

@@ -5,6 +5,7 @@ import styles from "@/styles/chat-bot-page.module.css";
 import { Course, SlideDeck } from "@/types";
 import { FaTimes, FaPlus, FaTrash } from "react-icons/fa";
 import { useAuth } from "@/context/AuthContext";
+import { formatCourseName } from "@/utils/uiUtils";
 
 interface Props {
   open: boolean;
@@ -247,7 +248,7 @@ function AttachmentsModal({
               </option>
               {courses.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.code} — {c.name}
+                  {formatCourseName(c.code, c.name)}
                 </option>
               ))}
             </select>

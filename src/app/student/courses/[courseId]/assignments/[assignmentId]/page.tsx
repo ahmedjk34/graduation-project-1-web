@@ -20,7 +20,7 @@ import {
   formatTimeAgo,
   parseDate,
 } from "@/utils/generalUtils";
-import { formatAssignmentGrade, formatLateDuration } from "@/utils/uiUtils";
+import { formatAssignmentGrade, formatLateDuration, formatCourseName } from "@/utils/uiUtils";
 import {
   LuArrowLeft,
   LuBadgeAlert,
@@ -248,7 +248,7 @@ export default function StudentAssignmentDetailPage() {
   }, [assignment]);
 
   const formattedCourseName = course
-    ? [course.code, course.name].filter(Boolean).join(" ")
+    ? formatCourseName(course.code, course.name)
     : "Course";
 
   const handleSubmissionUpdate = async (action: "draft" | "submit") => {
