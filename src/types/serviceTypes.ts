@@ -44,6 +44,7 @@ export interface DashboardActivity {
   course_id: string | null;
   assignment_id: string | null;
   template_id: string | null;
+  module_id: string | null;
   created_at: string;
   course_code?: string;
   course_name?: string;
@@ -78,9 +79,10 @@ export interface StudentEnrollmentSummary {
   final_grade: number | null;
 }
 
-export interface StudentAssignment extends Assignment {
-  course_code: string | null | undefined;
-  course_name: string | null;
+export interface StudentAssignment
+  extends Omit<Assignment, "course_code" | "course_name"> {
+  course_code?: string | null;
+  course_name?: string | null;
   submission_status: SubmissionStatus | null;
   submission_id: string | null;
   submission_content?: string | null;
@@ -147,6 +149,28 @@ export interface StudentResumeQuizItem {
   started_at: string | null;
 }
 
+export interface StudentModuleItem {
+  module_id: string;
+  course_id: string;
+  title: string;
+  type: string;
+  course_code: string | null;
+  course_name: string | null;
+  // For resume modules
+  opened_at?: string;
+  // For next modules
+  order_index?: number | null;
+  created_at?: string;
+  // Assignment fields (for Assignment type modules)
+  assignment_id?: string | null;
+  due_date?: string | null;
+  submission_status?: string | null;
+  // Quiz fields (for Quiz type modules)
+  quiz_attempt_id?: string | null;
+  quiz_starts_at?: string | null;
+  quiz_ends_at?: string | null;
+}
+
 export interface StudentDashboardData {
   enrollments: StudentEnrollmentSummary[];
   assignments: StudentAssignment[];
@@ -154,7 +178,9 @@ export interface StudentDashboardData {
   recentFeedback: StudentRecentFeedbackItem[];
   resumeAssignments: StudentResumeAssignmentItem[];
   resumeQuizzes: StudentResumeQuizItem[];
+  resumeModules: StudentModuleItem[];
   activities: ActivityLogEntry[];
+  nextModules: StudentModuleItem[];
 }
 
 export interface StudentCalendarData {

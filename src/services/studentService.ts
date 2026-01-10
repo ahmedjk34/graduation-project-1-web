@@ -35,7 +35,9 @@ export async function getStudentDashboardData(
       recentFeedback: [],
       resumeAssignments: [],
       resumeQuizzes: [],
+      resumeModules: [],
       activities: [],
+      nextModules: [],
     };
   }
 

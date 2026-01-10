@@ -9,8 +9,17 @@ import { useAuth } from "@/context/AuthContext";
 import { Carousel } from "@/components/ui/Carousel";
 import { CourseCard } from "@/components/ui/CourseCard";
 import styles from "@/styles/student-dashboard.module.css";
-import type { StudentDashboardData } from "@/types/serviceTypes";
-import { formatDate } from "@/utils/generalUtils";
+import type {
+  StudentDashboardData,
+  StudentEnrollmentSummary,
+  StudentModuleItem,
+} from "@/types/serviceTypes";
+import {
+  formatDate,
+  formatRelativeTime,
+  formatTimeAgo,
+  truncateText,
+} from "@/utils/generalUtils";
 import {
   LuActivity,
   LuArrowRight,
@@ -25,19 +34,17 @@ import {
 
 type NextUpItem = {
   id: string;
-  kind: "assignment" | "quiz";
   title: string;
-  course_id: string | null;
+  course_id: string;
   course_code: string | null;
   course_name: string | null;
+  type: string;
+  actionHref: string;
   statusLabel: string;
   timeLabel: string;
   isOverdue: boolean;
   isDueSoon: boolean;
-  isInProgress: boolean;
-  actionLabel: string;
-  actionHref: string;
-  dueTimestamp: number;
+  order_index: number | null;
 };
 
 type ResumeItem =
@@ -60,13 +67,220 @@ type ResumeItem =
       question_count: number;
       started_at: string | null;
       actionHref: string;
+    }
+  | {
+      kind: "module";
+      id: string;
+      title: string;
+      type: string;
+      course_id: string | null;
+      course_code: string | null;
+      opened_at: string;
+      actionHref: string;
     };
 
-import {
-  formatRelativeTime,
-  formatTimeAgo,
-  truncateText,
-} from "@/utils/generalUtils";
+// Helper: Calculate average progress
+const calculateAverageProgress = (enrollments: StudentEnrollmentSummary[]) =>
+  enrollments.length
+    ? Math.round(
+        enrollments.reduce((acc, item) => acc + (item.progress ?? 0), 0) /
+          enrollments.length
+      )
+    : 0;
+
+// Helper: Format course name
+const formatCourseName = (code: string | null, name: string | null) =>
+  `${code ?? "Course"}${name ? ` - ${name}` : ""}`;
+
+// Helper: Get icon by type
+const getTypeIcon = (type: string, size = 18) => {
+  if (type === "Assignment") return <LuFileText size={size} />;
+  if (type === "Quiz") return <LuCheck size={size} />;
+  return <LuBookOpen size={size} />;
+};
+
+// Helper: Build next up item from module data
+const buildNextUpItem = (
+  item: StudentModuleItem,
+  now: Date
+): NextUpItem | null => {
+  if (item.type === "Assignment") {
+    if (!item.assignment_id) return null;
+    const submissionStatus = item.submission_status ?? "not_started";
+    const statusLabel =
+      submissionStatus === "in_progress" ? "In Progress" : "Not Started";
+
+    let timeLabel = "No due date";
+    let isOverdue = false;
+    let isDueSoon = false;
+
+    if (item.due_date) {
+      const {
+        label,
+        isOverdue: overdue,
+        isDueSoon: dueSoon,
+      } = formatRelativeTime(new Date(item.due_date), now);
+      timeLabel = overdue ? `OVERDUE ${label}` : `Due in ${label}`;
+      isOverdue = overdue;
+      isDueSoon = dueSoon;
+    }
+
+    return {
+      id: item.assignment_id,
+      title: item.title,
+      course_id: item.course_id,
+      course_code: item.course_code,
+      course_name: item.course_name,
+      type: item.type,
+      actionHref: `/student/courses/${item.course_id}/assignments/${item.assignment_id}`,
+      statusLabel,
+      timeLabel,
+      isOverdue,
+      isDueSoon,
+      order_index: item.order_index ?? null,
+    };
+  }
+
+  if (item.type === "Quiz") {
+    if (!item.module_id) return null;
+    const statusLabel = item.quiz_attempt_id ? "In Progress" : "Not Started";
+
+    let timeLabel = "Ready to start";
+    let isOverdue = false;
+    let isDueSoon = false;
+
+    if (item.quiz_starts_at && new Date(item.quiz_starts_at) > now) {
+      const { label } = formatRelativeTime(new Date(item.quiz_starts_at), now);
+      timeLabel = `Opens in ${label}`;
+    } else if (item.quiz_ends_at) {
+      const {
+        label,
+        isOverdue: overdue,
+        isDueSoon: dueSoon,
+      } = formatRelativeTime(new Date(item.quiz_ends_at), now);
+      timeLabel = overdue ? `Closed ${label} ago` : `Ends in ${label}`;
+      isOverdue = overdue;
+      isDueSoon = dueSoon;
+    }
+
+    return {
+      id: item.module_id,
+      title: item.title,
+      course_id: item.course_id,
+      course_code: item.course_code,
+      course_name: item.course_name,
+      type: item.type,
+      actionHref: `/student/courses/${item.course_id}/quizzes/${item.module_id}`,
+      statusLabel,
+      timeLabel,
+      isOverdue,
+      isDueSoon,
+      order_index: item.order_index ?? null,
+    };
+  }
+
+  if (!item.module_id) return null;
+
+  return {
+    id: item.module_id,
+    title: item.title,
+    course_id: item.course_id,
+    course_code: item.course_code,
+    course_name: item.course_name,
+    type: item.type,
+    actionHref: `/student/courses/${item.course_id}/modules/${item.module_id}`,
+    statusLabel: "Next to Open",
+    timeLabel: "Ready to start",
+    isOverdue: false,
+    isDueSoon: false,
+    order_index: item.order_index ?? null,
+  };
+};
+
+// Helper: Get action label
+const getActionLabel = (item: NextUpItem) => {
+  if (item.type === "Assignment")
+    return item.statusLabel === "In Progress" ? "Continue" : "Start";
+  if (item.type === "Quiz")
+    return item.statusLabel === "In Progress" ? "Resume" : "Start";
+  return "Open";
+};
+
+// Skeleton component
+const SkeletonCard = () => (
+  <div className={styles.skeletonCard}>
+    <div className={styles.skeletonStack}>
+      <div className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`} />
+      <div className={`${styles.skeletonLine} ${styles.skeletonLineWide}`} />
+    </div>
+  </div>
+);
+
+// Next Up Item Component
+const NextUpTaskCard = ({ item }: { item: NextUpItem }) => {
+  const taskClass = item.isOverdue
+    ? styles.taskCardOverdue
+    : item.isDueSoon
+    ? styles.taskCardSoon
+    : "";
+  const timeClass = item.isOverdue
+    ? styles.taskTimeOverdue
+    : item.isDueSoon
+    ? styles.taskTimeSoon
+    : "";
+
+  return (
+    <div className={`${styles.taskCard} ${taskClass}`}>
+      <div className={styles.taskIcon}>{getTypeIcon(item.type)}</div>
+      <div className={styles.taskContent}>
+        <div className={styles.taskTitle}>
+          {item.type}: {item.title}
+        </div>
+        <div className={styles.taskCourse}>
+          {formatCourseName(item.course_code, item.course_name)}
+        </div>
+        <div className={styles.taskMeta}>
+          <span className={styles.taskStatus}>{item.statusLabel}</span>
+          {item.timeLabel && (
+            <span className={`${styles.taskTime} ${timeClass}`}>
+              {item.timeLabel}
+            </span>
+          )}
+          <Link href={item.actionHref} className={styles.taskAction}>
+            {getActionLabel(item)} <LuArrowRight size={14} />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Resume Item Component
+const ResumeCard = ({ item }: { item: ResumeItem }) => {
+  const metaText =
+    item.kind === "assignment"
+      ? `Last edited ${formatTimeAgo(item.updated_at)}`
+      : item.kind === "quiz"
+      ? `${item.answered_count}/${item.question_count} questions answered`
+      : `${item.type} • Opened ${formatTimeAgo(item.opened_at)}`;
+
+  const actionLabel =
+    item.kind === "assignment"
+      ? "Continue"
+      : item.kind === "quiz"
+      ? "Resume"
+      : "Open";
+
+  return (
+    <div className={styles.resumeCard}>
+      <div className={styles.resumeTitle}>{item.title}</div>
+      <div className={styles.resumeMeta}>{metaText}</div>
+      <Link href={item.actionHref} className={styles.resumeAction}>
+        {actionLabel} <LuArrowRight size={14} />
+      </Link>
+    </div>
+  );
+};
 
 export default function StudentDashboard() {
   const [dashboardData, setDashboardData] =
@@ -79,154 +293,37 @@ export default function StudentDashboard() {
   const studentName = user?.full_name ?? "Student";
 
   const enrollments = dashboardData?.enrollments ?? [];
-  const assignments = dashboardData?.assignments ?? [];
-  const quizzes = dashboardData?.quizzes ?? [];
   const recentFeedback = dashboardData?.recentFeedback ?? [];
   const resumeAssignments = dashboardData?.resumeAssignments ?? [];
   const resumeQuizzes = dashboardData?.resumeQuizzes ?? [];
+  const resumeModules = dashboardData?.resumeModules ?? [];
   const activities = dashboardData?.activities ?? [];
+  const nextModules = dashboardData?.nextModules ?? [];
 
-  const averageProgress = enrollments.length
-    ? Math.round(
-        enrollments.reduce((acc, item) => acc + (item.progress ?? 0), 0) /
-          enrollments.length
-      )
-    : 0;
+  const averageProgress = useMemo(
+    () => calculateAverageProgress(enrollments),
+    [enrollments]
+  );
 
-  const nextUpItems = useMemo<NextUpItem[]>(() => {
+  // Next Up: Transform modules from SQL into display items
+  const nextUpItems = useMemo(() => {
     const now = new Date();
-    const items: NextUpItem[] = [];
-
-    assignments.forEach((assignment) => {
-      if (!assignment.due_date) return;
-
-      const submissionStatus = assignment.submission_status ?? "not_started";
-      if (submissionStatus === "submitted" || submissionStatus === "graded") {
-        return;
-      }
-
-      const dueDate = new Date(assignment.due_date);
-      const { label, isOverdue, isDueSoon } = formatRelativeTime(dueDate, now);
-      const isInProgress = submissionStatus === "in_progress";
-
-      items.push({
-        id: assignment.id,
-        kind: "assignment",
-        title: assignment.title,
-        course_id: assignment.course_id ?? null,
-        course_code: assignment.course_code ?? null,
-        course_name: assignment.course_name ?? null,
-        statusLabel: isInProgress ? "In Progress (Draft saved)" : "Not Started",
-        timeLabel: isOverdue ? `OVERDUE ${label}` : `Due in ${label}`,
-        isOverdue,
-        isDueSoon,
-        isInProgress,
-        actionLabel: isOverdue
-          ? "Submit Late"
-          : isInProgress
-          ? "Continue"
-          : "Start",
-        actionHref: assignment.course_id
-          ? `/student/courses/${assignment.course_id}/assignments/${assignment.id}`
-          : "#",
-        dueTimestamp: dueDate.getTime(),
+    return nextModules
+      .map((item) => buildNextUpItem(item, now))
+      .filter((item): item is NextUpItem => item !== null)
+      .sort((a, b) => {
+        if (a.isOverdue !== b.isOverdue) return a.isOverdue ? -1 : 1;
+        const aOrder = a.order_index ?? Number.MAX_SAFE_INTEGER;
+        const bOrder = b.order_index ?? Number.MAX_SAFE_INTEGER;
+        return aOrder - bOrder;
       });
-    });
+  }, [nextModules]);
 
-    quizzes.forEach((quiz) => {
-      const attempt = quiz.attempt;
-      if (attempt?.completed_at) return;
-
-      const startsAt = quiz.starts_at ? new Date(quiz.starts_at) : null;
-      const endsAt = quiz.ends_at ? new Date(quiz.ends_at) : null;
-      let timeLabel = "Schedule TBD";
-      let isOverdue = false;
-      let isDueSoon = false;
-      let dueTimestamp = Number.POSITIVE_INFINITY;
-
-      if (startsAt && now < startsAt) {
-        const info = formatRelativeTime(startsAt, now);
-        timeLabel = `Opens in ${info.label}`;
-        isDueSoon = info.isDueSoon;
-        dueTimestamp = startsAt.getTime();
-      } else if (endsAt) {
-        const info = formatRelativeTime(endsAt, now);
-        if (info.isOverdue) {
-          timeLabel = `Closed ${info.label} ago`;
-          isOverdue = true;
-        } else {
-          timeLabel = `Ends in ${info.label}`;
-          isDueSoon = info.isDueSoon;
-        }
-        dueTimestamp = endsAt.getTime();
-      }
-
-      const isInProgress = Boolean(attempt && !attempt.completed_at);
-
-      items.push({
-        id: quiz.id,
-        kind: "quiz",
-        title: quiz.title,
-        course_id: quiz.course_id ?? null,
-        course_code: quiz.course_code ?? null,
-        course_name: quiz.course_name ?? null,
-        statusLabel: isInProgress ? "In Progress" : "Not Started",
-        timeLabel,
-        isOverdue,
-        isDueSoon,
-        isInProgress,
-        actionLabel:
-          startsAt && now < startsAt
-            ? "View Details"
-            : isInProgress
-            ? "Resume"
-            : "Start",
-        actionHref: quiz.course_id
-          ? `/student/courses/${quiz.course_id}/quizzes/${quiz.id}`
-          : "#",
-        dueTimestamp,
-      });
-    });
-
-    return items.sort((a, b) => {
-      if (a.isOverdue !== b.isOverdue) {
-        return a.isOverdue ? -1 : 1;
-      }
-      return a.dueTimestamp - b.dueTimestamp;
-    });
-  }, [assignments, quizzes]);
-
-  const dueThisWeekCount = useMemo(() => {
-    const now = Date.now();
-    const weekFromNow = now + 7 * 24 * 60 * 60 * 1000;
-    return nextUpItems.filter(
-      (item) =>
-        item.dueTimestamp !== Number.POSITIVE_INFINITY &&
-        item.dueTimestamp >= now &&
-        item.dueTimestamp <= weekFromNow
-    ).length;
-  }, [nextUpItems]);
-
+  // Resume Work: Combine with priority (Quiz > Assignment > Module)
   const resumeItems = useMemo<ResumeItem[]>(() => {
-    const items: ResumeItem[] = [];
-
-    resumeAssignments.forEach((assignment) => {
-      items.push({
-        kind: "assignment",
-        id: assignment.assignment_id,
-        title: assignment.title,
-        course_id: assignment.course_id ?? null,
-        course_code: assignment.course_code ?? null,
-        updated_at: assignment.updated_at ?? null,
-        actionHref: assignment.course_id
-          ? `/student/courses/${assignment.course_id}/assignments/${assignment.assignment_id}`
-          : "#",
-      });
-    });
-
-    resumeQuizzes.forEach((quiz) => {
-      items.push({
-        kind: "quiz",
+    const items: ResumeItem[] = [
+      ...resumeQuizzes.map((quiz) => ({
+        kind: "quiz" as const,
         id: quiz.quiz_id,
         title: quiz.title,
         course_id: quiz.course_id ?? null,
@@ -234,28 +331,30 @@ export default function StudentDashboard() {
         answered_count: quiz.answered_count ?? 0,
         question_count: quiz.question_count ?? 0,
         started_at: quiz.started_at ?? null,
-        actionHref: quiz.course_id
-          ? `/student/courses/${quiz.course_id}/quizzes/${quiz.quiz_id}`
-          : "#",
-      });
-    });
-
-    return items
-      .sort((a, b) => {
-        const aTime =
-          a.kind === "assignment"
-            ? new Date(a.updated_at ?? 0).getTime()
-            : new Date(a.started_at ?? 0).getTime();
-        const bTime =
-          b.kind === "assignment"
-            ? new Date(b.updated_at ?? 0).getTime()
-            : new Date(b.started_at ?? 0).getTime();
-        return bTime - aTime;
-      })
-      .slice(0, 4);
-  }, [resumeAssignments, resumeQuizzes]);
-
-  const hasOverdue = nextUpItems.some((item) => item.isOverdue);
+        actionHref: `/student/courses/${quiz.course_id}/quizzes/${quiz.quiz_id}`,
+      })),
+      ...resumeAssignments.map((assignment) => ({
+        kind: "assignment" as const,
+        id: assignment.assignment_id,
+        title: assignment.title,
+        course_id: assignment.course_id ?? null,
+        course_code: assignment.course_code ?? null,
+        updated_at: assignment.updated_at ?? null,
+        actionHref: `/student/courses/${assignment.course_id}/assignments/${assignment.assignment_id}`,
+      })),
+      ...resumeModules.map((module) => ({
+        kind: "module" as const,
+        id: module.module_id,
+        title: module.title,
+        type: module.type,
+        course_id: module.course_id ?? null,
+        course_code: module.course_code ?? null,
+        opened_at: module.opened_at!,
+        actionHref: `/student/courses/${module.course_id}/modules/${module.module_id}`,
+      })),
+    ];
+    return items.slice(0, 4);
+  }, [resumeAssignments, resumeQuizzes, resumeModules]);
 
   useEffect(() => {
     if (!studentId) return;
@@ -266,9 +365,7 @@ export default function StudentDashboard() {
         setErrorMessage(null);
         const response = await axios.get<StudentDashboardData>(
           "/api/student/dashboard",
-          {
-            params: { studentId },
-          }
+          { params: { studentId } }
         );
         setDashboardData(response.data);
       } catch (error) {
@@ -282,6 +379,13 @@ export default function StudentDashboard() {
     fetchData();
   }, [studentId]);
 
+  const currentDate = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
   const isEmpty = !isLoading && enrollments.length === 0;
 
   return (
@@ -294,7 +398,6 @@ export default function StudentDashboard() {
               <div className={styles.greetingWrapper}>
                 <div className={styles.iconBox}>
                   <LuLayoutDashboard size={28} />
-                  {hasOverdue && <span className={styles.alertDot} />}
                 </div>
                 <div>
                   <h1 className={styles.title}>Student Dashboard</h1>
@@ -307,12 +410,7 @@ export default function StudentDashboard() {
               <div className={styles.headerActions}>
                 <span className={styles.dateBadge}>
                   <LuCalendar size={14} />
-                  {new Date().toLocaleDateString("en-US", {
-                    weekday: "long",
-                    year: "numeric",
-                    month: "long",
-                    day: "numeric",
-                  })}
+                  {currentDate}
                 </span>
               </div>
             </div>
@@ -325,36 +423,9 @@ export default function StudentDashboard() {
           <section className={styles.statsGrid}>
             {isLoading ? (
               <>
-                <div className={styles.skeletonCard}>
-                  <div className={styles.skeletonStack}>
-                    <div
-                      className={`${styles.skeletonLine} ${styles.skeletonLineShort}`}
-                    />
-                    <div
-                      className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                    />
-                  </div>
-                </div>
-                <div className={styles.skeletonCard}>
-                  <div className={styles.skeletonStack}>
-                    <div
-                      className={`${styles.skeletonLine} ${styles.skeletonLineShort}`}
-                    />
-                    <div
-                      className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                    />
-                  </div>
-                </div>
-                <div className={styles.skeletonCard}>
-                  <div className={styles.skeletonStack}>
-                    <div
-                      className={`${styles.skeletonLine} ${styles.skeletonLineShort}`}
-                    />
-                    <div
-                      className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                    />
-                  </div>
-                </div>
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
               </>
             ) : (
               <>
@@ -376,8 +447,10 @@ export default function StudentDashboard() {
                     <LuClock size={20} />
                   </div>
                   <div className={styles.statInfo}>
-                    <span className={styles.statLabel}>Due This Week</span>
-                    <span className={styles.statValue}>{dueThisWeekCount}</span>
+                    <span className={styles.statLabel}>Next Modules</span>
+                    <span className={styles.statValue}>
+                      {nextUpItems.length}
+                    </span>
                   </div>
                 </div>
                 <div className={styles.statCard}>
@@ -421,89 +494,16 @@ export default function StudentDashboard() {
                   <div className={styles.taskList}>
                     {isLoading ? (
                       <>
-                        <div className={styles.skeletonCard}>
-                          <div className={styles.skeletonStack}>
-                            <div
-                              className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                            />
-                            <div
-                              className={`${styles.skeletonLine} ${styles.skeletonLineWide}`}
-                            />
-                          </div>
-                        </div>
-                        <div className={styles.skeletonCard}>
-                          <div className={styles.skeletonStack}>
-                            <div
-                              className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                            />
-                            <div
-                              className={`${styles.skeletonLine} ${styles.skeletonLineWide}`}
-                            />
-                          </div>
-                        </div>
+                        <SkeletonCard />
+                        <SkeletonCard />
                       </>
                     ) : nextUpItems.length > 0 ? (
-                      nextUpItems.map((item) => {
-                        const taskClass = item.isOverdue
-                          ? styles.taskCardOverdue
-                          : item.isDueSoon
-                          ? styles.taskCardSoon
-                          : item.isInProgress
-                          ? styles.taskCardProgress
-                          : "";
-                        const timeClass = item.isOverdue
-                          ? styles.taskTimeOverdue
-                          : item.isDueSoon
-                          ? styles.taskTimeSoon
-                          : item.isInProgress
-                          ? styles.taskTimeProgress
-                          : "";
-
-                        return (
-                          <div
-                            key={`${item.kind}-${item.id}`}
-                            className={`${styles.taskCard} ${taskClass}`}
-                          >
-                            <div className={styles.taskIcon}>
-                              {item.kind === "assignment" ? (
-                                <LuFileText size={18} />
-                              ) : (
-                                <LuCheck size={18} />
-                              )}
-                            </div>
-                            <div className={styles.taskContent}>
-                              <div className={styles.taskTitle}>
-                                {item.kind === "assignment"
-                                  ? "Assignment"
-                                  : "Quiz"}
-                                : {item.title}
-                              </div>
-                              <div className={styles.taskCourse}>
-                                {item.course_code ?? "Course"}{" "}
-                                {item.course_name
-                                  ? `- ${item.course_name}`
-                                  : ""}
-                              </div>
-                              <div className={styles.taskMeta}>
-                                <span className={styles.taskStatus}>
-                                  Status: {item.statusLabel}
-                                </span>
-                                <span
-                                  className={`${styles.taskTime} ${timeClass}`}
-                                >
-                                  {item.timeLabel}
-                                </span>
-                                <Link
-                                  href={item.actionHref}
-                                  className={styles.taskAction}
-                                >
-                                  {item.actionLabel} <LuArrowRight size={14} />
-                                </Link>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })
+                      nextUpItems.map((item) => (
+                        <NextUpTaskCard
+                          key={`${item.type}-${item.id}`}
+                          item={item}
+                        />
+                      ))
                     ) : (
                       <div className={styles.sectionEmpty}>
                         All caught up. No upcoming tasks.
@@ -528,32 +528,8 @@ export default function StudentDashboard() {
                 >
                   {isLoading ? (
                     <>
-                      <div className={styles.skeletonCard}>
-                        <div className={styles.skeletonStack}>
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineShort}`}
-                          />
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineWide}`}
-                          />
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                          />
-                        </div>
-                      </div>
-                      <div className={styles.skeletonCard}>
-                        <div className={styles.skeletonStack}>
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineShort}`}
-                          />
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineWide}`}
-                          />
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                          />
-                        </div>
-                      </div>
+                      <SkeletonCard />
+                      <SkeletonCard />
                     </>
                   ) : enrollments.length > 0 ? (
                     enrollments.map((item) => (
@@ -589,16 +565,7 @@ export default function StudentDashboard() {
                   </div>
                   <div className={styles.feedbackList}>
                     {isLoading ? (
-                      <div className={styles.skeletonCard}>
-                        <div className={styles.skeletonStack}>
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineMedium}`}
-                          />
-                          <div
-                            className={`${styles.skeletonLine} ${styles.skeletonLineWide}`}
-                          />
-                        </div>
-                      </div>
+                      <SkeletonCard />
                     ) : recentFeedback.length > 0 ? (
                       recentFeedback.map((item, idx) => {
                         const scoreLabel =
@@ -635,10 +602,10 @@ export default function StudentDashboard() {
                             </div>
                             <div className={styles.feedbackMeta}>
                               <span>
-                                {item.course_code ?? "Course"}{" "}
-                                {item.course_name
-                                  ? `- ${item.course_name}`
-                                  : ""}
+                                {formatCourseName(
+                                  item.course_code,
+                                  item.course_name
+                                )}
                               </span>
                               <span>•</span>
                               <span>{scoreLabel}</span>
@@ -681,24 +648,10 @@ export default function StudentDashboard() {
                       </div>
                     ) : resumeItems.length > 0 ? (
                       resumeItems.map((item) => (
-                        <div
+                        <ResumeCard
                           key={`${item.kind}-${item.id}`}
-                          className={styles.resumeCard}
-                        >
-                          <div className={styles.resumeTitle}>{item.title}</div>
-                          <div className={styles.resumeMeta}>
-                            {item.kind === "assignment"
-                              ? `Last edited ${formatTimeAgo(item.updated_at)}`
-                              : `${item.answered_count}/${item.question_count} questions answered`}
-                          </div>
-                          <Link
-                            href={item.actionHref}
-                            className={styles.resumeAction}
-                          >
-                            {item.kind === "assignment" ? "Continue" : "Resume"}{" "}
-                            <LuArrowRight size={14} />
-                          </Link>
-                        </div>
+                          item={item}
+                        />
                       ))
                     ) : (
                       <div className={styles.sectionEmpty}>
