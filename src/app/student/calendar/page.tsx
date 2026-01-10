@@ -45,7 +45,11 @@ export default function StudentCalendar() {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // either month or week
   const [viewMode, setViewMode] = useState<ViewMode>("month");
+
+  // the date that is currently focused on the calendar
+  // for now, it's the current date
   const [focusedDate, setFocusedDate] = useState<Date>(new Date());
 
   const { user } = useAuth();
@@ -520,7 +524,10 @@ export default function StudentCalendar() {
                         >
                           <div className={styles.todayTitle}>{event.title}</div>
                           <div className={styles.todayMeta}>
-                            {formatCourseName(event.course_code, event.course_name)}
+                            {formatCourseName(
+                              event.course_code,
+                              event.course_name
+                            )}
                           </div>
                           <div className={styles.todayMeta}>
                             {getEventLabel(event)}
