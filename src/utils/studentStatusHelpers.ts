@@ -1,11 +1,20 @@
 // I spent 3 mins naming this file bc I am bad at naming things lol
 
 import type { SubmissionStatus } from "@/types";
-import type { StudentCourseDetail, StudentQuiz } from "@/types/serviceTypes";
-import { formatDate, parseDate } from "./generalUtils";
+import type {
+  StudentCourseDetail,
+  StudentQuiz,
+  StudentCourseOverview,
+} from "@/types/serviceTypes";
+import {
+  formatRelativeTime,
+  formatNumericGrade,
+  formatDate,
+  parseDate,
+} from "./generalUtils";
+import { numericToLetterGrade } from "./uiUtils";
 
 // STATUS TYPES
-
 export type ItemStatus = "overdue" | "upcoming" | "completed";
 
 // ASSIGNMENT
@@ -93,4 +102,44 @@ export function getQuizEvent(quiz: StudentQuiz, now: Date): QuizEvent | null {
   }
 
   return null;
+}
+
+// COURSE OVERVIEW HELPERS
+
+export function getCourseGradeLabel(course: StudentCourseOverview): string {
+  return course.final_grade !== null
+    ? `${numericToLetterGrade(course.final_grade)} (${formatNumericGrade(
+        course.final_grade
+      )})`
+    : "—";
+}
+
+export function getCourseDeadlineLabel(course: StudentCourseOverview): string {
+  const { next_event, has_overdue } = course;
+
+  if (next_event) {
+    return `${next_event.kind === "assignment" ? "Assignment" : "Quiz"}: ${
+      next_event.title
+    }`;
+  }
+
+  return has_overdue ? "Overdue items" : "No upcoming deadlines";
+}
+
+export function getCourseDeadlineMeta(course: StudentCourseOverview): string {
+  const { next_event, has_overdue } = course;
+
+  if (next_event) {
+    const timeInfo = formatRelativeTime(new Date(next_event.date), new Date());
+    const actionLabel =
+      next_event.label === "due"
+        ? "Due"
+        : next_event.label === "opens"
+        ? "Opens"
+        : "Closes";
+
+    return `${actionLabel} ${timeInfo.label} • ${formatDate(next_event.date)}`;
+  }
+
+  return has_overdue ? "Past due tasks need attention" : "";
 }

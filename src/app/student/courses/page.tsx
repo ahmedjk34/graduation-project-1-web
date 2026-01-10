@@ -14,6 +14,11 @@ import {
   formatRelativeTime,
 } from "@/utils/generalUtils";
 import { numericToLetterGrade } from "@/utils/uiUtils";
+import {
+  getCourseGradeLabel,
+  getCourseDeadlineLabel,
+  getCourseDeadlineMeta,
+} from "@/utils/studentStatusHelpers";
 import { LuBookOpen, LuChevronRight, LuSearch } from "react-icons/lu";
 
 export default function StudentCourses() {
@@ -48,15 +53,13 @@ export default function StudentCourses() {
     fetchCourses();
   }, [studentId]);
 
-  const filteredCourses = useMemo(() => {
-    return courses.filter((item) => {
-      const query = search.toLowerCase();
-      return (
-        item.name.toLowerCase().includes(query) ||
-        item.code.toLowerCase().includes(query)
-      );
-    });
-  }, [courses, search]);
+  const filteredCourses = courses.filter((item) => {
+    const query = search.toLowerCase();
+    return (
+      item.name.toLowerCase().includes(query) ||
+      item.code.toLowerCase().includes(query)
+    );
+  });
 
   return (
     <div className={styles.page}>
@@ -159,38 +162,10 @@ export default function StudentCourses() {
                       </tr>
                     ) : (
                       filteredCourses.map((course) => {
-                        const { next_event, has_overdue, is_new } = course;
-                        const gradeLabel =
-                          course.final_grade !== null
-                            ? `${numericToLetterGrade(
-                                course.final_grade
-                              )} (${formatNumericGrade(course.final_grade)})`
-                            : "—";
-                        const deadlineLabel = next_event
-                          ? `${
-                              next_event.kind === "assignment"
-                                ? "Assignment"
-                                : "Quiz"
-                            }: ${next_event.title}`
-                          : has_overdue
-                          ? "Overdue items"
-                          : "No upcoming deadlines";
-                        const deadlineMeta = next_event
-                          ? `${
-                              next_event.label === "due"
-                                ? "Due"
-                                : next_event.label === "opens"
-                                ? "Opens"
-                                : "Closes"
-                            } ${
-                              formatRelativeTime(
-                                new Date(next_event.date),
-                                new Date()
-                              ).label
-                            } • ${formatDate(next_event.date)}`
-                          : has_overdue
-                          ? "Past due tasks need attention"
-                          : "";
+                        const { has_overdue, is_new } = course;
+                        const gradeLabel = getCourseGradeLabel(course);
+                        const deadlineLabel = getCourseDeadlineLabel(course);
+                        const deadlineMeta = getCourseDeadlineMeta(course);
 
                         return (
                           <tr key={course.id} className={styles.tableRow}>
