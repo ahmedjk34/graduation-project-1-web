@@ -383,17 +383,20 @@ export default function StudentCalendar() {
                               event.course_code || event.course_id || event.id;
                             const courseColor = getCourseColor(courseKey);
                             return (
-                              <div
+                              <Link
                                 key={`${event.kind}-${event.id}`}
+                                href={event.actionHref}
                                 className={styles.eventChip}
                                 style={{
                                   ["--course-color" as any]: courseColor,
                                 }}
-                                title={`${event.title}`}
+                                title={`${
+                                  event.title
+                                } - Click to ${event.actionLabel.toLowerCase()}`}
                               >
                                 {event.kind === "assignment" ? "A:" : "Q:"}{" "}
                                 {event.title}
-                              </div>
+                              </Link>
                             );
                           })}
                           {overflowCount > 0 && (

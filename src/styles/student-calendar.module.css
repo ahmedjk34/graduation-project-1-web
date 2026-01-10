@@ -282,6 +282,17 @@
   background-color: color-mix(in srgb, var(--course-color) 18%, transparent);
   border: 1px solid color-mix(in srgb, var(--course-color) 45%, transparent);
   color: var(--text-main);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-decoration: none;
+  display: block;
+}
+
+.eventChip:hover {
+  background-color: color-mix(in srgb, var(--course-color) 25%, transparent);
+  border-color: color-mix(in srgb, var(--course-color) 60%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .eventOverdue {
