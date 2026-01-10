@@ -35,7 +35,7 @@ import {
   getQuizEvent,
   getQuizStatus,
 } from "@/utils/studentStatusHelpers";
-import { numericToLetterGrade } from "@/utils/uiUtils";
+import { formatGradeLabel } from "@/utils/uiUtils";
 import {
   LuArrowLeft,
   LuArrowRight,
@@ -553,11 +553,7 @@ export default function StudentCourseDetailPage() {
                   <div className={styles.statCard}>
                     <span className={styles.statLabel}>Grade to date</span>
                     <span className={styles.statValue}>
-                      {finalGrade !== null
-                        ? `${numericToLetterGrade(
-                            finalGrade
-                          )} (${formatNumericGrade(finalGrade)})`
-                        : "No grade yet"}
+                      {formatGradeLabel(finalGrade)}
                     </span>
                     <span className={styles.statMeta}>
                       Based on completed work

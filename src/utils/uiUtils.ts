@@ -1,4 +1,5 @@
 import { LogicValue } from "@/simulator/digital/typeClasses";
+import { formatNumericGrade } from "./generalUtils";
 
 export function numericToLetterGrade(
   numeric: number | null | undefined
@@ -124,4 +125,11 @@ export function formatCourseName(
   name: string | null
 ): string {
   return `${code ?? "Course"}${name ? ` - ${name}` : ""}`;
+}
+
+// Generic grade label formatter for any numeric grade
+export function formatGradeLabel(grade: number | null): string {
+  return grade !== null
+    ? `${numericToLetterGrade(grade)} (${formatNumericGrade(grade)})`
+    : "No grade yet";
 }

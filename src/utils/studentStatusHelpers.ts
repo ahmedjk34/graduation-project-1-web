@@ -12,7 +12,7 @@ import {
   formatDate,
   parseDate,
 } from "./generalUtils";
-import { numericToLetterGrade } from "./uiUtils";
+import { formatGradeLabel } from "./uiUtils";
 
 // STATUS TYPES
 export type ItemStatus = "overdue" | "upcoming" | "completed";
@@ -108,9 +108,7 @@ export function getQuizEvent(quiz: StudentQuiz, now: Date): QuizEvent | null {
 
 export function getCourseGradeLabel(course: StudentCourseOverview): string {
   return course.final_grade !== null
-    ? `${numericToLetterGrade(course.final_grade)} (${formatNumericGrade(
-        course.final_grade
-      )})`
+    ? formatGradeLabel(course.final_grade)
     : "—";
 }
 
