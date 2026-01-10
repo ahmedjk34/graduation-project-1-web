@@ -566,28 +566,17 @@ export default function StudentDashboard() {
                     ) : recentFeedback.length > 0 ? (
                       recentFeedback.map((item, idx) => {
                         const scoreLabel =
-                          item.kind === "quiz"
-                            ? item.grade !== null && item.max_score
-                              ? `Score: ${item.grade}/${item.max_score} (${
-                                  item.percent ?? 0
-                                }%)`
-                              : "Score available"
-                            : item.grade !== null && item.max_score
+                          item.grade !== null && item.max_score
                             ? `Graded: ${item.grade}/${item.max_score}`
                             : "Graded";
 
                         const feedbackPreview =
-                          item.kind === "assignment"
-                            ? truncateText(item.feedback, 120) ||
-                              "No feedback provided."
-                            : "View results for question-level breakdown.";
+                          truncateText(item.feedback, 120) ||
+                          "No feedback provided.";
 
-                        const actionHref =
-                          item.kind === "assignment" && item.submission_id
-                            ? `/student/submissions/${item.submission_id}`
-                            : item.course_id && item.quiz_id
-                            ? `/student/courses/${item.course_id}/quizzes/${item.quiz_id}/results`
-                            : "#";
+                        const actionHref = item.id
+                          ? `/student/courses/${item.course_id}/assignments/${item.id}`
+                          : "#";
 
                         return (
                           <div

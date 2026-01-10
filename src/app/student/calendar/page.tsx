@@ -100,12 +100,9 @@ export default function StudentCalendar() {
         assignment.submission_status
       );
 
-      const actionHref =
-        status === "completed" && assignment.submission_id
-          ? `/student/submissions/${assignment.submission_id}`
-          : assignment.course_id
-          ? `/student/courses/${assignment.course_id}/assignments/${assignment.id}`
-          : "#";
+      const actionHref = assignment.course_id
+        ? `/student/courses/${assignment.course_id}/assignments/${assignment.id}`
+        : "#";
 
       items.push({
         id: assignment.id,

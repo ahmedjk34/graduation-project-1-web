@@ -124,6 +124,7 @@ export interface StudentRecentFeedbackItem {
   feedback: string | null;
   date: string;
   submission_id: string | null;
+  id: string | null; // assignment ID
   quiz_id: string | null;
 }
 

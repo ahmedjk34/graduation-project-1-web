@@ -19,8 +19,13 @@ import {
   formatRelativeTime,
   formatTimeAgo,
   parseDate,
+  deriveFileNameFromUrl,
 } from "@/utils/generalUtils";
-import { formatAssignmentGrade, formatLateDuration, formatCourseName } from "@/utils/uiUtils";
+import {
+  formatAssignmentGrade,
+  formatLateDuration,
+  formatCourseName,
+} from "@/utils/uiUtils";
 import {
   LuArrowLeft,
   LuBadgeAlert,
@@ -30,6 +35,7 @@ import {
   LuSave,
   LuSend,
 } from "react-icons/lu";
+import { getAssignmentStatusLabel } from "@/utils/studentStatusHelpers";
 
 const MAX_SUBMISSION_SIZE_BYTES = 50 * 1024 * 1024;
 const ACCEPTED_MIME_TYPE_PREFIXES = ["image/"];
@@ -50,14 +56,6 @@ function resolveSubmissionStatus(
   return assignment?.submission_status ?? "not_started";
 }
 
-function getStatusLabel(status: SubmissionStatus, isOverdue: boolean) {
-  if (status === "graded") return "Graded";
-  if (status === "submitted") return "Submitted";
-  if (status === "in_progress") return "Draft saved";
-  if (isOverdue) return "Overdue";
-  return "Not started";
-}
-
 function getStatusClass(status: SubmissionStatus, isOverdue: boolean) {
   if (isOverdue && status !== "submitted" && status !== "graded") {
     return styles.statusOverdue;
@@ -72,12 +70,6 @@ function getStatusClass(status: SubmissionStatus, isOverdue: boolean) {
     default:
       return styles.statusNotStarted;
   }
-}
-
-function getFileName(url: string) {
-  const clean = url.split("?")[0] ?? "";
-  const name = clean.split("/").filter(Boolean).pop();
-  return name ? decodeURIComponent(name) : "Attachment";
 }
 
 export default function StudentAssignmentDetailPage() {
@@ -167,17 +159,10 @@ export default function StudentAssignmentDetailPage() {
         : `Due in ${timeMeta?.label ?? ""}`
       : "Self-paced";
 
-    const gradeLabel =
-      submissionStatus === "graded" &&
-      assignment.submission_grade !== null &&
-      assignment.submission_grade !== undefined
-        ? formatAssignmentGrade(
-            assignment.submission_grade,
-            assignment.max_points
-          )
-        : submissionStatus === "submitted"
-        ? "Pending"
-        : "—";
+    const gradeLabel = formatAssignmentGrade(
+      assignment.submission_grade,
+      assignment.max_points
+    );
 
     const submittedAt = assignment.submission_submitted_at ?? null;
     const lateLabel =
@@ -194,7 +179,7 @@ export default function StudentAssignmentDetailPage() {
       dueLabel: assignment.due_date
         ? formatDate(assignment.due_date)
         : "No due date",
-      statusLabel: getStatusLabel(submissionStatus, isOverdue),
+      statusLabel: getAssignmentStatusLabel(submissionStatus, isOverdue),
       statusClass: getStatusClass(submissionStatus, isOverdue),
       timeLabel: isCompleted ? "Completed" : timeLabel,
       isOverdue,
@@ -440,7 +425,8 @@ export default function StudentAssignmentDetailPage() {
 
               {assignmentMeta.lateLabel && (
                 <div className={styles.bannerLate}>
-                  <LuBadgeAlert size={18} /> Submitted {assignmentMeta.lateLabel}
+                  <LuBadgeAlert size={18} /> Submitted{" "}
+                  {assignmentMeta.lateLabel}
                 </div>
               )}
 
@@ -473,7 +459,7 @@ export default function StudentAssignmentDetailPage() {
                         </div>
                         <div className={styles.attachmentInfo}>
                           <span className={styles.attachmentName}>
-                            {getFileName(assignment.attachment_url)}
+                            {deriveFileNameFromUrl(assignment.attachment_url)}
                           </span>
                           <span className={styles.attachmentHint}>
                             Instructor file

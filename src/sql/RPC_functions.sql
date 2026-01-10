@@ -265,6 +265,7 @@ BEGIN
 			s.feedback AS feedback,
 			COALESCE(s.graded_at, s.updated_at, s.created_at) AS date,
 			s.id AS submission_id,
+			a.id AS id,
 			NULL::UUID AS quiz_id
 		FROM public.submissions s
 		JOIN public.assignments a ON a.id = s.assignment_id
@@ -300,8 +301,6 @@ BEGIN
 	),
 	recent_feedback AS (
 		SELECT * FROM assignment_feedback
-		UNION ALL
-		SELECT * FROM quiz_feedback
 		ORDER BY date DESC
 		LIMIT 7
 	),

@@ -14,6 +14,7 @@ import {
   clampNumber,
   formatTimeAgo,
   truncateText,
+  deriveFileNameFromUrl,
 } from "./generalUtils";
 import {
   formatGradeLabel,
@@ -21,9 +22,7 @@ import {
   formatLateDuration,
 } from "./uiUtils";
 
-// ============================================================================
 // SHARED HELPERS
-// ============================================================================
 
 function formatEventTimeLabel(
   date: Date,
@@ -82,9 +81,6 @@ function getAssignmentHref(
   courseId: string
 ): string {
   const assignmentHref = `/student/courses/${courseId}/assignments/${assignment.id}`;
-  if (assignment.submission_id) {
-    return `/student/submissions/${assignment.submission_id}`;
-  }
   return assignmentHref;
 }
 
@@ -729,9 +725,7 @@ export function buildAssignmentMeta(
   };
 }
 
-// ============================================================================
 // ASSIGNMENT PAGE HELPERS
-// ============================================================================
 
 export function buildAssignmentPageData(
   assignments: StudentAssignment[],
@@ -898,9 +892,7 @@ export function buildAttachments(
   ) => {
     if (!url || seen.has(url)) return;
     seen.add(url);
-    const fileName = decodeURIComponent(
-      url.split("?")[0].split("/").pop() || "attachment"
-    );
+    const fileName = deriveFileNameFromUrl(url, "attachment");
     items.push({
       id: `${source}-${title}-${url}`,
       title,
