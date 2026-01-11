@@ -489,3 +489,23 @@ export async function getOrCreateQuizAttempt(
 
   return newAttempt;
 }
+
+export async function finishQuizAttempt(attemptId: string) {
+  if (!attemptId) {
+    throw new Error("attemptId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("quiz_attempts")
+    .update({ completed_at: new Date().toISOString() })
+    .eq("id", attemptId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error finishing quiz attempt: " + error.message);
+  }
+  return data;
+}
