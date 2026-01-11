@@ -28,6 +28,9 @@ for nextjs api routes:
 for supabase RPC functions call (creating them is via basic psql, but calling them from js is via rpc method):
 [https://supabase.com/docs/reference/javascript/rpc]
 
+needed to know how upsert works in supa
+[https://supabase.com/docs/reference/javascript/upsert]
+
 ---
 
 ## AUTHENTICATION [JWT]
