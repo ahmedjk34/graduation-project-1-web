@@ -7,13 +7,13 @@ type AuthContextType = {
   user: Profile | null;
   isLoading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<Profile>;
   signup: (
     email: string,
     password: string,
     fullName: string,
     role: string
-  ) => Promise<void>;
+  ) => Promise<Profile>;
   logout: () => Promise<void>;
 };
 
@@ -51,17 +51,24 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       await emailSignIn(email, password);
 
+      console.log("Login successful");
+
       // Refresh user from session after login
       const response = await fetch("/api/auth/me");
       const data = await response.json();
       if (data.user) {
         setUser(data.user);
+        return data.user;
       } else {
+        console.error("User not found");
         throw new Error("User not found");
       }
     } catch (err: any) {
+      console.error("Login failed:", err);
       setError(err.message || "Login failed");
+      throw err;
     } finally {
+      console.log("Login finally");
       setIsLoading(false);
     }
   };
@@ -82,6 +89,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const data = await response.json();
       if (data.user) {
         setUser(data.user);
+        return data.user;
       } else {
         throw new Error("User not found");
       }

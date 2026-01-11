@@ -20,6 +20,7 @@ import {
   type LoginSchema,
   type SignupSchema,
 } from "@/schema/authSchemas";
+import { UserRole } from "@/types";
 
 export default function AuthenticationPage() {
   const { user } = useAuth();
@@ -30,10 +31,20 @@ export default function AuthenticationPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  function redirectToAppropriatePage(role: UserRole) {
+    if (role === "student") {
+      router.push("/student/dashboard");
+    } else if (role === "instructor") {
+      router.push("/instructor/dashboard");
+    } else {
+      router.push("/admin");
+    }
+  }
+
   //if already logged in, redirect to home
   useEffect(() => {
     if (user) {
-      router.push("/");
+      redirectToAppropriatePage(user.role);
     }
   }, [user]);
 
@@ -67,11 +78,10 @@ export default function AuthenticationPage() {
   const onLogin = async (values: LoginSchema) => {
     try {
       setError("");
-      await login(values.email, values.password);
+      const user = await login(values.email, values.password);
       setSuccess("Login successful! Redirecting...");
-      // TODO: Redirect to appropriate page based on user role
       setTimeout(() => {
-        router.push("/");
+        redirectToAppropriatePage(user.role);
       }, 1500);
     } catch (err: any) {
       const errorMessage = err.message || "Failed to log in. Please try again.";
@@ -82,12 +92,16 @@ export default function AuthenticationPage() {
   const onSignup = async (values: SignupSchema) => {
     try {
       setError("");
-      await signup(values.email, values.password, values.name, "student");
+      const user = await signup(
+        values.email,
+        values.password,
+        values.name,
+        "student"
+      );
       setSuccess("Account created successfully! Redirecting...");
       resetSignup();
-      // TODO: Redirect to appropriate page based on user role
       setTimeout(() => {
-        router.push("/");
+        redirectToAppropriatePage(user.role);
       }, 1500);
     } catch (err: any) {
       const errorMessage =
@@ -171,7 +185,7 @@ export default function AuthenticationPage() {
                             <input
                               id="reset-email"
                               type="email"
-                              placeholder="your.email@najah.edu or @stu.najah.edu"
+                              placeholder="your.email@najah.edu"
                               required
                               className={styles.textInput}
                             />
@@ -227,7 +241,7 @@ export default function AuthenticationPage() {
                             <input
                               id="login-email"
                               type="email"
-                              placeholder="your.email@najah.edu or @stu.najah.edu"
+                              placeholder="your.email@najah.edu"
                               {...registerLogin("email")}
                               className={styles.textInput}
                             />
@@ -376,7 +390,7 @@ export default function AuthenticationPage() {
                           <input
                             id="signup-email"
                             type="email"
-                            placeholder="your.email@najah.edu or @stu.najah.edu"
+                            placeholder="your.email@najah.edu"
                             {...registerSignup("email")}
                             className={styles.textInput}
                           />
