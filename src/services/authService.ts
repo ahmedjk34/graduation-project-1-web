@@ -65,3 +65,19 @@ export async function logout() {
   await deleteSession();
   // Redirect handled by client-side navigation
 }
+
+export async function isEmailTiedToAccount(email: string) {
+  if (!email) return false;
+  const supabase = await createAnonClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("email", email)
+    .single();
+  if (error) {
+    throw new Error(
+      "Error checking if email is tied to account: " + error.message
+    );
+  }
+  return data ? true : false;
+}
