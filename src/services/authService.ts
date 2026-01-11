@@ -71,13 +71,32 @@ export async function isEmailTiedToAccount(email: string) {
   const supabase = await createAnonClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("*")
+    .select("id")
     .eq("email", email)
-    .single();
+    .maybeSingle();
   if (error) {
     throw new Error(
       "Error checking if email is tied to account: " + error.message
     );
   }
   return data ? true : false;
+}
+
+export async function resetPassword(email: string, password: string) {
+  if (!email || !password) {
+    throw new Error("Email and password are required");
+  }
+  const supabase = await createAnonClient();
+  const salt = await bcrypt.genSalt(SALT_ROUNDS);
+  const hashedPassword = await bcrypt.hash(password, salt);
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ password: hashedPassword })
+    .eq("email", email)
+    .select()
+    .single();
+  if (error) {
+    throw new Error("Error resetting password: " + error.message);
+  }
+  return data;
 }
