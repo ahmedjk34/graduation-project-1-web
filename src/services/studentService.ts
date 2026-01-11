@@ -366,3 +366,39 @@ export async function getQuizDate(courseId: string, quizId: string) {
 
   return data;
 }
+
+export async function getNextQuestion(
+  courseId: string,
+  quizId: string,
+  currentQuestionOrderIndex: number
+) {
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!quizId) {
+    throw new Error("quizId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("quiz_questions")
+    .select("*")
+    .eq("course_id", courseId)
+    .eq("quiz_id", quizId)
+    .gt("order_index", currentQuestionOrderIndex)
+    .order("order_index", { ascending: true })
+    .limit(1)
+    .single();
+
+  if (error) {
+    throw new Error("Error fetching next question: " + error.message);
+  }
+
+  if (!data) {
+    throw new Error("No next question found");
+  }
+
+  return data;
+}

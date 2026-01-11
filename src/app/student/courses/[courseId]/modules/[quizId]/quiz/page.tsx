@@ -6,7 +6,7 @@
 
 // Also note: the relative route should be same for instructor and student, since we store in DB
 "use client";
-import { useParams } from "next/navigation";
+import { redirect, useParams } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 
@@ -42,7 +42,8 @@ function page({}: Props) {
   if (endsAt && currentDate > endsAt) {
     return <div>Quiz has ended</div>;
   }
-  return <div>Quiz is in progress</div>;
+
+  redirect(`/student/courses/${courseId}/modules/${quizId}/quiz/question/1`);
 }
 
 export default page;
