@@ -25,10 +25,6 @@ export const signupSchema = yup
       .required("Email is required")
       .email("Enter a valid email")
       .matches(/@najah\.edu$/, "Email must be a najah.edu address"),
-    role: yup
-      .string()
-      .oneOf(["student", "instructor"], "Select a role")
-      .required("Select a role"),
     password: yup
       .string()
       .required("Password is required")

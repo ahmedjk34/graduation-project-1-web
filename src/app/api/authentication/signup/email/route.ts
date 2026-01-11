@@ -14,11 +14,24 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password, fullName, role } = await request.json();
+    const {
+      email,
+      password,
+      fullName,
+      role = "student",
+    } = await request.json();
 
-    if (!email || !password || !fullName || !role) {
+    if (!email || !password || !fullName) {
       return NextResponse.json(
-        { error: "email, password, fullName, and role are required" },
+        { error: "email, password, and fullName are required" },
+        { status: 400 }
+      );
+    }
+
+    // logical change: sign up only for students [Post MVP refactors]
+    if (role !== "student") {
+      return NextResponse.json(
+        { error: "Only student registration is allowed" },
         { status: 400 }
       );
     }

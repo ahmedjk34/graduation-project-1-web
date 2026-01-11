@@ -31,7 +31,7 @@ export async function emailSignUp(
   email: string,
   password: string,
   fullName: string,
-  role: string
+  role: string = "student"
 ) {
   const supabase = await createAnonClient();
   const salt = await bcrypt.genSalt(SALT_ROUNDS);

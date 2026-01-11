@@ -9,7 +9,6 @@ import {
   LuMail,
   LuLock,
   LuUser,
-  LuGraduationCap,
   LuCpu,
   LuArrowRight,
   LuInfo,
@@ -25,7 +24,6 @@ import {
 export default function AuthenticationPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { login, signup, error: authError, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<"login" | "signup">("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -45,33 +43,6 @@ export default function AuthenticationPage() {
       setError(authError);
     }
   }, [authError]);
-
-  // This is purely for oAuth, since it uses callbacks to display errors
-  // OLD SUPABASE AUTH - COMMENTED OUT
-  // useEffect(() => {
-  //   const errorParam = searchParams.get("error");
-  //   const successParam = searchParams.get("success");
-
-  //   if (errorParam) {
-  //     setError(
-  //       errorParam === "missing_code"
-  //         ? "Missing authentication code. Please try again."
-  //         : errorParam === "auth_failed"
-  //         ? "Authentication failed. Please try again."
-  //         : "An error occurred during authentication."
-  //     );
-  //     // Clear URL params
-  //     router.replace("/authentication");
-  //   }
-
-  //   if (successParam) {
-  //     setSuccess("Authentication successful! Redirecting...");
-  //     // TODO: Redirect to appropriate page based on user role
-  //     setTimeout(() => {
-  //       router.push("/");
-  //     }, 1500);
-  //   }
-  // }, [searchParams, router]);
 
   const {
     register: registerLogin,
@@ -111,7 +82,7 @@ export default function AuthenticationPage() {
   const onSignup = async (values: SignupSchema) => {
     try {
       setError("");
-      await signup(values.email, values.password, values.name, values.role);
+      await signup(values.email, values.password, values.name, "student");
       setSuccess("Account created successfully! Redirecting...");
       resetSignup();
       // TODO: Redirect to appropriate page based on user role
@@ -125,36 +96,7 @@ export default function AuthenticationPage() {
     }
   };
 
-  // OLD SUPABASE AUTH - COMMENTED OUT
-  // const handleGoogleLogin = async () => {
-  //   try {
-  //     setError("");
-  //     const response = await axios.post("/api/authentication/login/google");
-  //     if (response.data?.url) {
-  //       window.location.href = response.data.url;
-  //     }
-  //   } catch (err: any) {
-  //     const errorMessage =
-  //       err.response?.data?.error ||
-  //       "Failed to initiate Google login. Please try again.";
-  //     setError(errorMessage);
-  //   }
-  // };
-
-  // const handleGoogleSignup = async () => {
-  //   try {
-  //     setError("");
-  //     const response = await axios.post("/api/authentication/signup/google");
-  //     if (response.data?.url) {
-  //       window.location.href = response.data.url;
-  //     }
-  //   } catch (err: any) {
-  //     const errorMessage =
-  //       err.response?.data?.error ||
-  //       "Failed to initiate Google signup. Please try again.";
-  //     setError(errorMessage);
-  //   }
-  // };
+  const handleGoogleSignup = async () => {};
 
   return (
     <div className={styles.authPageContainer}>
@@ -353,10 +295,9 @@ export default function AuthenticationPage() {
                         <span>Or continue with</span>
                       </div>
 
-                      {/* OLD SUPABASE AUTH - COMMENTED OUT */}
-                      {/* <button
+                      <button
                         type="button"
-                        onClick={handleGoogleLogin}
+                        onClick={handleGoogleSignup}
                         disabled={isLoginSubmitting}
                         className={`${styles.actionButton} ${styles.actionButtonBlock} ${styles.actionButtonSecondary}`}
                       >
@@ -368,7 +309,7 @@ export default function AuthenticationPage() {
                           style={{ marginRight: "8px", opacity: 0.8 }}
                         />
                         Google
-                      </button> */}
+                      </button>
                     </form>
                   )}
                 </div>
@@ -454,36 +395,6 @@ export default function AuthenticationPage() {
                       </div>
                       <div className={styles.fieldStack}>
                         <label
-                          htmlFor="signup-role"
-                          className={styles.fieldLabel}
-                        >
-                          Role
-                        </label>
-                        <div className={styles.inputGroup}>
-                          <LuGraduationCap className={styles.inputIcon} />
-                          <select
-                            id="signup-role"
-                            {...registerSignup("role")}
-                            className={styles.selectInput}
-                          >
-                            <option value="" disabled>
-                              Select your role
-                            </option>
-                            <option value="student">Student</option>
-                            <option value="instructor">Instructor</option>
-                          </select>
-                        </div>
-                        {signupErrors.role && (
-                          <p
-                            className={`${styles.helperText} ${styles.errorHelperText}`}
-                          >
-                            <LuInfo size={12} />
-                            {signupErrors.role.message}
-                          </p>
-                        )}
-                      </div>
-                      <div className={styles.fieldStack}>
-                        <label
                           htmlFor="signup-password"
                           className={styles.fieldLabel}
                         >
@@ -553,8 +464,7 @@ export default function AuthenticationPage() {
                       <span>Or sign up with</span>
                     </div>
 
-                    {/* OLD SUPABASE AUTH - COMMENTED OUT */}
-                    {/* <button
+                    <button
                       type="button"
                       onClick={handleGoogleSignup}
                       disabled={isSignupSubmitting}
@@ -568,7 +478,7 @@ export default function AuthenticationPage() {
                         style={{ marginRight: "8px", opacity: 0.8 }}
                       />
                       Google
-                    </button> */}
+                    </button>
                   </form>
                 </div>
               )}
