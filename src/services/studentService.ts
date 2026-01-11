@@ -251,3 +251,86 @@ export async function getStudentAssignmentDetail(
     assignment,
   };
 }
+
+export async function upsertStudentSubmission(
+  studentId: string,
+  assignmentId: string,
+  submissionData: {
+    content?: string;
+    attachment_url?: string;
+    circuit_id?: string;
+    action: "draft" | "submit";
+  }
+) {
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!assignmentId) {
+    throw new Error("assignmentId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { content, attachment_url, circuit_id, action } = submissionData;
+
+  const processedContent = content?.trim() || null;
+  const processedAttachmentUrl = attachment_url?.trim() || null;
+  const processedCircuitId = circuit_id?.trim() || null;
+
+  // Validate that at least one field has content when submitting (not for drafts)
+  if (action === "submit") {
+    const hasContent =
+      processedContent || processedAttachmentUrl || processedCircuitId;
+    if (!hasContent) {
+      throw new Error(
+        "Submission must include at least one of: written notes, uploaded file, or circuit simulation"
+      );
+    }
+  }
+
+  const updateData: any = {
+    updated_at: new Date().toISOString(),
+  };
+
+  // Always set content fields - use null to clear them if needed
+  updateData.content = processedContent;
+  updateData.attachment_url = processedAttachmentUrl;
+  updateData.circuit_id = processedCircuitId;
+
+  // Set status and submitted_at for submit action
+  if (action === "submit") {
+    updateData.status = "submitted";
+    updateData.submitted_at = new Date().toISOString();
+  } else if (action === "draft") {
+    // For drafts, ensure status is at least 'in_progress' if not already submitted
+    updateData.status = "in_progress";
+  }
+
+  // Upsert the submission: create if doesn't exist, update if it does
+  const { data, error } = await supabase
+    .from("submissions")
+    .upsert(
+      {
+        student_id: studentId,
+        assignment_id: assignmentId,
+        ...updateData,
+      },
+      {
+        onConflict: "student_id,assignment_id",
+        ignoreDuplicates: false,
+      }
+    )
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error("Error updating submission: " + error.message);
+  }
+
+  if (!data) {
+    throw new Error("Submission not found");
+  }
+
+  return data;
+}

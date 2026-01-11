@@ -334,6 +334,7 @@ SELECT
   ce.course_id AS course_id,
   c.code AS course_code,
   c.name AS course_name,
+
   a.id,
   a.title,
   a.description,
@@ -345,8 +346,9 @@ SELECT
   a.created_at,
   a.updated_at,
   a.attachment_url,
-  s.status AS submission_status,
+
   s.id AS submission_id,
+  s.status AS submission_status,
   s.content AS submission_content,
   s.attachment_url AS submission_attachment_url,
   s.circuit_id AS submission_circuit_id,
@@ -354,13 +356,21 @@ SELECT
   s.updated_at AS submission_updated_at,
   s.submitted_at AS submission_submitted_at,
   s.graded_at AS submission_graded_at,
+  s.graded_by AS submission_graded_by,
+  grader.full_name AS submission_graded_by_name,
   s.grade AS submission_grade,
   s.feedback AS submission_feedback
+
 FROM public.course_enrollments ce
 JOIN public.courses c ON c.id = ce.course_id
+
 LEFT JOIN public.assignments a
   ON a.course_id = ce.course_id
  AND a.status = 'published'
+
 LEFT JOIN public.submissions s
   ON s.assignment_id = a.id
- AND s.student_id = ce.student_id;
+ AND s.student_id = ce.student_id
+
+LEFT JOIN public.profiles grader
+  ON grader.id = s.graded_by;
