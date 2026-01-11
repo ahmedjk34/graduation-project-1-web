@@ -1,221 +1,397 @@
-/* About Page Styles */
-
-.card {
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background-color: var(--card);
-  color: var(--card-foreground);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
+/* About Page: The Blueprints Theme */
+.aboutPage {
+  --blueprint-bg: #0A0E1A;
+  --blueprint-grid: rgba(59, 130, 246, 0.1);
+  --blueprint-line: rgba(59, 130, 246, 0.3);
+  --blueprint-text: #F8FAFC;
+  --blueprint-muted: #94A3B8;
+  --blueprint-card: rgba(21, 30, 50, 0.8);
+  --blueprint-border: rgba(59, 130, 246, 0.2);
+  --blueprint-accent: #3B82F6;
+  --blueprint-success: #10B981;
+  
+  min-height: 100vh;
+  background: var(--blueprint-bg);
+  background-image: 
+    linear-gradient(var(--blueprint-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--blueprint-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  position: relative;
+  padding-top: 6rem;
 }
 
-.aboutPage {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+.aboutPage::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.05) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .mainContent {
-  flex: 1;
-  padding-top: 5rem;
-  padding-bottom: 5rem;
-  padding-left: 1.5rem;
-  padding-right: 1.5rem;
+  position: relative;
+  z-index: 1;
+  padding: 6rem 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .contentWrapper {
-  width: 100%;
-  margin: 0 auto;
-  max-width: 900px;
   display: flex;
   flex-direction: column;
   gap: 6rem;
 }
 
-.pageTitle {
-  margin-bottom: 2rem;
-  font-size: 3rem;
-  letter-spacing: -0.02em;
-  background: linear-gradient(
-    to bottom right,
-    var(--foreground),
-    var(--muted-foreground)
-  );
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: fadeIn 0.6s ease-out forwards;
+/* Project Log Header */
+.projectHeader {
+  text-align: center;
+  margin-bottom: 4rem;
 }
 
-.contentText {
+.projectTitle {
+  font-family: 'Courier New', monospace;
+  font-size: clamp(2rem, 5vw, 4rem);
+  font-weight: 700;
+  color: var(--blueprint-text);
+  margin-bottom: 1rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.projectTitle::before {
+  content: "[PROJECT_LOG]";
+  display: block;
+  font-size: 0.5em;
+  color: var(--blueprint-accent);
+  margin-bottom: 0.5rem;
+  opacity: 0.7;
+}
+
+.projectSubtitle {
+  font-family: 'Courier New', monospace;
+  font-size: 1rem;
+  color: var(--blueprint-muted);
+  letter-spacing: 0.05em;
+}
+
+.projectSubtitle::before {
+  content: "> ";
+  color: var(--blueprint-success);
+}
+
+/* Project Log Entry */
+.logEntry {
+  background: var(--blueprint-card);
+  border: 1px solid var(--blueprint-border);
+  border-radius: 12px;
+  padding: 2.5rem;
+  position: relative;
+  backdrop-filter: blur(10px);
+}
+
+.logEntry::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--blueprint-accent), var(--blueprint-success));
+  border-radius: 12px 0 0 12px;
+}
+
+.logTimestamp {
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  color: var(--blueprint-success);
+  margin-bottom: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.logTimestamp::before {
+  content: "[";
+}
+
+.logTimestamp::after {
+  content: "]";
+}
+
+.logTitle {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--blueprint-text);
+  margin-bottom: 1.5rem;
+  font-family: 'Courier New', monospace;
+}
+
+.logContent {
+  color: var(--blueprint-muted);
+  line-height: 1.8;
+  font-size: 1.125rem;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  color: var(--muted-foreground);
-  line-height: 1.8;
-  font-size: 1.125rem;
 }
 
-.sectionHeading {
-  margin-bottom: 2.5rem;
-  font-size: 2rem;
-  letter-spacing: -0.01em;
-}
-
-.teamLayout {
-  display: grid;
-  gap: 2rem;
-}
-
-@media (min-width: 768px) {
-  .teamLayout {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-.teamMemberCard {
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  height: 100%;
-  border: 1px solid transparent;
-}
-
-.teamMemberCard:hover {
-  border-color: var(--primary);
-  background-color: color-mix(in srgb, var(--card) 50%, var(--secondary));
-  transform: translateY(-5px);
-}
-
-.roleIcon {
-  height: 3rem;
-  width: 3rem;
-  color: var(--primary);
-  margin-bottom: 1.5rem;
-  padding: 0.5rem;
-  background-color: color-mix(in srgb, var(--primary) 10%, transparent);
-  border-radius: 50%;
-  transition: transform 0.3s ease;
-}
-
-.teamMemberCard:hover .roleIcon {
-  transform: scale(1.1) rotate(10deg);
-}
-
-.roleTitle {
-  margin-bottom: 0.75rem;
-  font-size: 1.125rem;
-}
-
-.roleDescription {
-  font-size: 0.9375rem;
-  color: var(--muted-foreground);
-  line-height: 1.6;
-}
-
-.teamNote {
-  margin-top: 2rem;
-  padding: 1.5rem;
-  background-color: color-mix(in srgb, var(--primary) 8%, transparent);
-  border: 1px dashed color-mix(in srgb, var(--primary) 40%, transparent);
-  border-radius: var(--radius);
-}
-
-.noteText {
-  text-align: center;
-  font-weight: 500;
-  color: var(--primary);
-}
-
-.bulletList {
+.logList {
   list-style: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding-left: 0;
 }
 
-.bulletList li {
-  position: relative;
+.logList li {
   padding-left: 1.5rem;
+  position: relative;
+  color: var(--blueprint-muted);
+  line-height: 1.7;
 }
 
-.bulletList li::before {
-  content: "•";
+.logList li::before {
+  content: "→";
   position: absolute;
   left: 0;
-  color: var(--primary);
+  color: var(--blueprint-accent);
   font-weight: bold;
 }
 
-.infoCard {
-  padding: 3rem;
-  background: linear-gradient(
-    to bottom right,
-    var(--card),
-    color-mix(in srgb, var(--card) 90%, black)
-  );
+.highlight {
+  color: var(--blueprint-text);
+  font-weight: 600;
 }
 
-.techLayout {
+/* Crew Section */
+.crewSection {
+  background: var(--blueprint-card);
+  border: 1px solid var(--blueprint-border);
+  border-radius: 12px;
+  padding: 3rem;
+  backdrop-filter: blur(10px);
+}
+
+.crewTitle {
+  font-family: 'Courier New', monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--blueprint-text);
+  margin-bottom: 3rem;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.crewTitle::before {
+  content: "[CREW]";
+  display: block;
+  font-size: 0.5em;
+  color: var(--blueprint-accent);
+  margin-bottom: 0.5rem;
+  opacity: 0.7;
+}
+
+.crewGrid {
+  display: grid;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+
+@media (min-width: 768px) {
+  .crewGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.crewCard {
+  background: rgba(11, 17, 32, 0.6);
+  border: 2px solid var(--blueprint-border);
+  border-radius: 12px;
+  padding: 2rem;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.crewCard::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--blueprint-accent), var(--blueprint-success));
+  border-radius: 12px 12px 0 0;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.crewCard:hover::before {
+  opacity: 1;
+}
+
+.crewCard:hover {
+  border-color: var(--blueprint-accent);
+  box-shadow: 0 8px 30px rgba(59, 130, 246, 0.2);
+  transform: translateY(-4px);
+}
+
+.crewBadge {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  background: rgba(59, 130, 246, 0.2);
+  border: 1px solid var(--blueprint-border);
+  border-radius: 6px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  color: var(--blueprint-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 1.5rem;
+}
+
+.crewName {
+  font-family: 'Courier New', monospace;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--blueprint-text);
+  margin-bottom: 0.5rem;
+}
+
+.crewRole {
+  font-size: 1rem;
+  color: var(--blueprint-accent);
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+}
+
+.crewDescription {
+  color: var(--blueprint-muted);
+  line-height: 1.7;
+  font-size: 0.9375rem;
+}
+
+.crewNote {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px dashed rgba(16, 185, 129, 0.3);
+  border-radius: 8px;
+  text-align: center;
+  font-family: 'Courier New', monospace;
+  color: var(--blueprint-success);
+  font-size: 0.875rem;
+}
+
+/* Engine Specs */
+.specsSection {
+  background: var(--blueprint-card);
+  border: 1px solid var(--blueprint-border);
+  border-radius: 12px;
+  padding: 3rem;
+  backdrop-filter: blur(10px);
+}
+
+.specsTitle {
+  font-family: 'Courier New', monospace;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--blueprint-text);
+  margin-bottom: 3rem;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.specsTitle::before {
+  content: "[ENGINE_SPECS]";
+  display: block;
+  font-size: 0.5em;
+  color: var(--blueprint-accent);
+  margin-bottom: 0.5rem;
+  opacity: 0.7;
+}
+
+.specsGrid {
   display: grid;
   gap: 1.5rem;
 }
 
 @media (min-width: 768px) {
-  .techLayout {
+  .specsGrid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-.techItem {
-  padding: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+.specCard {
+  background: rgba(11, 17, 32, 0.6);
+  border: 1px solid var(--blueprint-border);
+  border-radius: 8px;
+  padding: 1.5rem;
+  transition: all 0.3s ease;
+  position: relative;
 }
 
-.techItem:hover {
-  border-color: var(--border);
-  background-color: var(--secondary);
+.specCard::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--blueprint-accent);
+  border-radius: 8px 0 0 8px;
+  opacity: 0;
+  transition: opacity 0.3s ease;
 }
 
-.techTitle {
+.specCard:hover::before {
+  opacity: 1;
+}
+
+.specCard:hover {
+  border-color: var(--blueprint-accent);
+  background: rgba(21, 30, 50, 0.8);
+}
+
+.specLabel {
+  font-family: 'Courier New', monospace;
+  font-size: 0.75rem;
+  color: var(--blueprint-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+}
+
+.specLabel::before {
+  content: "[";
+}
+
+.specLabel::after {
+  content: "]";
+}
+
+.specValue {
   font-size: 1.25rem;
-  color: var(--foreground);
-}
-
-.futurePlansList {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  color: var(--muted-foreground);
-}
-
-.futurePlanItem {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-  padding: 1rem;
-  border-radius: var(--radius);
-  transition: background-color 0.2s ease;
-}
-
-.futurePlanItem:hover {
-  background-color: color-mix(in srgb, var(--secondary) 50%, transparent);
-}
-
-.arrowIcon {
-  color: var(--primary);
   font-weight: 700;
-  font-size: 1.25rem;
-  line-height: 1.5;
+  color: var(--blueprint-text);
+  margin-bottom: 0.5rem;
+  font-family: 'Courier New', monospace;
 }
 
-.ctaWrapper {
+.specDescription {
+  color: var(--blueprint-muted);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* CTA Section */
+.ctaSection {
   text-align: center;
-  padding: 2rem 0;
+  padding: 3rem 0;
 }
 
 .ctaButtons {
@@ -225,60 +401,48 @@
   gap: 1.5rem;
 }
 
-/* Button styles */
-.button {
+.primaryButton {
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: 'Courier New', monospace;
+  text-decoration: none;
+  background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  box-shadow: 
+    0 4px 12px rgba(59, 130, 246, 0.3),
+    0 0 30px rgba(59, 130, 246, 0.2) inset;
+  transition: all 0.3s ease;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  border-radius: var(--radius);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  outline: none;
-  border: 1px solid transparent;
-  cursor: pointer;
+}
+
+.primaryButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    0 6px 20px rgba(59, 130, 246, 0.4),
+    0 0 40px rgba(59, 130, 246, 0.3) inset;
+}
+
+.secondaryButton {
+  padding: 1rem 2rem;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: 'Courier New', monospace;
   text-decoration: none;
-  height: 2.75rem;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  background: rgba(59, 130, 246, 0.1);
+  color: var(--blueprint-accent);
+  border: 1px solid var(--blueprint-border);
+  transition: all 0.3s ease;
+  display: inline-flex;
+  align-items: center;
 }
 
-.button:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-.buttonLarge {
-  height: 3.25rem;
-  font-size: 1.0625rem;
-  padding-left: 2.5rem;
-  padding-right: 2.5rem;
-}
-
-.buttonOutline {
-  border-color: var(--border);
-  background-color: transparent;
-  color: var(--foreground);
-  box-shadow: none;
-}
-
-.buttonOutline:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-  background-color: color-mix(in srgb, var(--primary) 5%, transparent);
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.secondaryButton:hover {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: var(--blueprint-accent);
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.2);
 }

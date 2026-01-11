@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import styles from "./Header.module.css";
-import { usePathname } from "next/navigation";
 
 export const Header = () => {
-  // We are only implementing the public header for now as per instructions
-  // to recreate /, /about, /contact.
-  
   return (
     <header className={styles.header}>
       <div className={styles.container}>
@@ -32,4 +28,3 @@ export const Header = () => {
     </header>
   );
 };
-
