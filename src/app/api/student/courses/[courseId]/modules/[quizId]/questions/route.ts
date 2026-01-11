@@ -1,4 +1,7 @@
-import { getNextQuestion } from "@/services/studentService";
+import {
+  getNextQuestion,
+  submitQuizQuestionAnswer,
+} from "@/services/studentService";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(
@@ -32,6 +35,37 @@ export async function GET(
   } catch (error) {
     return NextResponse.json(
       { error: "Failed to fetch next question: " + error },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { courseId: string; quizId: string } }
+) {
+  try {
+    const { courseId, quizId } = await params;
+    const body = await request.json();
+    const { attemptId, questionId, answer } = body;
+
+    if (!attemptId || !questionId || !answer) {
+      return NextResponse.json(
+        { error: "attemptId, questionId, and answer are required" },
+        { status: 400 }
+      );
+    }
+
+    const result = await submitQuizQuestionAnswer(
+      attemptId,
+      questionId,
+      answer
+    );
+
+    return NextResponse.json(result);
+  } catch (error) {
+    return NextResponse.json(
+      { error: "Failed to submit answer: " + error },
       { status: 500 }
     );
   }
