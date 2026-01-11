@@ -353,16 +353,16 @@ export async function getQuizDate(courseId: string, quizId: string) {
     .eq("course_id", courseId)
     .eq("id", quizId)
     .eq("type", "Quiz")
+    .eq("status", "Published")
     .maybeSingle();
-
-  console.log("data", data);
 
   if (error) {
     throw new Error("Error fetching quiz detail: " + error.message);
   }
 
   if (!data) {
-    throw new Error("Quiz not found or student not enrolled");
+    console.log("Quiz not found in getQuizDate:", { courseId, quizId });
+    throw new Error("Quiz not found or not published");
   }
 
   return data;

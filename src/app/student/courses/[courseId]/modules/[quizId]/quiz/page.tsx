@@ -13,6 +13,9 @@ import { useAuth } from "@/context/AuthContext";
 import QuizNotStarted from "./components/QuizNotStarted";
 import QuizFinished from "./components/QuizFinished";
 import { QuizAttempt } from "@/types";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import styles from "@/styles/student-quiz.module.css";
 
 type Props = {};
 
@@ -26,12 +29,16 @@ function page({}: Props) {
   const { user } = useAuth();
   const [quizDate, setQuizDate] = useState<QuizDate | null>(null);
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
 
     (async function getQuizBasicData() {
       try {
+        setLoading(true);
+        setError(null);
         const [dateRes, attemptRes] = await Promise.all([
           axios.get(`/api/student/courses/${courseId}/modules/${quizId}/date`),
           axios.get(
@@ -41,8 +48,15 @@ function page({}: Props) {
 
         setQuizDate(dateRes.data);
         setAttempt(attemptRes.data);
-      } catch (error) {
+      } catch (error: any) {
         console.error("Error fetching quiz data:", error);
+        if (error?.response?.data?.error) {
+          setError(error.response.data.error);
+        } else {
+          setError("Failed to load quiz");
+        }
+      } finally {
+        setLoading(false);
       }
     })();
   }, [courseId, quizId, user]);
@@ -50,6 +64,36 @@ function page({}: Props) {
   const currentDate = new Date();
   const startsAt = quizDate?.starts_at ? new Date(quizDate.starts_at) : null;
   const endsAt = quizDate?.ends_at ? new Date(quizDate.ends_at) : null;
+
+  if (loading) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.loadingContainer}>
+          <div className={styles.spinner}></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !quizDate || !startsAt || !endsAt) {
+    return (
+      <div className={styles.page}>
+        <Header />
+        <main className={styles.statusContainer}>
+          <div className={styles.statusCard}>
+            <div className={styles.statusBody}>
+              <h2 className={styles.statusTitle}>Quiz Not Available</h2>
+              <p className={styles.statusDescription}>
+                {error ||
+                  "This quiz is not currently available. It may be in draft status or has been removed."}
+              </p>
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   // 1. Quiz not started yet
   if (startsAt && currentDate < startsAt) {
