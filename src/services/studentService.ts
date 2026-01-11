@@ -348,10 +348,11 @@ export async function getQuizDate(courseId: string, quizId: string) {
   const supabase = await createAnonClient();
 
   const { data, error } = await supabase
-    .from("quizzes")
+    .from("course_modules")
     .select("starts_at, ends_at")
     .eq("course_id", courseId)
     .eq("id", quizId)
+    .eq("type", "Quiz")
     .maybeSingle();
 
   console.log("data", data);
@@ -385,8 +386,7 @@ export async function getNextQuestion(
   const { data, error } = await supabase
     .from("quiz_questions")
     .select("*")
-    .eq("course_id", courseId)
-    .eq("quiz_id", quizId)
+    .eq("module_id", quizId)
     .gt("order_index", currentQuestionOrderIndex)
     .order("order_index", { ascending: true })
     .limit(1)
