@@ -334,3 +334,35 @@ export async function upsertStudentSubmission(
 
   return data;
 }
+
+//QUIZZES
+export async function getQuizDate(courseId: string, quizId: string) {
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!quizId) {
+    throw new Error("quizId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase
+    .from("quizzes")
+    .select("starts_at, ends_at")
+    .eq("course_id", courseId)
+    .eq("id", quizId)
+    .maybeSingle();
+
+  console.log("data", data);
+
+  if (error) {
+    throw new Error("Error fetching quiz detail: " + error.message);
+  }
+
+  if (!data) {
+    throw new Error("Quiz not found or student not enrolled");
+  }
+
+  return data;
+}
