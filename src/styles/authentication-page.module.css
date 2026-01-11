@@ -4,11 +4,13 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(
-    circle at top right,
-    color-mix(in srgb, var(--primary) 5%, transparent),
-    var(--background)
-  );
+  background: #0a0e1a;
+  background-image: linear-gradient(
+      rgba(59, 130, 246, 0.08) 1px,
+      transparent 1px
+    ),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+  background-size: 50px 50px;
   color: var(--foreground);
   justify-content: center;
   position: relative;
