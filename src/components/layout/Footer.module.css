@@ -1,71 +1,95 @@
+/* System Status Footer */
 .footer {
-  margin-top: auto;
-  border-top: 1px solid var(--border);
-  background-color: var(--card);
+  border-top: 1px solid rgba(59, 130, 246, 0.2);
+  background: linear-gradient(
+    to top,
+    rgba(11, 17, 32, 0.95),
+    rgba(11, 17, 32, 0.85)
+  );
+  backdrop-filter: blur(10px);
+  padding: 2rem 0;
 }
 
 .container {
-  width: 100%;
-  margin-right: auto;
-  margin-left: auto;
-  padding: 1.5rem; /* py-6 px-6 */
-}
-
-@media (min-width: 768px) {
-  .container {
-    max-width: 768px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .container {
-    max-width: 1024px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .container {
-    max-width: 1280px;
-  }
-}
-
-@media (min-width: 1400px) {
-  .container {
-    max-width: 1400px;
-  }
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 3rem;
 }
 
 .content {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 1.5rem;
+  font-family: "Courier New", monospace;
+  font-size: 0.875rem;
 }
 
 @media (min-width: 768px) {
   .content {
     flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
   }
 }
 
-.text {
-  font-size: 0.875rem; /* text-sm */
-  color: var(--muted-foreground);
+.statusBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  align-items: center;
+}
+
+.statusItem {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.statusLabel {
+  color: hsl(210, 15%, 60%);
+}
+
+.statusValue {
+  color: #10b981;
+  font-weight: 600;
+  text-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+}
+
+.statusValue::before {
+  content: "[";
+  color: #10b981;
+  opacity: 0.5;
+}
+
+.statusValue::after {
+  content: "]";
+  color: #10b981;
+  opacity: 0.5;
+}
+
+.divider {
+  color: rgba(59, 130, 246, 0.3);
 }
 
 .links {
   display: flex;
-  gap: 1.5rem; /* gap-6 */
+  gap: 1.5rem;
+  flex-wrap: wrap;
 }
 
 .link {
-  font-size: 0.875rem; /* text-sm */
-  color: var(--primary);
+  color: hsl(210, 15%, 70%);
   text-decoration: none;
+  transition: color 0.2s ease;
+  font-family: "Courier New", monospace;
 }
 
 .link:hover {
-  text-decoration: underline;
+  color: #3b82f6;
+  text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
 }
 
+.text {
+  color: hsl(210, 15%, 50%);
+  font-family: "Courier New", monospace;
+}

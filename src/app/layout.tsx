@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
+import { LayoutWrapper } from "@/components/layout/LayoutWrapper";
 
 export const metadata: Metadata = {
   title: "CircuitAI: Hardware Learning Platform ",
@@ -16,7 +17,9 @@ export default function RootLayout({
   return (
     <AuthProvider>
       <html lang="en">
-        <body>{children}</body>
+        <body>
+          <LayoutWrapper>{children}</LayoutWrapper>
+        </body>
       </html>
     </AuthProvider>
   );
