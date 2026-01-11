@@ -171,7 +171,7 @@ export default function AuthenticationPage() {
                             <input
                               id="reset-email"
                               type="email"
-                              placeholder="your.email@najah.edu"
+                              placeholder="your.email@najah.edu or @stu.najah.edu"
                               required
                               className={styles.textInput}
                             />
@@ -227,7 +227,7 @@ export default function AuthenticationPage() {
                             <input
                               id="login-email"
                               type="email"
-                              placeholder="your.email@najah.edu"
+                              placeholder="your.email@najah.edu or @stu.najah.edu"
                               {...registerLogin("email")}
                               className={styles.textInput}
                             />
@@ -376,7 +376,7 @@ export default function AuthenticationPage() {
                           <input
                             id="signup-email"
                             type="email"
-                            placeholder="your.email@najah.edu"
+                            placeholder="your.email@najah.edu or @stu.najah.edu"
                             {...registerSignup("email")}
                             className={styles.textInput}
                           />

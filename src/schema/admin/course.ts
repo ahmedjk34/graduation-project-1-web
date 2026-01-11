@@ -19,12 +19,13 @@ export const createCourseSchema = yup.object({
     .required("Instructor is required")
     .test(
       "is-uuid-or-email",
-      "Enter a valid instructor ID (UUID) or email",
+      "Enter a valid instructor ID (UUID) or najah.edu email",
       (value) => {
         if (!value) return false;
         const trimmed = value.trim();
         return (
-          uuidRegex.test(trimmed) || yup.string().email().isValidSync(trimmed)
+          uuidRegex.test(trimmed) ||
+          (yup.string().email().isValidSync(trimmed) && trimmed.endsWith('@najah.edu'))
         );
       }
     ),
