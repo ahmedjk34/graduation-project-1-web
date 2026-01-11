@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-courses.module.css";
 import dangerStyles from "@/components/modals/DangerModalBase.module.css";
 import { LuPlus } from "react-icons/lu";
@@ -57,8 +55,6 @@ export default function AdminCourses() {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <div className={styles.header}>
@@ -151,8 +147,6 @@ export default function AdminCourses() {
           </div>
         </div>
       </main>
-
-      <Footer />
 
       <CreateCourseAdminModal
         isOpen={isCreateModalOpen}

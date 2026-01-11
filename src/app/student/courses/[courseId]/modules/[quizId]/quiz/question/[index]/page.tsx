@@ -12,7 +12,6 @@ import {
   LuChevronLeft,
 } from "react-icons/lu";
 import QuizSidebar from "../../components/QuizSidebar";
-import { Header } from "@/components/layout/Header";
 import styles from "@/styles/student-quiz.module.css";
 
 type Props = {};
@@ -227,8 +226,6 @@ function page({}: Props) {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <div className={styles.quizLayout}>

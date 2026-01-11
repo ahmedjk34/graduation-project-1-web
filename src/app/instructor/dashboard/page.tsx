@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import { Carousel } from "@/components/ui/Carousel";
 import { CourseCard } from "@/components/ui/CourseCard";
 import courseCardStyles from "@/components/ui/CourseCard.module.css";
@@ -104,7 +102,6 @@ export default function InstructorDashboard() {
 
   return (
     <div className={styles.page}>
-      <Header />
       <main className={styles.main}>
         <div className={styles.container}>
           {/* Header */}
@@ -319,7 +316,6 @@ export default function InstructorDashboard() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

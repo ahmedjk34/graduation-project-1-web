@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-analytics.module.css";
 import {
   LuUsers,
@@ -234,7 +232,6 @@ export default function AdminAnalytics() {
   if (isLoading) {
     return (
       <div className={styles.page}>
-        <Header />
         <main className={styles.main}>
           <div className={styles.container}>
             <div style={{ textAlign: "center", padding: "4rem" }}>
@@ -242,15 +239,12 @@ export default function AdminAnalytics() {
             </div>
           </div>
         </main>
-        <Footer />
       </div>
     );
   }
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <header className={styles.header}>
@@ -716,8 +710,6 @@ export default function AdminAnalytics() {
           </section>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

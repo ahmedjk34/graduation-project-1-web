@@ -4,8 +4,6 @@ import Link from "next/link";
 import axios from "axios";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useParams } from "next/navigation";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import { useAuth } from "@/context/AuthContext";
 import styles from "@/styles/student-course-detail.module.css";
 import { CourseDetailSidebar } from "./CourseDetailSidebar";
@@ -120,7 +118,6 @@ export default function StudentCourseDetailPage() {
 
   return (
     <div className={styles.page}>
-      <Header />
       <main className={styles.main}>
         <div className={styles.container}>
           {/* Breadcrumb */}
@@ -395,7 +392,6 @@ export default function StudentCourseDetailPage() {
           )}
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

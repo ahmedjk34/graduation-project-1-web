@@ -3,8 +3,6 @@
 import Link from "next/link";
 import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import { useAuth } from "@/context/AuthContext";
 import { Carousel } from "@/components/ui/Carousel";
 import { CourseCard } from "@/components/ui/CourseCard";
@@ -387,7 +385,6 @@ export default function StudentDashboard() {
 
   return (
     <div className={styles.page}>
-      <Header />
       <main className={styles.main}>
         <div className={styles.container}>
           <header className={styles.header}>
@@ -709,7 +706,6 @@ export default function StudentDashboard() {
           )}
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

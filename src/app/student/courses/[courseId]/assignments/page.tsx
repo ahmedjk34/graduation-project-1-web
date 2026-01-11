@@ -4,8 +4,6 @@ import Link from "next/link";
 import axios from "axios";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import { useAuth } from "@/context/AuthContext";
 import styles from "@/styles/student-assignments.module.css";
 import type { SubmissionStatus } from "@/types";
@@ -109,8 +107,6 @@ export default function StudentCourseAssignmentsPage() {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <nav className={styles.breadcrumb}>
@@ -347,8 +343,6 @@ export default function StudentCourseAssignmentsPage() {
           )}
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

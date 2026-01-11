@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/instructor-course-detail.module.css";
 import {
   LuArrowLeft,
@@ -138,13 +136,11 @@ export default function InstructorCourseDetail() {
   if (!data) {
     return (
       <div className={styles.page}>
-        <Header />
         <main className={styles.main}>
           <div className={styles.container}>
             <p>Loading...</p>
           </div>
         </main>
-        <Footer />
       </div>
     );
   }
@@ -153,8 +149,6 @@ export default function InstructorCourseDetail() {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <nav className={styles.breadcrumb}>
@@ -433,8 +427,6 @@ export default function InstructorCourseDetail() {
           </div>
         </div>
       </main>
-
-      <Footer />
 
       {/* Module Modals */}
       <CreateModuleModal

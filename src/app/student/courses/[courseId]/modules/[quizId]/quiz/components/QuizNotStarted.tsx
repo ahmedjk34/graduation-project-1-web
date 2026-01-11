@@ -1,7 +1,5 @@
 import React from 'react';
 import { LuCalendar, LuClock, LuLock } from 'react-icons/lu';
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/student-quiz.module.css";
 
 type Props = {
@@ -13,7 +11,6 @@ type Props = {
 export default function QuizNotStarted({ startsAt, endsAt, title = "Quiz Unavailable" }: Props) {
   return (
     <div className={styles.page}>
-      <Header />
       <main className={styles.statusContainer}>
         <div className={styles.statusCard}>
           <div className={styles.statusHeader}>
@@ -56,7 +53,6 @@ export default function QuizNotStarted({ startsAt, endsAt, title = "Quiz Unavail
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

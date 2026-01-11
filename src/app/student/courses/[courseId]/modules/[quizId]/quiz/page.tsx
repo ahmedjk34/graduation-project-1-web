@@ -13,7 +13,6 @@ import { useAuth } from "@/context/AuthContext";
 import QuizNotStarted from "./components/QuizNotStarted";
 import QuizFinished from "./components/QuizFinished";
 import { QuizAttempt } from "@/types";
-import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/student-quiz.module.css";
 
@@ -78,7 +77,6 @@ function page({}: Props) {
   if (error || !quizDate || !startsAt || !endsAt) {
     return (
       <div className={styles.page}>
-        <Header />
         <main className={styles.statusContainer}>
           <div className={styles.statusCard}>
             <div className={styles.statusBody}>

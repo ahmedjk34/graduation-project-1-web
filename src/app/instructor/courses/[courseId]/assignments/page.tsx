@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState, useRef } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import {
   CreateAssignmentModal,
   EditAssignmentModal,
@@ -146,8 +144,6 @@ export default function InstructorAssignments() {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           {/* Header */}
@@ -325,8 +321,6 @@ export default function InstructorAssignments() {
         instructorId={instructorId ?? ""}
         onSuccess={handleAssignmentDeleted}
       />
-
-      <Footer />
     </div>
   );
 }

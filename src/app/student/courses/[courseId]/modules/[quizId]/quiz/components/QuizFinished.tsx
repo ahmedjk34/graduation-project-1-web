@@ -1,8 +1,6 @@
 import React from "react";
 import Link from "next/link";
 import { LuCheck, LuArrowRight, LuTrophy, LuCalendar } from "react-icons/lu";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/student-quiz.module.css";
 
 type Props = {
@@ -32,7 +30,6 @@ export default function QuizFinished({
 
   return (
     <div className={styles.page}>
-      <Header />
       <main className={styles.statusContainer}>
         <div className={styles.statusCard}>
           <div className={`${styles.statusHeader} ${styles.successHeaderBg}`}>
@@ -91,7 +88,6 @@ export default function QuizFinished({
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }
