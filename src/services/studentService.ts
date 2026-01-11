@@ -368,41 +368,6 @@ export async function getQuizDate(courseId: string, quizId: string) {
   return data;
 }
 
-export async function getNextQuestion(
-  courseId: string,
-  quizId: string,
-  currentQuestionOrderIndex: number
-) {
-  if (!courseId) {
-    throw new Error("courseId is required");
-  }
-
-  if (!quizId) {
-    throw new Error("quizId is required");
-  }
-
-  const supabase = await createAnonClient();
-
-  const { data, error } = await supabase
-    .from("quiz_questions")
-    .select("*")
-    .eq("module_id", quizId)
-    .gt("order_index", currentQuestionOrderIndex)
-    .order("order_index", { ascending: true })
-    .limit(1)
-    .single();
-
-  if (error) {
-    throw new Error("Error fetching next question: " + error.message);
-  }
-
-  if (!data) {
-    throw new Error("No next question found");
-  }
-
-  return data;
-}
-
 export async function submitQuizQuestionAnswer(
   attemptId: string,
   questionId: string,
@@ -443,10 +408,33 @@ export async function submitQuizQuestionAnswer(
   return data;
 }
 
-export async function getOrCreateQuizAttempt(
+export async function getQuizQuestionWithStatus(
   quizId: string,
-  studentId: string
+  attemptId: string,
+  orderIndex: number
 ) {
+  if (!quizId || !attemptId) {
+    throw new Error("quizId and attemptId are required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase.rpc("get_quiz_question_with_status", {
+    p_quiz_id: quizId,
+    p_attempt_id: attemptId,
+    p_order_index: orderIndex,
+  });
+
+  if (error) {
+    throw new Error(
+      "Error fetching quiz question with status: " + error.message
+    );
+  }
+
+  return data;
+}
+
+export async function createQuizAttempt(quizId: string, studentId: string) {
   if (!quizId) {
     throw new Error("quizId is required");
   }
@@ -457,10 +445,36 @@ export async function getOrCreateQuizAttempt(
 
   const supabase = await createAnonClient();
 
-  // First, check if attempt already exists
-  let { data: attempt, error: attemptError } = await supabase
+  // Create new attempt
+  const { data: newAttempt, error: createError } = await supabase
     .from("quiz_attempts")
-    .select("id")
+    .insert({
+      module_id: quizId,
+      student_id: studentId,
+    })
+    .select("*")
+    .single();
+
+  if (createError) {
+    throw new Error("Error creating quiz attempt: " + createError.message);
+  }
+
+  return newAttempt;
+}
+export async function getQuizAttempt(quizId: string, studentId: string) {
+  if (!quizId) {
+    throw new Error("quizId is required");
+  }
+
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data: attempt, error: attemptError } = await supabase
+    .from("quiz_attempts")
+    .select("*")
     .eq("module_id", quizId)
     .eq("student_id", studentId)
     .maybeSingle();
@@ -469,25 +483,7 @@ export async function getOrCreateQuizAttempt(
     throw new Error("Error fetching quiz attempt: " + attemptError.message);
   }
 
-  if (attempt) {
-    return attempt;
-  }
-
-  // Create new attempt if it doesn't exist
-  const { data: newAttempt, error: createError } = await supabase
-    .from("quiz_attempts")
-    .insert({
-      module_id: quizId,
-      student_id: studentId,
-    })
-    .select("id")
-    .single();
-
-  if (createError) {
-    throw new Error("Error creating quiz attempt: " + createError.message);
-  }
-
-  return newAttempt;
+  return attempt;
 }
 
 export async function finishQuizAttempt(attemptId: string) {

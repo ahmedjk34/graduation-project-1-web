@@ -863,3 +863,72 @@ BEGIN
 	RETURN result;
 END;
 $$;
+
+-- function 4
+-- Get quiz question with all status data in one shot
+-- Returns: current question, all questions status, total count, isLast flag
+CREATE OR REPLACE FUNCTION public.get_quiz_question_with_status(
+	p_quiz_id UUID,
+	p_attempt_id UUID,
+	p_order_index INTEGER
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+	result JSONB;
+BEGIN
+	WITH current_question AS (
+		SELECT *
+		FROM public.quiz_questions
+		WHERE module_id = p_quiz_id
+		  AND order_index = p_order_index
+		LIMIT 1
+	),
+	all_questions AS (
+		SELECT
+			qq.id,
+			qq.order_index
+		FROM public.quiz_questions qq
+		WHERE qq.module_id = p_quiz_id
+		ORDER BY qq.order_index ASC
+	),
+	answered_questions AS (
+		SELECT DISTINCT qa.question_id
+		FROM public.quiz_answers qa
+		WHERE qa.attempt_id = p_attempt_id
+	),
+	questions_status AS (
+		SELECT
+			aq.id,
+			aq.order_index,
+			CASE
+				WHEN EXISTS (SELECT 1 FROM answered_questions ans WHERE ans.question_id = aq.id)
+				THEN 'answered'::TEXT
+				ELSE 'unanswered'::TEXT
+			END AS status
+		FROM all_questions aq
+	),
+	total_count AS (
+		SELECT COUNT(*)::INT AS count
+		FROM all_questions
+	)
+	SELECT jsonb_build_object(
+		'question',
+		CASE
+			WHEN EXISTS (SELECT 1 FROM current_question)
+			THEN (SELECT row_to_json(cq.*) FROM current_question cq)
+			ELSE NULL
+		END,
+		'status',
+		(SELECT jsonb_agg(row_to_json(qs.*)) FROM questions_status qs),
+		'totalQuestions',
+		(SELECT count FROM total_count),
+		'isLast',
+		(SELECT p_order_index >= (SELECT count FROM total_count))
+	) INTO result;
+	
+	RETURN result;
+END;
+$$;
