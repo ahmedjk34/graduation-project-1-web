@@ -1,11 +1,11 @@
 import "server-only";
 import { SignJWT, jwtVerify } from "jose";
-import { JWTProfile } from "@/types/serviceTypes";
+import { JWTProfile, JWTResetPassword } from "@/types/serviceTypes";
 
 const secretKey = process.env.SESSION_SECRET;
 const encodedKey = new TextEncoder().encode(secretKey);
 
-export async function encrypt(payload: JWTProfile) {
+export async function encrypt(payload: JWTProfile | JWTResetPassword) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()

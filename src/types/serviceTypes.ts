@@ -274,6 +274,12 @@ export interface JWTProfile {
   //this covers all the needed signatures that we don't actually use, so type script does not complain
 }
 
+export interface JWTResetPassword {
+  email: string;
+  issuedAt: Date;
+  expiresAt: Date;
+  [key: string]: any; // Add this index signature
+}
 // Instructor service types
 export interface CreateInstructorAssignmentInput
   extends CreateAssignmentSchema {

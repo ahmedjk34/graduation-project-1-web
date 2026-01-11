@@ -48,6 +48,10 @@ creating the auth context (already done it in previous apps thro a youtube tutor
 [https://nextjs.org/docs/13/app/building-your-application/routing/middleware]
 [https://medium.com/@turingvang/nextjs-middleware-auth-56a2da4ea341]
 
+As for email sending (for password reset + email confirmation):
+[https://resend.com/docs/send-with-nextjs] (Using this service in work, it's awesome)
+[https://blog.logrocket.com/implementing-secure-password-reset-node-js/] (for password reset, honestly just used their diagram)
+
 ---
 
 ## SUPABASE BUCKET
