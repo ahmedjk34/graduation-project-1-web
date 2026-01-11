@@ -100,3 +100,47 @@ export function parseDate(value?: string | null) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+//Centralized functions to deal with Supabase storage URLs
+
+// This one simply extracts the path portion after the bucket name in storage URLs,which is used for file uploads
+export function deriveSupabasePathFromUrl(
+  url: string | null | undefined,
+  bucket: string
+): string | null {
+  if (!url || !bucket) return null;
+
+  const cleanUrl = url.split(/[?#]/)[0];
+  const match =
+    cleanUrl.match(new RegExp(`/public/${bucket}/(.+)$`)) ||
+    cleanUrl.match(new RegExp(`/${bucket}/(.+)$`));
+  return match ? match[1] : null;
+}
+
+// This one extracts a sensible file name from a Supabase storage URL or any URL.
+// Applies fallback if result is not a plausible file name.
+export function deriveFileNameFromUrl(
+  url: string | null | undefined,
+  fallback = "Attachment"
+): string {
+  if (!url) return fallback;
+
+  // Drop query/fragments, get last path segment
+  const candidate = decodeURIComponent(
+    url.split(/[?#]/)[0].split("/").filter(Boolean).pop() || ""
+  );
+
+  // Remove leading timestamp prefix if present (e.g. 1234132-filename.txt)
+  const name = candidate.replace(/^\d+-/, "");
+
+  // Must have a non-trivial, reasonable filename with extension
+  if (
+    name &&
+    name.length <= 255 &&
+    name.length > 1 &&
+    /\.[A-Za-z0-9]{1,8}$/.test(name)
+  ) {
+    return name;
+  }
+  return fallback;
+}

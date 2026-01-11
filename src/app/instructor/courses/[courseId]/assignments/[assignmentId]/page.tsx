@@ -14,7 +14,7 @@ import {
   LuExternalLink,
   LuDownload,
 } from "react-icons/lu";
-import { formatAssignmentGrade } from "@/utils/uiUtils";
+import { formatAssignmentGrade, formatCourseName } from "@/utils/uiUtils";
 import type { Assignment, Submission } from "@/types";
 import { exportToExcel } from "@/utils/exportUtils";
 
@@ -53,9 +53,10 @@ export default function InstructorAssignmentDetail() {
   const maxPoints = assignment?.max_points ?? 100;
 
   const courseLabel = assignment
-    ? [assignment.course_code, assignment.course_name]
-        .filter(Boolean)
-        .join(" - ")
+    ? formatCourseName(
+        assignment?.course_code ?? null,
+        assignment?.course_name ?? null
+      )
     : "";
 
   const dueDateLabel = assignment?.due_date

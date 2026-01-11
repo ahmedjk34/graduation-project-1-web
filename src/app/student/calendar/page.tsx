@@ -13,6 +13,7 @@ import type {
   StudentQuiz,
 } from "@/types/serviceTypes";
 import { formatDate } from "@/utils/generalUtils";
+import { formatCourseName } from "@/utils/uiUtils";
 import {
   LuArrowRight,
   LuCalendar,
@@ -44,7 +45,11 @@ export default function StudentCalendar() {
   );
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // either month or week
   const [viewMode, setViewMode] = useState<ViewMode>("month");
+
+  // the date that is currently focused on the calendar
+  // for now, it's the current date
   const [focusedDate, setFocusedDate] = useState<Date>(new Date());
 
   const { user } = useAuth();
@@ -95,12 +100,9 @@ export default function StudentCalendar() {
         assignment.submission_status
       );
 
-      const actionHref =
-        status === "completed" && assignment.submission_id
-          ? `/student/submissions/${assignment.submission_id}`
-          : assignment.course_id
-          ? `/student/courses/${assignment.course_id}/assignments/${assignment.id}`
-          : "#";
+      const actionHref = assignment.course_id
+        ? `/student/courses/${assignment.course_id}/assignments/${assignment.id}`
+        : "#";
 
       items.push({
         id: assignment.id,
@@ -378,17 +380,20 @@ export default function StudentCalendar() {
                               event.course_code || event.course_id || event.id;
                             const courseColor = getCourseColor(courseKey);
                             return (
-                              <div
+                              <Link
                                 key={`${event.kind}-${event.id}`}
+                                href={event.actionHref}
                                 className={styles.eventChip}
                                 style={{
                                   ["--course-color" as any]: courseColor,
                                 }}
-                                title={`${event.title}`}
+                                title={`${
+                                  event.title
+                                } - Click to ${event.actionLabel.toLowerCase()}`}
                               >
                                 {event.kind === "assignment" ? "A:" : "Q:"}{" "}
                                 {event.title}
-                              </div>
+                              </Link>
                             );
                           })}
                           {overflowCount > 0 && (
@@ -519,8 +524,10 @@ export default function StudentCalendar() {
                         >
                           <div className={styles.todayTitle}>{event.title}</div>
                           <div className={styles.todayMeta}>
-                            {event.course_code ?? "Course"}{" "}
-                            {event.course_name ? `- ${event.course_name}` : ""}
+                            {formatCourseName(
+                              event.course_code,
+                              event.course_name
+                            )}
                           </div>
                           <div className={styles.todayMeta}>
                             {getEventLabel(event)}

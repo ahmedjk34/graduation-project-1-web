@@ -1,4 +1,5 @@
 import { LogicValue } from "@/simulator/digital/typeClasses";
+import { formatNumericGrade } from "./generalUtils";
 
 export function numericToLetterGrade(
   numeric: number | null | undefined
@@ -116,4 +117,19 @@ export function logicToColor(value: LogicValue): string {
     default:
       return "#8b949e"; // gray
   }
+}
+
+// Format course name consistently across the app [Course Code - Course Name]
+export function formatCourseName(
+  code: string | null,
+  name: string | null
+): string {
+  return `${code ?? "Course"}${name ? ` - ${name}` : ""}`;
+}
+
+// Generic grade label formatter for any numeric grade
+export function formatGradeLabel(grade: number | null): string {
+  return grade !== null
+    ? `${numericToLetterGrade(grade)} (${formatNumericGrade(grade)})`
+    : "No grade yet";
 }

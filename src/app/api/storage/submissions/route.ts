@@ -38,7 +38,9 @@ export async function POST(request: Request) {
     }
 
     const typedFile = file as File;
-    const uniquePath = `${courseId}/${assignmentId}/${studentId}/${Date.now()}-${typedFile.name}`;
+    const uniquePath = `${courseId}/${assignmentId}/${studentId}/${Date.now()}-${
+      typedFile.name
+    }`;
     const storedPath = await uploadFile(typedFile, "submissions", uniquePath);
     const publicUrl = await serveFile(storedPath, "submissions");
 

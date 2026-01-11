@@ -265,6 +265,7 @@ BEGIN
 			s.feedback AS feedback,
 			COALESCE(s.graded_at, s.updated_at, s.created_at) AS date,
 			s.id AS submission_id,
+			a.id AS id,
 			NULL::UUID AS quiz_id
 		FROM public.submissions s
 		JOIN public.assignments a ON a.id = s.assignment_id
@@ -300,42 +301,253 @@ BEGIN
 	),
 	recent_feedback AS (
 		SELECT * FROM assignment_feedback
-		UNION ALL
-		SELECT * FROM quiz_feedback
 		ORDER BY date DESC
 		LIMIT 7
 	),
+	-- All published modules for active courses
+	all_course_modules AS (
+		SELECT
+			cm.*,
+			c.code AS course_code,
+			c.name AS course_name
+		FROM public.course_modules cm
+		JOIN active_courses c ON c.id = cm.course_id
+		WHERE cm.status = 'Published'
+	),
+	-- =====================================================================
+	-- RESUME WORK LOGIC:
+	-- =====================================================================
+	-- Finds the SINGLE MOST RECENT opened module across ALL courses
+	-- Selection is based on the latest created_at timestamp from activity_log
+	-- (NOT based on order_index, but on when the student actually opened it)
+	-- This module will appear in the "Resume Work" section
+	-- 
+	-- Returns resume module for all types (Assignment, Quiz, Lecture, Lab, Slides)
+	-- Frontend will prioritize Assignment and Quiz types, but all types are included
+	-- =====================================================================
+	resume_module_latest AS (
+		SELECT
+			al.module_id,
+			al.course_id,
+			al.created_at AS opened_at
+		FROM public.activity_log al
+		WHERE al.user_id = p_student_id
+		  AND al.activity_type = 'open_module'
+		  AND al.module_id IS NOT NULL
+		ORDER BY al.created_at DESC
+		LIMIT 1
+	),
+	resume_module_details AS (
+		SELECT
+			rml.module_id,
+			rml.course_id,
+			acm.title,
+			acm.type,
+			acm.course_code,
+			acm.course_name,
+			rml.opened_at
+		FROM resume_module_latest rml
+		JOIN all_course_modules acm ON acm.id = rml.module_id
+	),
 	resume_assignments AS (
 		SELECT
-			s.id AS submission_id,
-			a.id AS assignment_id,
-			c.id AS course_id,
-			a.title AS title,
-			c.code AS course_code,
-			c.name AS course_name,
-			s.updated_at AS updated_at
-		FROM public.submissions s
-		JOIN public.assignments a ON a.id = s.assignment_id
-		JOIN public.courses c ON c.id = a.course_id
-		WHERE s.student_id = p_student_id
-		  AND s.status = 'in_progress'
-		ORDER BY s.updated_at DESC
-		LIMIT 5
+			NULL::UUID AS submission_id,
+			NULL::UUID AS assignment_id,
+			rmd.course_id,
+			rmd.title,
+			rmd.course_code,
+			rmd.course_name,
+			rmd.opened_at AS updated_at
+		FROM resume_module_details rmd
+		WHERE rmd.type = 'Assignment'
 	),
 	resume_quizzes AS (
 		SELECT
-			qr.attempt_id AS attempt_id,
-			qr.id AS quiz_id,
-			qr.course_id AS course_id,
-			qr.title AS title,
-			qr.course_code AS course_code,
-			qr.course_name AS course_name,
-			qr.answered_count AS answered_count,
-			qr.question_count AS question_count,
-			qr.started_at AS started_at
+			qa.id AS attempt_id,
+			rmd.module_id AS quiz_id,
+			rmd.course_id,
+			rmd.title,
+			rmd.course_code,
+			rmd.course_name,
+			COALESCE(
+				(SELECT COUNT(*)::INT FROM public.quiz_answers qans WHERE qans.attempt_id = qa.id),
+				0
+			) AS answered_count,
+			COALESCE(
+				(SELECT COUNT(*)::INT FROM public.quiz_questions qq WHERE qq.module_id = rmd.module_id),
+				0
+			) AS question_count,
+			qa.started_at
+		FROM resume_module_details rmd
+		LEFT JOIN public.quiz_attempts qa ON qa.module_id = rmd.module_id 
+		  AND qa.student_id = p_student_id 
+		  AND qa.completed_at IS NULL
+		WHERE rmd.type = 'Quiz'
+	),
+	resume_modules AS (
+		-- Resume modules for other types: Lecture, Lab, Slides, etc.
+		SELECT
+			rmd.module_id,
+			rmd.course_id,
+			rmd.title,
+			rmd.type,
+			rmd.course_code,
+			rmd.course_name,
+			rmd.opened_at
+		FROM resume_module_details rmd
+		WHERE rmd.type NOT IN ('Assignment', 'Quiz')
+	),
+	-- =====================================================================
+	-- NEXT MODULES LOGIC:
+	-- =====================================================================
+	-- Returns THREE types of items for "Next Up" section:
+	-- 1. ALL incomplete quizzes (quizzes not completed by student)
+	-- 2. ALL unsubmitted assignments (assignments not submitted/graded)
+	-- 3. Next module per course for OTHER types (Lecture, Lab, Slides, etc.) [based on created_at timestamp from activity_log, NOT order_index]
+	-- =====================================================================
+	-- 1. ALL INCOMPLETE QUIZZES
+	next_incomplete_quizzes AS (
+		SELECT
+			qr.id AS module_id,
+			qr.course_id,
+			qr.title,
+			qr.type,
+			qr.order_index,
+			qr.course_code,
+			qr.course_name,
+			qr.created_at,
+			NULL::UUID AS assignment_id,
+			NULL::TIMESTAMPTZ AS due_date,
+			NULL::TEXT AS submission_status,
+			qa.id AS quiz_attempt_id,
+			qr.starts_at AS quiz_starts_at,
+			qr.ends_at AS quiz_ends_at
 		FROM quiz_rows qr
-		WHERE qr.attempt_id IS NOT NULL
-		  AND qr.completed_at IS NULL
+		LEFT JOIN public.quiz_attempts qa ON qa.module_id = qr.id 
+		  AND qa.student_id = p_student_id 
+		  AND qa.completed_at IS NULL
+		WHERE qr.completed_at IS NULL  -- Quiz not completed
+	),
+	-- 2. ALL UNSUBMITTED ASSIGNMENTS
+	next_unsubmitted_assignments AS (
+		SELECT
+			NULL::UUID AS module_id,  -- Assignments might not have module_id
+			aws.course_id,
+			aws.title,
+			'Assignment'::public.module_type AS type,
+			NULL::INT AS order_index,  -- Assignments might not have order_index
+			aws.course_code,
+			aws.course_name,
+			aws.created_at,
+			aws.id AS assignment_id,
+			aws.due_date,
+			aws.submission_status::TEXT AS submission_status,  -- Cast ENUM to TEXT for UNION compatibility
+			NULL::UUID AS quiz_attempt_id,
+			NULL::TIMESTAMPTZ AS quiz_starts_at,
+			NULL::TIMESTAMPTZ AS quiz_ends_at
+		FROM assignments_with_submission aws
+		WHERE aws.status = 'published'
+		  AND (aws.submission_status IS NULL  -- Not started
+		   OR aws.submission_status::TEXT NOT IN ('submitted', 'graded'))  -- In progress but not submitted/graded
+	),
+	-- 3. NEXT MODULE PER COURSE (for other types: Lecture, Lab, Slides, etc.)
+	most_recent_opened_per_course AS (
+		SELECT DISTINCT ON (al.course_id)
+			al.module_id AS most_recent_module_id,
+			al.course_id,
+			acm.order_index AS most_recent_order_index,
+			al.created_at AS most_recent_opened_at
+		FROM public.activity_log al
+		JOIN all_course_modules acm ON acm.id = al.module_id
+		WHERE al.user_id = p_student_id
+		  AND al.activity_type = 'open_module'
+		  AND al.module_id IS NOT NULL
+		ORDER BY al.course_id, al.created_at DESC
+	),
+	next_other_modules AS (
+		-- Get next module per course for types OTHER than Quiz and Assignment
+		SELECT DISTINCT ON (acm.course_id)
+			acm.id AS module_id,
+			acm.course_id,
+			acm.title,
+			acm.type,
+			acm.order_index,
+			acm.course_code,
+			acm.course_name,
+			acm.created_at,
+			NULL::UUID AS assignment_id,
+			NULL::TIMESTAMPTZ AS due_date,
+			NULL::TEXT AS submission_status,
+			NULL::UUID AS quiz_attempt_id,
+			NULL::TIMESTAMPTZ AS quiz_starts_at,
+			NULL::TIMESTAMPTZ AS quiz_ends_at
+		FROM all_course_modules acm
+		JOIN most_recent_opened_per_course mro ON mro.course_id = acm.course_id
+		LEFT JOIN public.activity_log al ON al.module_id = acm.id AND al.activity_type = 'open_module' AND al.user_id = p_student_id
+		WHERE al.module_id IS NULL  -- Not opened yet
+		  AND acm.type NOT IN ('Quiz', 'Assignment')  -- Only other types
+		  AND acm.order_index IS NOT NULL
+		  AND acm.order_index > mro.most_recent_order_index
+		ORDER BY acm.course_id, acm.order_index ASC
+	),
+	next_other_modules_fallback AS (
+		SELECT DISTINCT ON (acm.course_id)
+			acm.id AS module_id,
+			acm.course_id,
+			acm.title,
+			acm.type,
+			acm.order_index,
+			acm.course_code,
+			acm.course_name,
+			acm.created_at,
+			NULL::UUID AS assignment_id,
+			NULL::TIMESTAMPTZ AS due_date,
+			NULL::TEXT AS submission_status,
+			NULL::UUID AS quiz_attempt_id,
+			NULL::TIMESTAMPTZ AS quiz_starts_at,
+			NULL::TIMESTAMPTZ AS quiz_ends_at
+		FROM all_course_modules acm
+		JOIN most_recent_opened_per_course mro ON mro.course_id = acm.course_id
+		LEFT JOIN public.activity_log al ON al.module_id = acm.id AND al.activity_type = 'open_module' AND al.user_id = p_student_id
+		WHERE al.module_id IS NULL
+		  AND acm.type NOT IN ('Quiz', 'Assignment')
+		  AND NOT EXISTS (SELECT 1 FROM next_other_modules nom WHERE nom.course_id = acm.course_id)
+		ORDER BY acm.course_id, acm.order_index ASC NULLS LAST, acm.created_at ASC
+	),
+	next_other_modules_no_recent AS (
+		SELECT DISTINCT ON (acm.course_id)
+			acm.id AS module_id,
+			acm.course_id,
+			acm.title,
+			acm.type,
+			acm.order_index,
+			acm.course_code,
+			acm.course_name,
+			acm.created_at,
+			NULL::UUID AS assignment_id,
+			NULL::TIMESTAMPTZ AS due_date,
+			NULL::TEXT AS submission_status,
+			NULL::UUID AS quiz_attempt_id,
+			NULL::TIMESTAMPTZ AS quiz_starts_at,
+			NULL::TIMESTAMPTZ AS quiz_ends_at
+		FROM all_course_modules acm
+		LEFT JOIN public.activity_log al ON al.module_id = acm.id AND al.activity_type = 'open_module' AND al.user_id = p_student_id
+		WHERE al.module_id IS NULL
+		  AND acm.type NOT IN ('Quiz', 'Assignment')
+		  AND acm.course_id NOT IN (SELECT course_id FROM most_recent_opened_per_course)
+		ORDER BY acm.course_id, acm.order_index ASC NULLS LAST, acm.created_at ASC
+	),
+	-- Combine all next items
+	next_modules_combined AS (
+		SELECT * FROM next_incomplete_quizzes
+		UNION ALL
+		SELECT * FROM next_unsubmitted_assignments
+		UNION ALL
+		SELECT * FROM next_other_modules
+		UNION ALL
+		SELECT * FROM next_other_modules_fallback
+		UNION ALL
+		SELECT * FROM next_other_modules_no_recent
 	),
 	activity_rows AS (
 		SELECT
@@ -346,6 +558,7 @@ BEGIN
 			al.course_id,
 			al.assignment_id,
 			al.template_id,
+			al.module_id,
 			al.created_at,
 			c.code AS course_code,
 			c.name AS course_name
@@ -451,11 +664,58 @@ BEGIN
 			),
 			'[]'::jsonb
 		),
+		'resumeModules',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'module_id', rm.module_id,
+						'course_id', rm.course_id,
+						'title', rm.title,
+						'type', rm.type,
+						'course_code', rm.course_code,
+						'course_name', rm.course_name,
+						'opened_at', rm.opened_at
+					)
+					ORDER BY rm.opened_at DESC
+				)
+				FROM resume_modules rm
+			),
+			'[]'::jsonb
+		),
 		'activities',
 		COALESCE(
 			(
 				SELECT jsonb_agg(to_jsonb(ar) ORDER BY ar.created_at DESC)
 				FROM activity_rows ar
+			),
+			'[]'::jsonb
+		),
+		'nextModules',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'module_id', nmc.module_id,
+						'course_id', nmc.course_id,
+						'title', nmc.title,
+						'type', nmc.type,
+						'order_index', nmc.order_index,
+						'course_code', nmc.course_code,
+						'course_name', nmc.course_name,
+						'created_at', nmc.created_at,
+						-- Assignment fields (null if not assignment)
+						'assignment_id', nmc.assignment_id,
+						'due_date', nmc.due_date,
+						'submission_status', nmc.submission_status,
+						-- Quiz fields (null if not quiz)
+						'quiz_attempt_id', nmc.quiz_attempt_id,
+						'quiz_starts_at', nmc.quiz_starts_at,
+						'quiz_ends_at', nmc.quiz_ends_at
+					)
+					ORDER BY nmc.course_id, nmc.order_index NULLS LAST, nmc.created_at ASC
+				)
+				FROM next_modules_combined nmc
 			),
 			'[]'::jsonb
 		)
@@ -599,6 +859,75 @@ BEGIN
 		'assignmentStatus', (SELECT row_to_json(ast.*) FROM assignment_status ast)
 	) INTO result
 	FROM user_engagement ue, submission_status ss, chat_stats cs, course_status cst, assignment_status ast;
+	
+	RETURN result;
+END;
+$$;
+
+-- function 4
+-- Get quiz question with all status data in one shot
+-- Returns: current question, all questions status, total count, isLast flag
+CREATE OR REPLACE FUNCTION public.get_quiz_question_with_status(
+	p_quiz_id UUID,
+	p_attempt_id UUID,
+	p_order_index INTEGER
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+	result JSONB;
+BEGIN
+	WITH current_question AS (
+		SELECT *
+		FROM public.quiz_questions
+		WHERE module_id = p_quiz_id
+		  AND order_index = p_order_index
+		LIMIT 1
+	),
+	all_questions AS (
+		SELECT
+			qq.id,
+			qq.order_index
+		FROM public.quiz_questions qq
+		WHERE qq.module_id = p_quiz_id
+		ORDER BY qq.order_index ASC
+	),
+	answered_questions AS (
+		SELECT DISTINCT qa.question_id
+		FROM public.quiz_answers qa
+		WHERE qa.attempt_id = p_attempt_id
+	),
+	questions_status AS (
+		SELECT
+			aq.id,
+			aq.order_index,
+			CASE
+				WHEN EXISTS (SELECT 1 FROM answered_questions ans WHERE ans.question_id = aq.id)
+				THEN 'answered'::TEXT
+				ELSE 'unanswered'::TEXT
+			END AS status
+		FROM all_questions aq
+	),
+	total_count AS (
+		SELECT COUNT(*)::INT AS count
+		FROM all_questions
+	)
+	SELECT jsonb_build_object(
+		'question',
+		CASE
+			WHEN EXISTS (SELECT 1 FROM current_question)
+			THEN (SELECT row_to_json(cq.*) FROM current_question cq)
+			ELSE NULL
+		END,
+		'status',
+		(SELECT jsonb_agg(row_to_json(qs.*)) FROM questions_status qs),
+		'totalQuestions',
+		(SELECT count FROM total_count),
+		'isLast',
+		(SELECT p_order_index >= (SELECT count FROM total_count))
+	) INTO result;
 	
 	RETURN result;
 END;
