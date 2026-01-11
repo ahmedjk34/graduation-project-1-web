@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/admin-dashboard.module.css";
 import {
   LuBookOpen,
@@ -15,8 +13,6 @@ import {
 export default function AdminDashboard() {
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <header className={styles.header}>
@@ -131,8 +127,6 @@ export default function AdminDashboard() {
           </div>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

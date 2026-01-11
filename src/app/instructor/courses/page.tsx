@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/instructor-courses.module.css";
 import {
   LuSearch,
@@ -54,8 +52,6 @@ export default function InstructorCourses() {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <div className={styles.header}>
@@ -159,8 +155,6 @@ export default function InstructorCourses() {
           </div>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

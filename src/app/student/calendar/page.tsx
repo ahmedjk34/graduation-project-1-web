@@ -3,8 +3,6 @@
 import Link from "next/link";
 import axios from "axios";
 import { useEffect, useMemo, useState } from "react";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import { useAuth } from "@/context/AuthContext";
 import styles from "@/styles/student-calendar.module.css";
 import type {
@@ -251,7 +249,6 @@ export default function StudentCalendar() {
 
   return (
     <div className={styles.page}>
-      <Header />
       <main className={styles.main}>
         <div className={styles.container}>
           <header className={styles.header}>
@@ -550,7 +547,6 @@ export default function StudentCalendar() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

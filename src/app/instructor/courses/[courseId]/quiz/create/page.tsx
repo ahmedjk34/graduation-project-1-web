@@ -20,8 +20,6 @@ import {
   LuX,
 } from "react-icons/lu";
 
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/instructor-quiz-create.module.css";
 import { useAuth } from "@/context/AuthContext";
 import type { ModuleStatus, QuestionType, SlideDeck } from "@/types";
@@ -990,8 +988,6 @@ export default function InstructorQuizCreatePage() {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <nav className={styles.breadcrumb}>
@@ -1387,8 +1383,6 @@ export default function InstructorQuizCreatePage() {
           </div>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

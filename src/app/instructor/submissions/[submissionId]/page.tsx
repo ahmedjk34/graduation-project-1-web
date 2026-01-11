@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/instructor-submission-detail.module.css";
 import {
   LuArrowLeft,
@@ -163,11 +161,9 @@ export default function InstructorSubmissionDetail() {
   if (!submission) {
     return (
       <div className={styles.page}>
-        <Header />
         <main className={styles.main}>
           <div className={styles.container}>Loading...</div>
         </main>
-        <Footer />
       </div>
     );
   }
@@ -187,7 +183,6 @@ export default function InstructorSubmissionDetail() {
 
   return (
     <div className={styles.page}>
-      <Header />
       <main className={styles.main}>
         <div className={styles.container}>
           {/* Top Nav */}
@@ -443,7 +438,6 @@ export default function InstructorSubmissionDetail() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

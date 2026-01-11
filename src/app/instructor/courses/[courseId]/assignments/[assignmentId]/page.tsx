@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/instructor-assignment-detail.module.css";
 import {
   LuArrowLeft,
@@ -135,7 +133,6 @@ export default function InstructorAssignmentDetail() {
   if (!assignment) {
     return (
       <div className={styles.page}>
-        <Header />
         <main className={styles.main}>
           <div className={styles.container}>
             <div className={styles.card}>
@@ -150,15 +147,12 @@ export default function InstructorAssignmentDetail() {
             </div>
           </div>
         </main>
-        <Footer />
       </div>
     );
   }
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           <div className={styles.topNav}>
@@ -423,8 +417,6 @@ export default function InstructorAssignmentDetail() {
           </div>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }

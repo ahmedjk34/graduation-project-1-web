@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/instructor-students.module.css";
 import {
   LuSearch,
@@ -68,8 +66,6 @@ export default function InstructorStudents() {
 
   return (
     <div className={styles.page}>
-      <Header />
-
       <main className={styles.main}>
         <div className={styles.container}>
           {/* Header & Controls */}
@@ -240,8 +236,6 @@ export default function InstructorStudents() {
           </div>
         </div>
       </main>
-
-      <Footer />
     </div>
   );
 }
