@@ -41,9 +41,7 @@
   display: flex;
   gap: 1.5rem;
   overflow-x: auto;
-  padding-bottom: 1rem;
-  padding-left: 2px;
-  padding-right: 2px;
+  padding: 4px 2px 1rem 2px;
   scroll-behavior: smooth;
   scrollbar-width: none;
 }
