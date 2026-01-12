@@ -23,6 +23,7 @@ export interface Profile {
   last_active: string | null; // TIMESTAMPTZ
   created_at: string; // TIMESTAMPTZ NOT NULL
   updated_at: string; // TIMESTAMPTZ NOT NULL
+  google_sub: string | null; // Google OIDC subject identifier
 }
 
 // Course - matches courses table

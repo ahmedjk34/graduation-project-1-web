@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -22,14 +22,40 @@ import {
 } from "@/schema/authSchemas";
 import { UserRole } from "@/types";
 
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential: string }) => void;
+          }) => void;
+          renderButton: (
+            element: HTMLElement,
+            options: {
+              theme?: "outline" | "filled_blue" | "filled_black";
+              size?: "large" | "medium" | "small";
+              text?: "signin_with" | "signup_with" | "continue_with" | "signin";
+              shape?: "rectangular" | "pill" | "circle" | "square";
+            }
+          ) => void;
+        };
+      };
+    };
+  }
+}
+
 export default function AuthenticationPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const { login, signup, error: authError, isLoading } = useAuth();
+  const { login, signup, googleLogin, error: authError, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<"login" | "signup">("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   function redirectToAppropriatePage(role: UserRole) {
     if (role === "student") {
@@ -110,7 +136,51 @@ export default function AuthenticationPage() {
     }
   };
 
-  const handleGoogleSignup = async () => {};
+  // Initialize Google Sign-In
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const google = window.google?.accounts?.id;
+      if (!google || !googleButtonRef.current) return;
+
+      clearInterval(interval);
+
+      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+      if (!clientId) {
+        console.error("Google Client ID not configured");
+        return;
+      }
+
+      google.initialize({
+        client_id: clientId,
+        callback: async (response: { credential: string }) => {
+          try {
+            setGoogleLoading(true);
+            setError("");
+
+            const user = await googleLogin(response.credential);
+            
+            setSuccess("Google authentication successful! Redirecting...");
+            setTimeout(() => {
+              redirectToAppropriatePage(user.role);
+            }, 500);
+          } catch (err: any) {
+            const errorMsg = err?.message || "Google authentication error";
+            setError(errorMsg);
+            setGoogleLoading(false);
+          }
+        },
+      });
+
+      google.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        text: activeTab === "login" ? "signin_with" : "signup_with",
+        shape: "pill",
+      });
+    }, 50);
+
+    return () => clearInterval(interval);
+  }, [activeTab, googleLogin]);
 
   return (
     <div className={styles.authPageContainer}>
@@ -309,21 +379,13 @@ export default function AuthenticationPage() {
                         <span>Or continue with</span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={handleGoogleSignup}
-                        disabled={isLoginSubmitting}
-                        className={`${styles.actionButton} ${styles.actionButtonBlock} ${styles.actionButtonSecondary}`}
-                      >
-                        <img
-                          src="https://www.google.com/favicon.ico"
-                          alt=""
-                          width="20"
-                          height="20"
-                          style={{ marginRight: "8px", opacity: 0.8 }}
-                        />
-                        Google
-                      </button>
+                      <div
+                        ref={googleButtonRef}
+                        style={{
+                          opacity: googleLoading ? 0.6 : 1,
+                          pointerEvents: googleLoading ? "none" : "auto",
+                        }}
+                      />
                     </form>
                   )}
                 </div>
@@ -478,21 +540,13 @@ export default function AuthenticationPage() {
                       <span>Or sign up with</span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={handleGoogleSignup}
-                      disabled={isSignupSubmitting}
-                      className={`${styles.actionButton} ${styles.actionButtonBlock} ${styles.actionButtonSecondary}`}
-                    >
-                      <img
-                        src="https://www.google.com/favicon.ico"
-                        alt=""
-                        width="20"
-                        height="20"
-                        style={{ marginRight: "8px", opacity: 0.8 }}
-                      />
-                      Google
-                    </button>
+                    <div
+                      ref={googleButtonRef}
+                      style={{
+                        opacity: googleLoading ? 0.6 : 1,
+                        pointerEvents: googleLoading ? "none" : "auto",
+                      }}
+                    />
                   </form>
                 </div>
               )}

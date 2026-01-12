@@ -45,6 +45,31 @@ Mobile uses a short, reliable flow:
 
 **Signup creates a user account and immediately returns an auth token** - no separate login needed!
 
+### 1.6) Google authentication (Najah domain only)
+
+**POST** `/api/authentication/google`
+
+- **Body** (JSON):
+  - `idToken`: string (required) - Google ID token from Google Identity Services
+- **Success** (200):
+  - `{ token: string }`
+- **Errors**:
+  - 400: `{ error: "idToken is required" }`
+  - 403: `{ error: string }` (invalid domain - only najah.edu and najah.edu.jo allowed)
+  - 500: `{ error: "Failed to authenticate with Google", message: string }` or `{ error: "Failed to create session" }`
+
+**How it works:**
+1. Frontend obtains Google ID token via Google Identity Services (GSI)
+2. Backend verifies the token and checks Najah domain restriction
+3. If user exists with this Google account → login
+4. If user exists with this email (but not linked to Google) → link Google account and login
+5. If new user → create account and login
+6. Returns session token for mobile or sets cookie for web
+
+**Domain restriction:**
+- Only emails ending with `@najah.edu` or `@najah.edu.jo` are allowed
+- Domain verification happens server-side (never trust frontend!)
+
 ### 2) Store the token on the device
 
 - Store the returned `token` as a string.
