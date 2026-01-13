@@ -12,6 +12,7 @@ import type {
   Submission,
   SubmissionStatus,
   UserRole,
+  CircuitTemplate,
 } from "./index";
 
 // Admin service types
@@ -353,3 +354,10 @@ export type AutoGradeSubmissionResult = {
   grade: number | string;
   feedback: string | null;
 };
+
+export interface CourseDetail {
+  course: Course;
+  modules: CourseModule[];
+  assignments: Assignment[];
+  templates: CircuitTemplate[];
+}

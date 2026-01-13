@@ -14,6 +14,7 @@ import type {
   ModuleStatus,
 } from "@/types";
 import type {
+  CourseDetail,
   CreateInstructorAssignmentInput,
   ExtendedSubmission,
   InstructorSubmissionItem,
@@ -152,13 +153,6 @@ export async function getAssignmentInfoInstructor(
     assignment: assignmentData as Assignment,
     submissions,
   };
-}
-
-interface CourseDetail {
-  course: Course;
-  modules: CourseModule[];
-  assignments: Assignment[];
-  templates: CircuitTemplate[];
 }
 
 export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
