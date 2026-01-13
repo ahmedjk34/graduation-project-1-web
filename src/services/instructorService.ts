@@ -11,12 +11,12 @@ import type {
   Submission,
   CourseModule,
   CircuitTemplate,
-  QuestionType,
   ModuleStatus,
 } from "@/types";
 import type {
   CreateInstructorAssignmentInput,
   ExtendedSubmission,
+  InstructorSubmissionItem,
 } from "@/types/serviceTypes";
 import { QuizQuestionSchema } from "@/schema/quizSchema";
 import { ingestSlideDeck } from "./aiService";
@@ -977,4 +977,20 @@ export async function ingestSlidesModule(
   if (error) {
     throw new Error("Error inserting slide deck metadata: " + error.message);
   }
+}
+
+export async function getInstructorSubmissions(
+  instructorId: string
+): Promise<InstructorSubmissionItem[]> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase.rpc("get_instructor_submissions", {
+    p_instructor_id: instructorId,
+  });
+
+  if (error) {
+    throw new Error("Error fetching instructor submissions: " + error.message);
+  }
+
+  return (data ?? []) as InstructorSubmissionItem[];
 }
