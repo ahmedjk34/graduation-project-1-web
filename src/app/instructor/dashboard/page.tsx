@@ -212,6 +212,14 @@ export default function InstructorDashboard() {
                     )}
                   </div>
                 }
+                actions={
+                  <Link
+                    href="/instructor/submissions"
+                    className={styles.viewAllLink}
+                  >
+                    View All <LuArrowRight size={16} />
+                  </Link>
+                }
                 itemCount={assignments.length}
                 isLoading={isLoading}
                 scrollStep={340}
