@@ -356,6 +356,7 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     RETURN QUERY
+    SELECT * FROM (
     -- Assignment submissions
     SELECT 
         s.id,
@@ -385,10 +386,11 @@ BEGIN
     INNER JOIN public.courses c ON a.course_id = c.id
     INNER JOIN public.profiles p ON s.student_id = p.id
     WHERE c.instructor_id = p_instructor_id
+        AND s.status = 'submitted'  -- Only ungraded submissions
     
     UNION ALL
     
-    -- Quiz attempts (only completed ones)
+    -- Quiz attempts (only completed and ungraded)
     SELECT 
         qa.id,
         'quiz'::TEXT AS type,
@@ -405,17 +407,13 @@ BEGIN
         c2.id AS course_id,
         c2.code AS course_code,
         c2.name AS course_name,
-        CASE 
-            WHEN qa.completed_at IS NOT NULL AND qa.score IS NOT NULL THEN 'completed'::TEXT
-            WHEN qa.completed_at IS NOT NULL THEN 'completed'::TEXT
-            ELSE 'in_progress'::TEXT
-        END AS status,
+        'completed'::TEXT AS status,
         NULL::TIMESTAMPTZ AS submitted_at,
         qa.completed_at,
-        qa.score AS grade,
-        qa.score,
+        NULL::DECIMAL AS grade,
+        NULL::DECIMAL AS score,
         NULL::TEXT AS feedback,
-        qa.completed_at AS graded_at
+        NULL::TIMESTAMPTZ AS graded_at
     FROM public.quiz_attempts qa
     INNER JOIN public.course_modules cm ON qa.module_id = cm.id
     INNER JOIN public.courses c2 ON cm.course_id = c2.id
@@ -423,8 +421,8 @@ BEGIN
     WHERE c2.instructor_id = p_instructor_id
         AND qa.completed_at IS NOT NULL
         AND qa.score IS NULL  -- Only ungraded quizzes
-    
+    ) AS combined
     ORDER BY 
-        COALESCE(submitted_at, completed_at) DESC NULLS LAST;
+        COALESCE(combined.submitted_at, combined.completed_at) DESC NULLS LAST;
 END;
 $$;
