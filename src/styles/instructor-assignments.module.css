@@ -276,26 +276,6 @@
   color: var(--primary);
 }
 
-.filterButton {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  padding: 0 1.5rem;
-  background-color: var(--card);
-  border: 1px solid transparent;
-  border-radius: 100px;
-  color: var(--foreground);
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-}
-
-.filterButton:hover {
-  background-color: var(--secondary);
-  transform: translateY(-1px);
-}
-
 /* Assignment Cards */
 .listContainer {
   display: flex;
