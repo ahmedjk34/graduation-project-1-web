@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,7 +9,6 @@ import {
   LuMail,
   LuLock,
   LuUser,
-  LuGraduationCap,
   LuCpu,
   LuArrowRight,
   LuInfo,
@@ -21,21 +20,57 @@ import {
   type LoginSchema,
   type SignupSchema,
 } from "@/schema/authSchemas";
+import { UserRole } from "@/types";
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (config: {
+            client_id: string;
+            callback: (response: { credential: string }) => void;
+          }) => void;
+          renderButton: (
+            element: HTMLElement,
+            options: {
+              theme?: "outline" | "filled_blue" | "filled_black";
+              size?: "large" | "medium" | "small";
+              text?: "signin_with" | "signup_with" | "continue_with" | "signin";
+              shape?: "rectangular" | "pill" | "circle" | "square";
+            }
+          ) => void;
+        };
+      };
+    };
+  }
+}
 
 export default function AuthenticationPage() {
   const { user } = useAuth();
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const { login, signup, error: authError, isLoading } = useAuth();
+  const { login, signup, googleLogin, error: authError, isLoading } = useAuth();
   const [activeTab, setActiveTab] = useState<"login" | "signup">("login");
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const googleButtonRef = useRef<HTMLDivElement>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  function redirectToAppropriatePage(role: UserRole) {
+    if (role === "student") {
+      router.push("/student/dashboard");
+    } else if (role === "instructor") {
+      router.push("/instructor/dashboard");
+    } else {
+      router.push("/admin");
+    }
+  }
 
   //if already logged in, redirect to home
   useEffect(() => {
     if (user) {
-      router.push("/");
+      redirectToAppropriatePage(user.role);
     }
   }, [user]);
 
@@ -45,33 +80,6 @@ export default function AuthenticationPage() {
       setError(authError);
     }
   }, [authError]);
-
-  // This is purely for oAuth, since it uses callbacks to display errors
-  // OLD SUPABASE AUTH - COMMENTED OUT
-  // useEffect(() => {
-  //   const errorParam = searchParams.get("error");
-  //   const successParam = searchParams.get("success");
-
-  //   if (errorParam) {
-  //     setError(
-  //       errorParam === "missing_code"
-  //         ? "Missing authentication code. Please try again."
-  //         : errorParam === "auth_failed"
-  //         ? "Authentication failed. Please try again."
-  //         : "An error occurred during authentication."
-  //     );
-  //     // Clear URL params
-  //     router.replace("/authentication");
-  //   }
-
-  //   if (successParam) {
-  //     setSuccess("Authentication successful! Redirecting...");
-  //     // TODO: Redirect to appropriate page based on user role
-  //     setTimeout(() => {
-  //       router.push("/");
-  //     }, 1500);
-  //   }
-  // }, [searchParams, router]);
 
   const {
     register: registerLogin,
@@ -96,11 +104,10 @@ export default function AuthenticationPage() {
   const onLogin = async (values: LoginSchema) => {
     try {
       setError("");
-      await login(values.email, values.password);
+      const user = await login(values.email, values.password);
       setSuccess("Login successful! Redirecting...");
-      // TODO: Redirect to appropriate page based on user role
       setTimeout(() => {
-        router.push("/");
+        redirectToAppropriatePage(user.role);
       }, 1500);
     } catch (err: any) {
       const errorMessage = err.message || "Failed to log in. Please try again.";
@@ -111,12 +118,16 @@ export default function AuthenticationPage() {
   const onSignup = async (values: SignupSchema) => {
     try {
       setError("");
-      await signup(values.email, values.password, values.name, values.role);
+      const user = await signup(
+        values.email,
+        values.password,
+        values.name,
+        "student"
+      );
       setSuccess("Account created successfully! Redirecting...");
       resetSignup();
-      // TODO: Redirect to appropriate page based on user role
       setTimeout(() => {
-        router.push("/");
+        redirectToAppropriatePage(user.role);
       }, 1500);
     } catch (err: any) {
       const errorMessage =
@@ -125,36 +136,51 @@ export default function AuthenticationPage() {
     }
   };
 
-  // OLD SUPABASE AUTH - COMMENTED OUT
-  // const handleGoogleLogin = async () => {
-  //   try {
-  //     setError("");
-  //     const response = await axios.post("/api/authentication/login/google");
-  //     if (response.data?.url) {
-  //       window.location.href = response.data.url;
-  //     }
-  //   } catch (err: any) {
-  //     const errorMessage =
-  //       err.response?.data?.error ||
-  //       "Failed to initiate Google login. Please try again.";
-  //     setError(errorMessage);
-  //   }
-  // };
+  // Initialize Google Sign-In
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const google = window.google?.accounts?.id;
+      if (!google || !googleButtonRef.current) return;
 
-  // const handleGoogleSignup = async () => {
-  //   try {
-  //     setError("");
-  //     const response = await axios.post("/api/authentication/signup/google");
-  //     if (response.data?.url) {
-  //       window.location.href = response.data.url;
-  //     }
-  //   } catch (err: any) {
-  //     const errorMessage =
-  //       err.response?.data?.error ||
-  //       "Failed to initiate Google signup. Please try again.";
-  //     setError(errorMessage);
-  //   }
-  // };
+      clearInterval(interval);
+
+      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
+      if (!clientId) {
+        console.error("Google Client ID not configured");
+        return;
+      }
+
+      google.initialize({
+        client_id: clientId,
+        callback: async (response: { credential: string }) => {
+          try {
+            setGoogleLoading(true);
+            setError("");
+
+            const user = await googleLogin(response.credential);
+            
+            setSuccess("Google authentication successful! Redirecting...");
+            setTimeout(() => {
+              redirectToAppropriatePage(user.role);
+            }, 500);
+          } catch (err: any) {
+            const errorMsg = err?.message || "Google authentication error";
+            setError(errorMsg);
+            setGoogleLoading(false);
+          }
+        },
+      });
+
+      google.renderButton(googleButtonRef.current, {
+        theme: "outline",
+        size: "large",
+        text: activeTab === "login" ? "signin_with" : "signup_with",
+        shape: "pill",
+      });
+    }, 50);
+
+    return () => clearInterval(interval);
+  }, [activeTab, googleLogin]);
 
   return (
     <div className={styles.authPageContainer}>
@@ -353,22 +379,13 @@ export default function AuthenticationPage() {
                         <span>Or continue with</span>
                       </div>
 
-                      {/* OLD SUPABASE AUTH - COMMENTED OUT */}
-                      {/* <button
-                        type="button"
-                        onClick={handleGoogleLogin}
-                        disabled={isLoginSubmitting}
-                        className={`${styles.actionButton} ${styles.actionButtonBlock} ${styles.actionButtonSecondary}`}
-                      >
-                        <img
-                          src="https://www.google.com/favicon.ico"
-                          alt=""
-                          width="20"
-                          height="20"
-                          style={{ marginRight: "8px", opacity: 0.8 }}
-                        />
-                        Google
-                      </button> */}
+                      <div
+                        ref={googleButtonRef}
+                        style={{
+                          opacity: googleLoading ? 0.6 : 1,
+                          pointerEvents: googleLoading ? "none" : "auto",
+                        }}
+                      />
                     </form>
                   )}
                 </div>
@@ -454,36 +471,6 @@ export default function AuthenticationPage() {
                       </div>
                       <div className={styles.fieldStack}>
                         <label
-                          htmlFor="signup-role"
-                          className={styles.fieldLabel}
-                        >
-                          Role
-                        </label>
-                        <div className={styles.inputGroup}>
-                          <LuGraduationCap className={styles.inputIcon} />
-                          <select
-                            id="signup-role"
-                            {...registerSignup("role")}
-                            className={styles.selectInput}
-                          >
-                            <option value="" disabled>
-                              Select your role
-                            </option>
-                            <option value="student">Student</option>
-                            <option value="instructor">Instructor</option>
-                          </select>
-                        </div>
-                        {signupErrors.role && (
-                          <p
-                            className={`${styles.helperText} ${styles.errorHelperText}`}
-                          >
-                            <LuInfo size={12} />
-                            {signupErrors.role.message}
-                          </p>
-                        )}
-                      </div>
-                      <div className={styles.fieldStack}>
-                        <label
                           htmlFor="signup-password"
                           className={styles.fieldLabel}
                         >
@@ -553,22 +540,13 @@ export default function AuthenticationPage() {
                       <span>Or sign up with</span>
                     </div>
 
-                    {/* OLD SUPABASE AUTH - COMMENTED OUT */}
-                    {/* <button
-                      type="button"
-                      onClick={handleGoogleSignup}
-                      disabled={isSignupSubmitting}
-                      className={`${styles.actionButton} ${styles.actionButtonBlock} ${styles.actionButtonSecondary}`}
-                    >
-                      <img
-                        src="https://www.google.com/favicon.ico"
-                        alt=""
-                        width="20"
-                        height="20"
-                        style={{ marginRight: "8px", opacity: 0.8 }}
-                      />
-                      Google
-                    </button> */}
+                    <div
+                      ref={googleButtonRef}
+                      style={{
+                        opacity: googleLoading ? 0.6 : 1,
+                        pointerEvents: googleLoading ? "none" : "auto",
+                      }}
+                    />
                   </form>
                 </div>
               )}

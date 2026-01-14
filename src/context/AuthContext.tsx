@@ -1,4 +1,5 @@
 "use client";
+import axios from "axios";
 import { emailSignIn, emailSignUp, logout } from "@/services/authService";
 import { Profile } from "@/types";
 import { createContext, useContext, useState, useEffect } from "react";
@@ -7,13 +8,14 @@ type AuthContextType = {
   user: Profile | null;
   isLoading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<Profile>;
   signup: (
     email: string,
     password: string,
     fullName: string,
     role: string
-  ) => Promise<void>;
+  ) => Promise<Profile>;
+  googleLogin: (idToken: string) => Promise<Profile>;
   logout: () => Promise<void>;
 };
 
@@ -51,17 +53,24 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       await emailSignIn(email, password);
 
+      console.log("Login successful");
+
       // Refresh user from session after login
       const response = await fetch("/api/auth/me");
       const data = await response.json();
       if (data.user) {
         setUser(data.user);
+        return data.user;
       } else {
+        console.error("User not found");
         throw new Error("User not found");
       }
     } catch (err: any) {
+      console.error("Login failed:", err);
       setError(err.message || "Login failed");
+      throw err;
     } finally {
+      console.log("Login finally");
       setIsLoading(false);
     }
   };
@@ -82,11 +91,44 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const data = await response.json();
       if (data.user) {
         setUser(data.user);
+        return data.user;
       } else {
         throw new Error("User not found");
       }
     } catch (err: any) {
       setError(err.message || "Signup failed");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const googleLogin = async (idToken: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await axios.post(
+        "/api/authentication/google",
+        { idToken },
+        { withCredentials: true }
+      );
+
+      // Get user from session after Google login
+      // I have no idea why I used fetch instead of axios when I created this context, and why did I run with it for EVERYTHING.
+      const response = await fetch("/api/auth/me");
+      const data = await response.json();
+      if (data.user) {
+        setUser(data.user);
+        return data.user;
+      } else {
+        throw new Error("User not found after Google login");
+      }
+    } catch (err: any) {
+      console.error("Google login failed:", err);
+      const message = axios.isAxiosError(err)
+        ? err.response?.data?.error || "Google authentication failed"
+        : err.message || "Google login failed";
+      setError(message);
+      throw new Error(message);
     } finally {
       setIsLoading(false);
     }
@@ -111,6 +153,7 @@ const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     error,
     login,
     signup,
+    googleLogin,
     logout: logoutAuthContext,
   };
 

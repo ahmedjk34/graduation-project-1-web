@@ -12,6 +12,7 @@ import type {
   Submission,
   SubmissionStatus,
   UserRole,
+  CircuitTemplate,
 } from "./index";
 
 // Admin service types
@@ -274,11 +275,45 @@ export interface JWTProfile {
   //this covers all the needed signatures that we don't actually use, so type script does not complain
 }
 
+export interface JWTResetPassword {
+  email: string;
+  issuedAt: Date;
+  expiresAt: Date;
+  [key: string]: any; // Add this index signature
+}
 // Instructor service types
 export interface CreateInstructorAssignmentInput
   extends CreateAssignmentSchema {
   course_id: string;
   instructor_id: string;
+}
+
+export interface InstructorSubmissionItem {
+  id: string;
+  type: "assignment" | "quiz";
+  // Assignment submission fields
+  assignment_id: string | null;
+  assignment_title: string | null;
+  assignment_due_date: string | null;
+  assignment_max_points: number | null;
+  // Quiz attempt fields
+  quiz_module_id: string | null;
+  quiz_title: string | null;
+  quiz_ends_at: string | null;
+  quiz_max_score: number | null;
+  // Common fields
+  student_id: string;
+  student_name: string | null;
+  course_id: string;
+  course_code: string | null;
+  course_name: string | null;
+  status: string;
+  submitted_at: string | null;
+  completed_at: string | null;
+  grade: number | null;
+  score: number | null;
+  feedback: string | null;
+  graded_at: string | null;
 }
 
 //AI SERVICE
@@ -319,3 +354,10 @@ export type AutoGradeSubmissionResult = {
   grade: number | string;
   feedback: string | null;
 };
+
+export interface CourseDetail {
+  course: Course;
+  modules: CourseModule[];
+  assignments: Assignment[];
+  templates: CircuitTemplate[];
+}

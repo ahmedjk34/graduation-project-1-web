@@ -1,53 +1,71 @@
-// OLD SUPABASE AUTH - COMMENTED OUT
-// Now using cookie-based auth with service functions instead
+import { emailSignUp } from "@/services/authService";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
 
-import { NextResponse } from "next/server";
+// Mobile-friendly signup endpoint.
+//
+// - Validates email/password/fullName/role
+// - Creates user in database with hashed password
+// - Creates the normal cookie session
+// - ALSO returns the same session value as a Bearer token
+//
+// React Native can store the returned token and send it via:
+//   Authorization: Bearer <token>
 
-/**
- * Legacy route (disabled).
- *
- * This file must export a handler to satisfy Next.js typechecking/build.
- * The previous Supabase-auth implementation is intentionally kept commented out below.
- */
-export async function POST() {
-  return NextResponse.json(
-    {
-      error: "Endpoint disabled",
-      message:
-        "This legacy auth endpoint is commented out. Use the new cookie-based auth flow.",
-    },
-    { status: 410 }
-  );
+export async function POST(request: NextRequest) {
+  try {
+    const {
+      email,
+      password,
+      fullName,
+      role = "student",
+    } = await request.json();
+
+    if (!email || !password || !fullName) {
+      return NextResponse.json(
+        { error: "email, password, and fullName are required" },
+        { status: 400 }
+      );
+    }
+
+    // logical change: sign up only for students [Post MVP refactors]
+    if (role !== "student") {
+      return NextResponse.json(
+        { error: "Only student registration is allowed" },
+        { status: 400 }
+      );
+    }
+
+    await emailSignUp(email, password, fullName, role);
+
+    // emailSignUp() creates the cookie session. We reuse the same encrypted session cookie value as a token.
+    const sessionToken = (await cookies()).get("session")?.value;
+
+    if (!sessionToken) {
+      return NextResponse.json(
+        { error: "Failed to create session" },
+        { status: 500 }
+      );
+    }
+
+    return NextResponse.json({ token: sessionToken }, { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    // Match common auth failures as 400
+    if (
+      message.toLowerCase().includes("duplicate") ||
+      message.toLowerCase().includes("already exists") ||
+      message.toLowerCase().includes("unique")
+    ) {
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+
+    return NextResponse.json(
+      {
+        error: "Failed to signup",
+        message,
+      },
+      { status: 500 }
+    );
+  }
 }
-
-// import { createAnonClient } from "@/lib/supabase/server";
-// import { NextRequest, NextResponse } from "next/server";
-
-// //Flow:
-// //1. We parse the request body and create a new user in the auth table
-// //2. We create a new profile in the profiles table
-// //3. We return the user data
-
-// export async function POST(request: NextRequest) {
-//   const { fullName, email, password, role } = await request.json();
-//   const supabase = await createAnonClient();
-//   const { data, error } = await supabase.auth.signUp({
-//     email,
-//     password,
-//   });
-//   if (error) {
-//     return NextResponse.json({ error: error.message }, { status: 500 });
-//   }
-//   const { data: profileData, error: profileError } = await supabase
-//     .from("profiles")
-//     .insert({
-//       id: data.user?.id,
-//       full_name: fullName,
-//       role: role,
-//     });
-//   if (profileError) {
-//     return NextResponse.json({ error: profileError.message }, { status: 500 });
-//   }
-
-//   return NextResponse.json(data);
-// }

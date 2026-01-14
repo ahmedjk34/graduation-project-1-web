@@ -2,16 +2,15 @@ import { emailSignIn } from "@/services/authService";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
-/**
- * Mobile-friendly login endpoint.
- *
- * - Validates email/password (same logic as web login)
- * - Creates the normal cookie session
- * - ALSO returns the same session value as a Bearer token
- *
- * React Native can store the returned token and send it via:
- *   Authorization: Bearer <token>
- */
+// Mobile-friendly login endpoint.
+//
+// - Validates email/password (same logic as web login)
+// - Creates the normal cookie session
+// - ALSO returns the same session value as a Bearer token
+//
+// React Native can store the returned token and send it via:
+//   Authorization: Bearer <token>
+
 export async function POST(request: NextRequest) {
   try {
     const { email, password } = await request.json();

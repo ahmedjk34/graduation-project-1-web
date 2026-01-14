@@ -11,15 +11,13 @@ import type {
   Submission,
   CourseModule,
   CircuitTemplate,
-  QuestionType,
   ModuleStatus,
 } from "@/types";
 import type {
-  DashboardCourseRow,
-  DashboardAssignment,
-  DashboardActivity,
+  CourseDetail,
   CreateInstructorAssignmentInput,
   ExtendedSubmission,
+  InstructorSubmissionItem,
 } from "@/types/serviceTypes";
 import { QuizQuestionSchema } from "@/schema/quizSchema";
 import { ingestSlideDeck } from "./aiService";
@@ -34,6 +32,10 @@ interface DashboardData {
 export async function getInstructorDashboardData(
   instructorId: string
 ): Promise<DashboardData> {
+  if (!instructorId) {
+    throw new Error("instructorId is required");
+  }
+
   const supabase = await createAnonClient();
 
   const { data, error } = await supabase.rpc(
@@ -49,7 +51,7 @@ export async function getInstructorDashboardData(
     );
   }
 
-  if (!data || data.length === 0) {
+  if (!data) {
     return {
       activeCourses: [],
       assignments: [],
@@ -57,66 +59,7 @@ export async function getInstructorDashboardData(
     };
   }
 
-  const rows = data as DashboardCourseRow[];
-
-  const activeCourses: Course[] = rows.map((row) => ({
-    id: row.course_id,
-    code: row.course_code,
-    name: row.course_name,
-    description: row.course_description,
-    semester: row.course_semester,
-    instructor_id: instructorId,
-    status: row.course_status,
-    created_at: row.course_created_at,
-    updated_at: row.course_updated_at,
-    student_count: row.student_count ?? 0,
-    total_assignments: row.total_assignments ?? 0,
-    total_modules: row.total_modules ?? 0,
-    published_modules: row.published_modules ?? 0,
-  }));
-
-  const assignments: Assignment[] = rows.flatMap((row) =>
-    (row.assignments ?? []).map((a: DashboardAssignment) => ({
-      id: a.assignment_id,
-      course_id: row.course_id,
-      title: a.title,
-      description: null,
-      instructions: null,
-      due_date: a.due_date ?? null,
-      max_points: a.max_points,
-      status: a.status,
-      template_id: a.template_id,
-      created_at: a.created_at,
-      updated_at: a.updated_at,
-      ungraded_count: a.ungraded_count ?? 0,
-      submission_count: a.submission_count ?? 0,
-      graded_count: a.graded_count ?? 0,
-      course_code: a.course_code ?? row.course_code,
-      course_name: a.course_name ?? row.course_name,
-      attachment_url: a.attachment_url ?? null,
-    }))
-  );
-
-  const activities: ActivityLogEntry[] = rows.flatMap((row) =>
-    (row.activity ?? []).map((a: DashboardActivity) => ({
-      id: a.activity_id,
-      user_id: a.user_id,
-      course_id: a.course_id ?? row.course_id,
-      assignment_id: a.assignment_id,
-      template_id: a.template_id,
-      activity_type: a.activity_type,
-      description: a.description,
-      created_at: a.created_at,
-      course_code: a.course_code ?? row.course_code,
-      course_name: a.course_name ?? row.course_name,
-    }))
-  );
-
-  return {
-    activeCourses,
-    assignments,
-    activities,
-  };
+  return data as DashboardData;
 }
 
 export async function getInstructorCoursesData(
@@ -210,13 +153,6 @@ export async function getAssignmentInfoInstructor(
     assignment: assignmentData as Assignment,
     submissions,
   };
-}
-
-interface CourseDetail {
-  course: Course;
-  modules: CourseModule[];
-  assignments: Assignment[];
-  templates: CircuitTemplate[];
 }
 
 export async function getCourseDetail(courseId: string): Promise<CourseDetail> {
@@ -1035,4 +971,20 @@ export async function ingestSlidesModule(
   if (error) {
     throw new Error("Error inserting slide deck metadata: " + error.message);
   }
+}
+
+export async function getInstructorSubmissions(
+  instructorId: string
+): Promise<InstructorSubmissionItem[]> {
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase.rpc("get_instructor_submissions", {
+    p_instructor_id: instructorId,
+  });
+
+  if (error) {
+    throw new Error("Error fetching instructor submissions: " + error.message);
+  }
+
+  return (data ?? []) as InstructorSubmissionItem[];
 }

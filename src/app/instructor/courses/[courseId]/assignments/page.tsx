@@ -12,7 +12,6 @@ import styles from "@/styles/instructor-assignments.module.css";
 import {
   LuPlus,
   LuSearch,
-  LuFilter,
   LuCalendar,
   LuFileText,
   LuEllipsis,
@@ -146,7 +145,6 @@ export default function InstructorAssignments() {
     <div className={styles.page}>
       <main className={styles.main}>
         <div className={styles.container}>
-          {/* Header */}
           <div className={styles.header}>
             <div>
               <h1 className={styles.title}>Assignments</h1>
@@ -165,7 +163,6 @@ export default function InstructorAssignments() {
             </button>
           </div>
 
-          {/* Toolbar */}
           <div className={styles.toolbar}>
             <div className={styles.searchWrapper}>
               <LuSearch className={styles.searchIcon} />
@@ -177,13 +174,8 @@ export default function InstructorAssignments() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
-            <button className={styles.filterButton}>
-              <LuFilter size={16} />
-              <span>Filter</span>
-            </button>
           </div>
 
-          {/* Assignments List */}
           <div className={styles.listContainer}>
             {filteredAssignments.map((assignment) => (
               <div

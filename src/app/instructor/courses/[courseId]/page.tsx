@@ -253,6 +253,7 @@ export default function InstructorCourseDetail() {
                       href={module.attachment_url ?? undefined}
                       key={module.id}
                       className={styles.module}
+                      target="_blank"
                     >
                       <div className={styles.moduleHeader}>
                         <div className={styles.moduleIcon}>

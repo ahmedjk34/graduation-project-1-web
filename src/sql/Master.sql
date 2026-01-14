@@ -321,3 +321,108 @@ CREATE TRIGGER update_submission_status
     BEFORE UPDATE ON public.submissions
     FOR EACH ROW
     EXECUTE FUNCTION public.handle_submission_status();
+
+-- function 5
+-- New page, get all "submissions"
+-- this include quiz attempts (ungraded) and assignment submissions
+CREATE OR REPLACE FUNCTION public.get_instructor_submissions(
+    p_instructor_id UUID
+)
+RETURNS TABLE (
+    id UUID,
+    type TEXT,
+    assignment_id UUID,
+    assignment_title TEXT,
+    assignment_due_date TIMESTAMPTZ,
+    assignment_max_points INTEGER,
+    quiz_module_id UUID,
+    quiz_title TEXT,
+    quiz_ends_at TIMESTAMPTZ,
+    quiz_max_score INTEGER,
+    student_id UUID,
+    student_name TEXT,
+    course_id UUID,
+    course_code TEXT,
+    course_name TEXT,
+    status TEXT,
+    submitted_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+    grade DECIMAL,
+    score DECIMAL,
+    feedback TEXT,
+    graded_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT * FROM (
+    -- Assignment submissions
+    SELECT 
+        s.id,
+        'assignment'::TEXT AS type,
+        s.assignment_id,
+        a.title AS assignment_title,
+        a.due_date AS assignment_due_date,
+        a.max_points AS assignment_max_points,
+        NULL::UUID AS quiz_module_id,
+        NULL::TEXT AS quiz_title,
+        NULL::TIMESTAMPTZ AS quiz_ends_at,
+        NULL::INTEGER AS quiz_max_score,
+        s.student_id,
+        p.full_name AS student_name,
+        c.id AS course_id,
+        c.code AS course_code,
+        c.name AS course_name,
+        s.status::TEXT,
+        s.submitted_at,
+        NULL::TIMESTAMPTZ AS completed_at,
+        s.grade,
+        NULL::DECIMAL AS score,
+        s.feedback,
+        s.graded_at
+    FROM public.submissions s
+    INNER JOIN public.assignments a ON s.assignment_id = a.id
+    INNER JOIN public.courses c ON a.course_id = c.id
+    INNER JOIN public.profiles p ON s.student_id = p.id
+    WHERE c.instructor_id = p_instructor_id
+        AND s.status = 'submitted'  -- Only ungraded submissions
+    
+    UNION ALL
+    
+    -- Quiz attempts (only completed and ungraded)
+    SELECT 
+        qa.id,
+        'quiz'::TEXT AS type,
+        NULL::UUID AS assignment_id,
+        NULL::TEXT AS assignment_title,
+        NULL::TIMESTAMPTZ AS assignment_due_date,
+        NULL::INTEGER AS assignment_max_points,
+        qa.module_id AS quiz_module_id,
+        cm.title AS quiz_title,
+        cm.ends_at AS quiz_ends_at,
+        qa.max_score AS quiz_max_score,
+        qa.student_id,
+        p2.full_name AS student_name,
+        c2.id AS course_id,
+        c2.code AS course_code,
+        c2.name AS course_name,
+        'completed'::TEXT AS status,
+        NULL::TIMESTAMPTZ AS submitted_at,
+        qa.completed_at,
+        NULL::DECIMAL AS grade,
+        NULL::DECIMAL AS score,
+        NULL::TEXT AS feedback,
+        NULL::TIMESTAMPTZ AS graded_at
+    FROM public.quiz_attempts qa
+    INNER JOIN public.course_modules cm ON qa.module_id = cm.id
+    INNER JOIN public.courses c2 ON cm.course_id = c2.id
+    INNER JOIN public.profiles p2 ON qa.student_id = p2.id
+    WHERE c2.instructor_id = p_instructor_id
+        AND qa.completed_at IS NOT NULL
+        AND qa.score IS NULL  -- Only ungraded quizzes
+    ) AS combined
+    ORDER BY 
+        COALESCE(combined.submitted_at, combined.completed_at) DESC NULLS LAST;
+END;
+$$;

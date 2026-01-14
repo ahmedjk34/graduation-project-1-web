@@ -48,6 +48,31 @@ creating the auth context (already done it in previous apps thro a youtube tutor
 [https://nextjs.org/docs/13/app/building-your-application/routing/middleware]
 [https://medium.com/@turingvang/nextjs-middleware-auth-56a2da4ea341]
 
+As for email sending (for password reset + email confirmation):
+[https://resend.com/docs/send-with-nextjs] (Using this service in work, it's awesome)
+[https://blog.logrocket.com/implementing-secure-password-reset-node-js/] (for password reset, honestly just used their diagram)
+
+As for google, I wanted a way to resolve google tokens (oauth) to Jose verifiable tokens
+
+During my research, I was basically thinking (how do I resolve the token to _any_ third party provider)
+I found this article by oauth
+[https://open.spotify.com/track/4lakkLbCQEspx5Po9JWBkw?si=90078451e535412d]
+Which gave me the answer: JWKS
+
+Then looked through Jose docs
+and I found this [https://github.com/panva/jose/blob/main/docs/jwks/remote/functions/createRemoteJWKSet.md]
+
+Rest was basically looking through old stack-overflow examples
+
+As for displaying the sign-in provider pop-up
+[https://developers.google.com/identity/gsi/web/guides/display-button]
+
+Honestly was my first time adding a script in nextjs [God bless supabase auth]. so I had to search and found this component:
+[https://nextjs.org/docs/app/api-reference/components/script]
+
+I had a types issue, where TS was yelling, and I found this to help [with a little AI help too --]
+[https://stackoverflow.com/questions/47130406/extending-global-types-e-g-window-inside-a-typescript-module]
+
 ---
 
 ## SUPABASE BUCKET

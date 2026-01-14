@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { LayoutWrapper } from "@/components/layout/LayoutWrapper";
@@ -18,6 +19,10 @@ export default function RootLayout({
     <AuthProvider>
       <html lang="en">
         <body>
+          <Script
+            src="https://accounts.google.com/gsi/client"
+            strategy="afterInteractive"
+          />
           <LayoutWrapper>{children}</LayoutWrapper>
         </body>
       </html>

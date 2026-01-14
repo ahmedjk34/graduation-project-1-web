@@ -22,27 +22,13 @@
 CREATE OR REPLACE FUNCTION public.get_instructor_dashboard_overview(
 	p_instructor_id UUID
 )
-RETURNS TABLE (
-	course_id UUID,
-	course_code TEXT,
-	course_name TEXT,
-	course_status public.course_status,
-	course_description TEXT,
-	course_semester TEXT,
-	course_created_at TIMESTAMPTZ,
-	course_updated_at TIMESTAMPTZ,
-	student_count INTEGER,
-	total_assignments INTEGER,
-	total_modules INTEGER,
-	published_modules INTEGER,
-	assignments jsonb,
-	activity jsonb
-)
+RETURNS JSONB
 LANGUAGE plpgsql
 STABLE
 AS $$
+DECLARE
+	result JSONB;
 BEGIN
-	RETURN QUERY
 	WITH active_courses AS (
 		SELECT c.*
 		FROM public.courses_with_counts c
@@ -101,79 +87,163 @@ BEGIN
 		WHERE al.user_id = p_instructor_id
 		   OR al.course_id IN (SELECT id FROM active_courses)
 		   OR al.assignment_id IN (SELECT id FROM instructor_assignments)
-	)
-	SELECT
-		ac.id AS course_id,
-		ac.code AS course_code,
-		ac.name AS course_name,
-		ac.status AS course_status,
-		ac.description AS course_description,
-		ac.semester AS course_semester,
-		ac.created_at AS course_created_at,
-		ac.updated_at AS course_updated_at,
-		COALESCE(ac.student_count, 0) AS student_count,
-		COALESCE(ac.total_assignments, 0) AS total_assignments,
-		COALESCE(cs.total_modules, 0) AS total_modules,
-		COALESCE(cs.published_modules, 0) AS published_modules,
-		COALESCE(
-			(
-				SELECT jsonb_agg(to_jsonb(assignment_row) ORDER BY assignment_row.due_date)
-				FROM (
-				SELECT
-					da.id             AS assignment_id,
-					da.title          AS title,
-					da.status         AS status,
-					da.due_date       AS due_date,
-					da.max_points     AS max_points,
-					da.template_id    AS template_id,
-					da.created_at     AS created_at,
-					da.updated_at     AS updated_at,
-					ac.code          AS course_code,
-					ac.name          AS course_name,
-					COALESCE(ast.ungraded_count, 0) AS ungraded_count,
-					COALESCE(ast.submission_count, 0) AS submission_count,
-					COALESCE(ast.graded_count, 0) AS graded_count,
-					(da.due_date < NOW()) AS is_overdue,
-					FLOOR(EXTRACT(EPOCH FROM (da.due_date - NOW())) / 86400)::INT AS days_until_due
-				FROM due_assignments da
-					LEFT JOIN assignment_stats ast ON ast.assignment_id = da.id
-					WHERE da.course_id = ac.id
-				) AS assignment_row
-			),
-			'[]'::jsonb
-		) AS assignments,
-		COALESCE(
-			(
-				SELECT jsonb_agg(to_jsonb(activity_row) ORDER BY activity_row.created_at DESC)
-				FROM (
+	),
+	course_rows AS (
+		SELECT
+			ac.id AS course_id,
+			ac.code AS course_code,
+			ac.name AS course_name,
+			ac.status AS course_status,
+			ac.description AS course_description,
+			ac.semester AS course_semester,
+			ac.created_at AS course_created_at,
+			ac.updated_at AS course_updated_at,
+			COALESCE(ac.student_count, 0) AS student_count,
+			COALESCE(ac.total_assignments, 0) AS total_assignments,
+			COALESCE(cs.total_modules, 0) AS total_modules,
+			COALESCE(cs.published_modules, 0) AS published_modules,
+			COALESCE(
+				(
+					SELECT jsonb_agg(to_jsonb(assignment_row) ORDER BY assignment_row.due_date)
+					FROM (
 					SELECT
-						ra.id            AS activity_id,
-						ra.activity_type,
-						ra.description,
-						ra.user_id,
-						ra.course_id,
-						ra.assignment_id,
-						ra.template_id,
-						ra.created_at,
+						da.id             AS assignment_id,
+						da.title          AS title,
+						da.status         AS status,
+						da.due_date       AS due_date,
+						da.max_points     AS max_points,
+						da.template_id    AS template_id,
+						da.created_at     AS created_at,
+						da.updated_at     AS updated_at,
+						da.attachment_url AS attachment_url,
 						ac.code          AS course_code,
-						ac.name          AS course_name
-					FROM related_activity ra
-					WHERE ra.course_id = ac.id
-					   OR (
-							ra.course_id IS NULL
-						AND ra.assignment_id IN (
-								SELECT ia.id FROM instructor_assignments ia WHERE ia.course_id = ac.id
-							)
-					   )
-					ORDER BY ra.created_at DESC
-					LIMIT 20
-				) AS activity_row
+						ac.name          AS course_name,
+						ac.id            AS course_id,
+						COALESCE(ast.ungraded_count, 0) AS ungraded_count,
+						COALESCE(ast.submission_count, 0) AS submission_count,
+						COALESCE(ast.graded_count, 0) AS graded_count,
+						(da.due_date < NOW()) AS is_overdue,
+						FLOOR(EXTRACT(EPOCH FROM (da.due_date - NOW())) / 86400)::INT AS days_until_due
+					FROM due_assignments da
+						LEFT JOIN assignment_stats ast ON ast.assignment_id = da.id
+						WHERE da.course_id = ac.id
+					) AS assignment_row
+				),
+				'[]'::jsonb
+			) AS assignments,
+			COALESCE(
+				(
+					SELECT jsonb_agg(to_jsonb(activity_row) ORDER BY activity_row.created_at DESC)
+					FROM (
+						SELECT
+							ra.id            AS activity_id,
+							ra.activity_type,
+							ra.description,
+							ra.user_id,
+							ra.course_id,
+							ra.assignment_id,
+							ra.template_id,
+							ra.created_at,
+							ac.code          AS course_code,
+							ac.name          AS course_name
+						FROM related_activity ra
+						WHERE ra.course_id = ac.id
+						   OR (
+								ra.course_id IS NULL
+							AND ra.assignment_id IN (
+									SELECT ia.id FROM instructor_assignments ia WHERE ia.course_id = ac.id
+								)
+						   )
+						ORDER BY ra.created_at DESC
+						LIMIT 20
+					) AS activity_row
+				),
+				'[]'::jsonb
+			) AS activity
+		FROM active_courses ac
+		LEFT JOIN course_stats cs ON cs.course_id = ac.id
+		ORDER BY ac.created_at DESC
+	)
+	SELECT jsonb_build_object(
+		'activeCourses',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'id', cr.course_id,
+						'code', cr.course_code,
+						'name', cr.course_name,
+						'description', cr.course_description,
+						'semester', cr.course_semester,
+						'instructor_id', p_instructor_id,
+						'status', cr.course_status,
+						'created_at', cr.course_created_at,
+						'updated_at', cr.course_updated_at,
+						'student_count', cr.student_count,
+						'total_assignments', cr.total_assignments,
+						'total_modules', cr.total_modules,
+						'published_modules', cr.published_modules
+					)
+					ORDER BY cr.course_created_at DESC
+				)
+				FROM course_rows cr
 			),
 			'[]'::jsonb
-		) AS activity
-	FROM active_courses ac
-	LEFT JOIN course_stats cs ON cs.course_id = ac.id
-	ORDER BY ac.created_at DESC;
+		),
+		'assignments',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'id', a->>'assignment_id',
+						'course_id', a->>'course_id',
+						'title', a->>'title',
+						'description', NULL,
+						'instructions', NULL,
+						'due_date', a->>'due_date',
+						'max_points', (a->>'max_points')::INT,
+						'status', a->>'status',
+						'template_id', a->>'template_id',
+						'created_at', a->>'created_at',
+						'updated_at', a->>'updated_at',
+						'ungraded_count', COALESCE((a->>'ungraded_count')::INT, 0),
+						'submission_count', COALESCE((a->>'submission_count')::INT, 0),
+						'graded_count', COALESCE((a->>'graded_count')::INT, 0),
+						'course_code', a->>'course_code',
+						'course_name', a->>'course_name',
+						'attachment_url', a->>'attachment_url'
+					)
+					ORDER BY (a->>'due_date')::TIMESTAMPTZ
+				)
+				FROM course_rows cr, jsonb_array_elements(cr.assignments) a
+			),
+			'[]'::jsonb
+		),
+		'activities',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'id', act->>'activity_id',
+						'user_id', act->>'user_id',
+						'course_id', COALESCE(act->>'course_id', cr.course_id::TEXT),
+						'assignment_id', act->>'assignment_id',
+						'template_id', act->>'template_id',
+						'activity_type', act->>'activity_type',
+						'description', act->>'description',
+						'created_at', act->>'created_at',
+						'course_code', COALESCE(act->>'course_code', cr.course_code),
+						'course_name', COALESCE(act->>'course_name', cr.course_name)
+					)
+					ORDER BY (act->>'created_at')::TIMESTAMPTZ DESC
+				)
+				FROM course_rows cr, jsonb_array_elements(cr.activity) act
+			),
+			'[]'::jsonb
+		)
+	) INTO result;
+	
+	RETURN result;
 END;
 $$;
 
@@ -930,5 +1000,111 @@ BEGIN
 	) INTO result;
 	
 	RETURN result;
+END;
+$$;
+
+
+-- function 5
+-- New page, get all "submissions"
+-- this include quiz attempts (ungraded) and assignment submissions
+CREATE OR REPLACE FUNCTION public.get_instructor_submissions(
+    p_instructor_id UUID
+)
+RETURNS TABLE (
+    id UUID,
+    type TEXT,
+    assignment_id UUID,
+    assignment_title TEXT,
+    assignment_due_date TIMESTAMPTZ,
+    assignment_max_points INTEGER,
+    quiz_module_id UUID,
+    quiz_title TEXT,
+    quiz_ends_at TIMESTAMPTZ,
+    quiz_max_score INTEGER,
+    student_id UUID,
+    student_name TEXT,
+    course_id UUID,
+    course_code TEXT,
+    course_name TEXT,
+    status TEXT,
+    submitted_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+    grade DECIMAL,
+    score DECIMAL,
+    feedback TEXT,
+    graded_at TIMESTAMPTZ
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT * FROM (
+    -- Assignment submissions
+    SELECT 
+        s.id,
+        'assignment'::TEXT AS type,
+        s.assignment_id,
+        a.title AS assignment_title,
+        a.due_date AS assignment_due_date,
+        a.max_points AS assignment_max_points,
+        NULL::UUID AS quiz_module_id,
+        NULL::TEXT AS quiz_title,
+        NULL::TIMESTAMPTZ AS quiz_ends_at,
+        NULL::INTEGER AS quiz_max_score,
+        s.student_id,
+        p.full_name AS student_name,
+        c.id AS course_id,
+        c.code AS course_code,
+        c.name AS course_name,
+        s.status::TEXT,
+        s.submitted_at,
+        NULL::TIMESTAMPTZ AS completed_at,
+        s.grade,
+        NULL::DECIMAL AS score,
+        s.feedback,
+        s.graded_at
+    FROM public.submissions s
+    INNER JOIN public.assignments a ON s.assignment_id = a.id
+    INNER JOIN public.courses c ON a.course_id = c.id
+    INNER JOIN public.profiles p ON s.student_id = p.id
+    WHERE c.instructor_id = p_instructor_id
+        AND s.status = 'submitted'  -- Only ungraded submissions
+    
+    UNION ALL
+    
+    -- Quiz attempts (only completed and ungraded)
+    SELECT 
+        qa.id,
+        'quiz'::TEXT AS type,
+        NULL::UUID AS assignment_id,
+        NULL::TEXT AS assignment_title,
+        NULL::TIMESTAMPTZ AS assignment_due_date,
+        NULL::INTEGER AS assignment_max_points,
+        qa.module_id AS quiz_module_id,
+        cm.title AS quiz_title,
+        cm.ends_at AS quiz_ends_at,
+        qa.max_score AS quiz_max_score,
+        qa.student_id,
+        p2.full_name AS student_name,
+        c2.id AS course_id,
+        c2.code AS course_code,
+        c2.name AS course_name,
+        'completed'::TEXT AS status,
+        NULL::TIMESTAMPTZ AS submitted_at,
+        qa.completed_at,
+        NULL::DECIMAL AS grade,
+        NULL::DECIMAL AS score,
+        NULL::TEXT AS feedback,
+        NULL::TIMESTAMPTZ AS graded_at
+    FROM public.quiz_attempts qa
+    INNER JOIN public.course_modules cm ON qa.module_id = cm.id
+    INNER JOIN public.courses c2 ON cm.course_id = c2.id
+    INNER JOIN public.profiles p2 ON qa.student_id = p2.id
+    WHERE c2.instructor_id = p_instructor_id
+        AND qa.completed_at IS NOT NULL
+        AND qa.score IS NULL  -- Only ungraded quizzes
+    ) AS combined
+    ORDER BY 
+        COALESCE(combined.submitted_at, combined.completed_at) DESC NULLS LAST;
 END;
 $$;
