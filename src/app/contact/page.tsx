@@ -14,12 +14,15 @@ export default function Contact() {
 
   return (
     <div className={styles.contactPage}>
+
       <main className={styles.mainContent}>
         <div className={styles.contentWrapper}>
           <div className={styles.terminalContainer}>
             {/* Terminal Header */}
             <div className={styles.terminalHeader}>
-              <div className={styles.terminalTitle}>CONTACT_SYSTEM</div>
+              <div className={styles.terminalTitle}>
+                CONTACT_SYSTEM
+              </div>
               <div className={styles.terminalStatus}>
                 <div className={styles.statusDot}></div>
                 <span className={styles.statusText}>ONLINE</span>
@@ -33,8 +36,8 @@ export default function Contact() {
                 <div className={styles.formHeader}>
                   <h1 className={styles.pageTitle}>SUBMIT_TICKET</h1>
                   <p className={styles.introText}>
-                    Questions, feedback, or interested in using CircuitAI in
-                    your course? Send us a message.
+                    Questions, feedback, or interested in using CircuitAI in your
+                    course? Send us a message.
                   </p>
                 </div>
 
@@ -120,9 +123,9 @@ export default function Contact() {
                   <div className={styles.infoSection}>
                     <h3 className={styles.infoHeading}>NOTE</h3>
                     <p className={styles.infoDescription}>
-                      We are students balancing coursework and project
-                      deadlines. We might take a bit of time to reply, but we
-                      read every message and appreciate your feedback.
+                      We are students balancing coursework and project deadlines.
+                      We might take a bit of time to reply, but we read every
+                      message and appreciate your feedback.
                     </p>
                   </div>
 
