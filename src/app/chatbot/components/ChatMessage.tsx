@@ -1,6 +1,8 @@
 import styles from "@/styles/chat-bot-page.module.css";
 import { FaRobot, FaUser, FaFilePdf } from "react-icons/fa";
-import { parseMarkdownToJSX } from "@/utils/markdownParser";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeSanitize from "rehype-sanitize";
 import { Message } from "@/types";
 
 interface Props {
@@ -11,10 +13,28 @@ function ChatMessage({ message }: Props) {
   const { role, content, metadata } = message;
   const allSources = metadata?.sources || [];
 
-  // BUG FIX : Deduplicate sources (same file + page) and limit to top 5
+  // Deduplicate sources based on type and limit to top 5
   const uniqueSources = allSources.reduce((acc: typeof allSources, source) => {
-    const key = `${source.source}-${source.page}`;
-    if (!acc.find((s) => `${s.source}-${s.page}` === key)) {
+    let key: string;
+    if (source.chunk_type === "slide") {
+      // Slide chunk: deduplicate by deck_id + slide_number
+      key = `${source.source}-slide-${source.slide_number}`;
+    } else if (source.chunk_type === "window") {
+      // Window chunk: deduplicate by deck_id + start_slide + end_slide
+      key = `${source.source}-window-${source.start_slide}-${source.end_slide}`;
+    } else {
+      // Page chunk: deduplicate by source + page
+      key = `${source.source}-page-${source.page}`;
+    }
+    if (!acc.find((s) => {
+      if (s.chunk_type === "slide") {
+        return `${s.source}-slide-${s.slide_number}` === key;
+      } else if (s.chunk_type === "window") {
+        return `${s.source}-window-${s.start_slide}-${s.end_slide}` === key;
+      } else {
+        return `${s.source}-page-${s.page}` === key;
+      }
+    })) {
       acc.push(source);
     }
     return acc;
@@ -34,14 +54,37 @@ function ChatMessage({ message }: Props) {
     );
   }
 
+  const isThinking = metadata?.isThinking && !content;
+
   return (
     <div className={`${styles.aiRow}`}>
       <div className={styles.aiIcon}>
         <FaRobot className={styles.aiSvg} />
       </div>
       <div className={styles.aiBubble}>
-        <div>{parseMarkdownToJSX(content)}</div>
-        {sources.length > 0 && (
+        {isThinking ? (
+          <div className={styles.thinkingIndicator}>
+            <span className={styles.thinkingDot}></span>
+            <span className={styles.thinkingDot}></span>
+            <span className={styles.thinkingDot}></span>
+            <span style={{ marginLeft: "0.5rem", color: "var(--muted)" }}>
+              Thinking...
+            </span>
+          </div>
+        ) : (
+          <>
+            <div className={styles.markdownContent}>
+              {/* Render content as GitHub Flavored Markdown */}
+              {content ? (
+                <ReactMarkdown
+                  remarkPlugins={[remarkGfm]}
+                  rehypePlugins={[rehypeSanitize]}
+                >
+                  {content}
+                </ReactMarkdown>
+              ) : null}
+            </div>
+            {sources.length > 0 && (
           <div
             style={{
               marginTop: "1rem",
@@ -73,28 +116,47 @@ function ChatMessage({ message }: Props) {
                 gap: "0.5rem",
               }}
             >
-              {sources.map((source, index) => (
-                <div
-                  key={index}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.25rem",
-                    padding: "0.25rem 0.5rem",
-                    backgroundColor: "var(--card)",
-                    borderRadius: "0.25rem",
-                    fontSize: "0.75rem",
-                  }}
-                  title={`${source.source} - Page ${source.page}`}
-                >
-                  <FaFilePdf style={{ fontSize: "0.75rem" }} />
-                  <span>
-                    {source.source} (p. {source.page})
-                  </span>
-                </div>
-              ))}
+              {sources.map((source, index) => {
+                let title: string;
+                let displayText: string;
+
+                if (source.chunk_type === "slide") {
+                  title = `${source.source} - Slide ${source.slide_number}${
+                    source.slide_title ? `: ${source.slide_title}` : ""
+                  }`;
+                  displayText = `${source.source} (slide ${source.slide_number})`;
+                } else if (source.chunk_type === "window") {
+                  title = `${source.source} - Slides ${source.start_slide}-${source.end_slide}`;
+                  displayText = `${source.source} (slides ${source.start_slide}-${source.end_slide})`;
+                } else {
+                  // Page chunk (default)
+                  title = `${source.source} - Page ${source.page}`;
+                  displayText = `${source.source} (p. ${source.page})`;
+                }
+
+                return (
+                  <div
+                    key={index}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "0.25rem",
+                      padding: "0.25rem 0.5rem",
+                      backgroundColor: "var(--card)",
+                      borderRadius: "0.25rem",
+                      fontSize: "0.75rem",
+                    }}
+                    title={title}
+                  >
+                    <FaFilePdf style={{ fontSize: "0.75rem" }} />
+                    <span>{displayText}</span>
+                  </div>
+                );
+              })}
             </div>
           </div>
+            )}
+          </>
         )}
       </div>
     </div>

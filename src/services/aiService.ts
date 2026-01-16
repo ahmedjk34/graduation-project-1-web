@@ -50,97 +50,91 @@ function buildConversationContext(
 // This function is used to call the RAG chat endpoint with the conversation context
 // topK is the number of top results to retrieve (default: 5)
 // useQueryExpansion is whether to use query expansion (default: true)
-// It returns the RAG response with answer, sources, and used queries
-export async function callRAGChat(
+// It returns a ReadableStream that streams the SSE response from the backend
+export async function callRAGChatStream(
   question: string,
   conversationHistory?: Message[],
   topK: number = 5,
   useQueryExpansion: boolean = true
-): Promise<RAGResponse> {
+): Promise<ReadableStream<Uint8Array>> {
   if (!question || !question.trim()) {
     throw new Error("'question' must be a non-empty string");
   }
 
-  try {
-    // Build context-aware question
-    const contextualQuestion = buildConversationContext(
-      question,
-      conversationHistory
+  // Build context-aware question
+  const contextualQuestion = buildConversationContext(
+    question,
+    conversationHistory
+  );
+
+  // Debug: Log if we have conversation history [REMOVE LATER]
+  if (conversationHistory && conversationHistory.length > 0) {
+    console.log(
+      `Sending question with ${conversationHistory.length} previous messages`
     );
+  }
 
-    // Debug: Log if we have conversation history [REMOVE LATER]
-    if (conversationHistory && conversationHistory.length > 0) {
-      console.log(
-        `Sending question with ${conversationHistory.length} previous messages`
-      );
-    }
-
-    const response = await axios.post(`${BASE_SERVER_URL}/rag/chat`, {
+  const response = await fetch(`${BASE_SERVER_URL}/rag/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
       question: contextualQuestion,
       top_k: topK,
       use_query_expansion: useQueryExpansion,
-    });
+    }),
+  });
 
-    if (response.data && response.data.answer) {
-      return {
-        answer: response.data.answer,
-        question: response.data.question || question,
-        sources: response.data.sources || [],
-        used_queries: response.data.used_queries || [],
-      };
-    }
-
-    throw new Error("Invalid response format from RAG server");
-  } catch (error) {
-    // Fallback to general LLM if RAG fails
-    if (axios.isAxiosError(error) && error.response?.status !== 200) {
-      console.warn(
-        "RAG chat failed, falling back to general LLM:",
-        error.message
-      );
-      const fallbackAnswer = await callGeneralLLM(question);
-      return {
-        answer: fallbackAnswer,
-        question,
-        sources: [],
-        used_queries: [question],
-      };
-    }
+  if (!response.ok) {
     throw new Error(
-      `Failed to call RAG chat: ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      `RAG chat failed: ${response.status} ${response.statusText}`
     );
   }
+
+  if (!response.body) {
+    throw new Error("Response body is null");
+  }
+
+  return response.body;
 }
 
-export async function callGeneralLLM(prompt: string): Promise<string> {
+// Returns a ReadableStream that streams the SSE response from the backend
+export async function callGeneralLLMStream(
+  prompt: string
+): Promise<ReadableStream<Uint8Array>> {
   if (!prompt || !prompt.trim()) {
     throw new Error("'prompt' must be a non-empty string");
   }
-  try {
-    const response = await axios.post(`${BASE_SERVER_URL}/groq/general-llm`, {
-      prompt,
-    });
-    if (response.data && typeof response.data.answer === "string") {
-      return response.data.answer;
-    }
-    throw new Error("No answer returned from LLM");
-  } catch (error) {
+
+  const response = await fetch(`${BASE_SERVER_URL}/groq/general-llm`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ prompt }),
+  });
+
+  if (!response.ok) {
     throw new Error(
-      `Failed to call LLM: ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      `General LLM failed: ${response.status} ${response.statusText}`
     );
   }
+
+  if (!response.body) {
+    throw new Error("Response body is null");
+  }
+
+  return response.body;
 }
 
 // Calls the grounded generation [for now] endpoint that generated answers based on selected decks [slides]
-export async function callDecksChat(
+// Returns a ReadableStream that streams the SSE response from the backend
+export async function callDecksChatStream(
   question: string,
   conversationHistory: Message[],
   deckIds: string[]
-): Promise<any> {
+): Promise<ReadableStream<Uint8Array>> {
   if (!question || !question.trim()) {
     throw new Error("'question' must be a non-empty string");
   }
@@ -155,22 +149,28 @@ export async function callDecksChat(
     conversationHistory
   );
 
-  try {
-    const response = await axios.post(`${BASE_SERVER_URL}/rag/deck-chat`, {
+  const response = await fetch(`${BASE_SERVER_URL}/rag/deck-chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
       question: contextualQuestion,
       deck_ids: deckIds,
-    });
+    }),
+  });
 
-    if (response.data && response.data.answer) {
-      return response.data;
-    }
-  } catch (error) {
+  if (!response.ok) {
     throw new Error(
-      `Failed to call Decks chat: ${
-        error instanceof Error ? error.message : String(error)
-      }`
+      `Decks chat failed: ${response.status} ${response.statusText}`
     );
   }
+
+  if (!response.body) {
+    throw new Error("Response body is null");
+  }
+
+  return response.body;
 }
 
 //Functions to deal with ai generated quizzes
