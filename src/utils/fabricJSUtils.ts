@@ -13,7 +13,12 @@ import {
   VCC,
   GND,
 } from "@/simulator/digital/typeClasses";
-import { Canvas, Group, Rect, Text, Textbox } from "fabric";
+import { Canvas, Group} from "fabric";
+
+const COMPONENT_SIZE = {
+  width: 100,
+  height: 100,
+};
 
 export function initializeFabricCanvas(
   htmlCanvasElement: HTMLCanvasElement,
@@ -67,7 +72,7 @@ function createPins(count: number, type: "input" | "output"): Pin[] {
   return pins;
 }
 
-export function createComponent(component: ComponentGenericInfo): Group {
+export async function createComponent(component: ComponentGenericInfo): Promise<Group> {
   const { key, displayName, inputs, outputs } = component;
 
   // Create input and output pins
@@ -170,7 +175,7 @@ export function createComponent(component: ComponentGenericInfo): Group {
   }
 
   // Create and return the visual representation
-  return digitalComponent.createVisualRepresentation();
+  return digitalComponent.createVisualRepresentation(COMPONENT_SIZE.width, COMPONENT_SIZE.height, COMPONENT_SIZE.width, COMPONENT_SIZE.height, "#f0f0f0", "#333333", key);
 }
 
 export function createWire(x1: number, y1: number): Wire {

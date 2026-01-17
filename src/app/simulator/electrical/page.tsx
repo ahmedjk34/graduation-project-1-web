@@ -4,7 +4,7 @@ import { Canvas, Group } from "fabric";
 import { deleteActiveObjectsFromCanvas } from "@/utils/fabricJSUtils";
 import { setupCanvas } from "@/simulator/shared/canvasSetup";
 import styles from "@/styles/simulation-page.module.css";
-import { FaBars, FaTimes } from "react-icons/fa";
+import { FaPlus } from "react-icons/fa";
 import ElectricalSideBar from "@/components/simulation/ElectricalSideBar";
 import { ConnectionPoint } from "@/simulator/electrical/typeClasses";
 import {
@@ -30,7 +30,7 @@ function Page() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<Canvas | null>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Wire drawing state
   const [isDrawingWire, setIsDrawingWire] = useState(false);
@@ -262,30 +262,42 @@ function Page() {
           <canvas ref={canvasRef} />
         </div>
         <button
-          className={`${styles.toggleButton} ${
-            isSidebarOpen ? styles.sidebarOpen : ""
-          }`}
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+          className={styles.addComponentButton}
+          onClick={() => setIsDialogOpen(true)}
+          aria-label="Add component"
+          title="Add component"
         >
-          {isSidebarOpen ? <FaTimes /> : <FaBars />}
+          <FaPlus />
+          <span>Add Component</span>
         </button>
         <button
           onClick={handleRunSimulation}
           disabled={isRunningSimulation}
           style={{
             position: "absolute",
-            top: "20px",
-            right: "20px",
-            padding: "10px 20px",
+            top: "1rem",
+            right: "10rem",
+            padding: "0.75rem 1rem",
             backgroundColor: isRunningSimulation ? "#ccc" : "#4CAF50",
             color: "white",
             border: "none",
-            borderRadius: "4px",
+            borderRadius: "8px",
             cursor: isRunningSimulation ? "not-allowed" : "pointer",
-            fontSize: "16px",
-            fontWeight: "bold",
-            zIndex: 1000,
+            fontSize: "0.875rem",
+            fontWeight: "600",
+            zIndex: 20,
+            boxShadow: "0 2px 8px rgba(0, 0, 0, 0.15)",
+            transition: "all 0.2s ease-in-out",
+          }}
+          onMouseEnter={(e) => {
+            if (!isRunningSimulation) {
+              e.currentTarget.style.transform = "translateY(-2px)";
+              e.currentTarget.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.2)";
+            }
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = "translateY(0)";
+            e.currentTarget.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.15)";
           }}
         >
           {isRunningSimulation ? "Running..." : "Run Simulation"}
@@ -325,7 +337,11 @@ function Page() {
           </div>
         )}
       </main>
-      <ElectricalSideBar canvas={canvas} isOpen={isSidebarOpen} />
+      <ElectricalSideBar 
+        canvas={canvas} 
+        isOpen={isDialogOpen}
+        onClose={() => setIsDialogOpen(false)}
+      />
     </div>
   );
 }

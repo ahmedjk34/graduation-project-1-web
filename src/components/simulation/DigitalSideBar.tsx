@@ -1,47 +1,173 @@
 "use client";
-import React from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import styles from "@/styles/simulation-page.module.css";
 import { Canvas } from "fabric";
 import { createComponent } from "@/utils/fabricJSUtils";
-import { COMPONENTS_MAP } from "@/simulator/digital/constants";
+import { COMPONENTS_MAP, ComponentGenericInfo } from "@/simulator/digital/constants";
+import { FaTimes, FaSearch } from "react-icons/fa";
 
-interface SideBarProps {
+interface ComponentDialogProps {
   isOpen: boolean;
+  onClose: () => void;
   canvas: Canvas | null;
 }
 
-export default function DigitalSideBar({ isOpen, canvas }: SideBarProps) {
-  const addComponent = (component: any) => {
+export default function DigitalSideBar({ isOpen, onClose, canvas }: ComponentDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [selectedCategory, setSelectedCategory] = useState<string>("All");
+  const [searchTerm, setSearchTerm] = useState<string>("");
+
+  // Close dialog on escape key
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [isOpen, onClose]);
+
+  // Show/hide dialog
+  useEffect(() => {
+    if (dialogRef.current) {
+      if (isOpen) {
+        dialogRef.current.showModal();
+      } else {
+        dialogRef.current.close();
+        setSearchTerm(""); // Clear search when closing
+      }
+    }
+  }, [isOpen]);
+
+  // Get all categories including "All"
+  const categories = useMemo(() => {
+    return ["All", ...Object.keys(COMPONENTS_MAP)];
+  }, []);
+
+  // Flatten all components for "All" category
+  const allComponents = useMemo(() => {
+    return Object.values(COMPONENTS_MAP).flat();
+  }, []);
+
+  // Get filtered components based on selected category and search term
+  const filteredComponents = useMemo(() => {
+    const componentsToSearch =
+      selectedCategory === "All"
+        ? allComponents
+        : COMPONENTS_MAP[selectedCategory] || [];
+
+    if (!searchTerm.trim()) {
+      return componentsToSearch;
+    }
+
+    const searchLower = searchTerm.toLowerCase();
+    return componentsToSearch.filter((component) =>
+      component.displayName.toLowerCase().includes(searchLower) ||
+      component.key.toLowerCase().includes(searchLower)
+    );
+  }, [selectedCategory, searchTerm, allComponents]);
+
+  const addComponent = async (component: ComponentGenericInfo) => {
     console.log("Adding component:", component);
     if (canvas) {
-      const componentToAdd = createComponent(component);
-      canvas.add(componentToAdd);
-      canvas.renderAll();
-      console.log("Component added!");
+      try {
+        console.log("Creating component...");
+        const componentToAdd = await createComponent(component);
+        console.log("Component created, adding to canvas:", componentToAdd);
+        canvas.add(componentToAdd);
+        canvas.renderAll();
+        console.log("Component added to canvas!");
+        // IF WE WANT TO CLOSE THE DIALOG AFTER ADDING THE COMPONENT, UNCOMMENT 
+        // onClose();
+      } catch (error) {
+        console.error("Failed to create component:", error);
+        console.error("Error stack:", error instanceof Error ? error.stack : "No stack trace");
+      }
     } else {
       console.log("Canvas not initialized");
     }
   };
 
+  // Handle click outside dialog to close
+  const handleDialogClick = (e: React.MouseEvent<HTMLDialogElement>) => {
+    if (e.target === dialogRef.current) {
+      onClose();
+    }
+  };
+
   return (
-    <aside className={`${styles.sidebar} ${!isOpen ? styles.collapsed : ""}`}>
-      <div className={styles.sidebarHeader}>
-        <span>Simulator</span>
-      </div>
-      {Object.entries(COMPONENTS_MAP).map(([category, items]) => (
-        <div key={category} className={styles.category}>
-          <h3 className={styles.categoryTitle}>{category}</h3>
-          {items.map((item, itemIndex) => (
+    <dialog
+      ref={dialogRef}
+      className={styles.componentDialog}
+      onClick={handleDialogClick}
+      onClose={onClose}
+    >
+      <div className={styles.dialogContent} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.dialogHeader}>
+          <h2>Component Library</h2>
+          <button
+            className={styles.closeButton}
+            onClick={onClose}
+            aria-label="Close dialog"
+          >
+            <FaTimes />
+          </button>
+        </div>
+
+        {/* Category Selection */}
+        <div className={styles.categoryTabs}>
+          {categories.map((category) => (
             <button
-              key={itemIndex}
-              className={styles.item}
-              onClick={() => addComponent(item)}
+              key={category}
+              className={`${styles.categoryTab} ${
+                selectedCategory === category ? styles.categoryTabActive : ""
+              }`}
+              onClick={() => {
+                setSelectedCategory(category);
+                setSearchTerm(""); // Clear search when switching categories
+              }}
             >
-              {item.displayName}
+              {category}
             </button>
           ))}
         </div>
-      ))}
-    </aside>
+
+        {/* Search Bar */}
+        <div className={styles.searchContainer}>
+          <FaSearch className={styles.searchIcon} />
+          <input
+            type="text"
+            placeholder={`Search ${selectedCategory === "All" ? "all components" : selectedCategory.toLowerCase()}...`}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={styles.searchInput}
+            autoFocus
+          />
+        </div>
+
+        {/* Components List */}
+        <div className={styles.componentsList}>
+          {filteredComponents.length > 0 ? (
+            filteredComponents.map((component, index) => (
+              <button
+                key={`${component.key}-${index}`}
+                className={styles.componentItem}
+                onClick={() => addComponent(component)}
+              >
+                <span className={styles.componentName}>{component.displayName}</span>
+                <span className={styles.componentInfo}>
+                  {component.inputs} in / {component.outputs} out
+                </span>
+              </button>
+            ))
+          ) : (
+            <div className={styles.noResults}>
+              No components found matching "{searchTerm}"
+            </div>
+          )}
+        </div>
+      </div>
+    </dialog>
   );
 }

@@ -5,6 +5,13 @@ export interface ComponentGenericInfo {
   outputs: number;
 }
 
+// Map component keys to SVG paths (if not found, falls back to Rect)
+export const COMPONENT_SVG_PATHS: Record<string, string> = {
+  ANDGate2Input: "/images/simulator/digital/and.svg",
+  // ORGate2Input: "/images/simulator/digital/or.svg",
+  // NOTGate: "/images/simulator/digital/not.svg",
+};
+
 export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
   Inputs: [
     {

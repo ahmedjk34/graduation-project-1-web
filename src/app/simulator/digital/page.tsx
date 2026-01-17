@@ -9,7 +9,7 @@ import {
 import { setupCanvas } from "@/simulator/shared/canvasSetup";
 import styles from "@/styles/simulation-page.module.css";
 import DigitalSideBar from "@/components/simulation/DigitalSideBar";
-import { FaBars, FaTimes } from "react-icons/fa";
+import { FaPlus } from "react-icons/fa";
 import {
   Clock,
   Pin,
@@ -31,7 +31,7 @@ function Page() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<Canvas | null>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   // Wire drawing state
   const [isDrawingWire, setIsDrawingWire] = useState(false);
@@ -283,16 +283,20 @@ function Page() {
           <canvas ref={canvasRef} />
         </div>
         <button
-          className={`${styles.toggleButton} ${
-            isSidebarOpen ? styles.sidebarOpen : ""
-          }`}
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+          className={styles.addComponentButton}
+          onClick={() => setIsDialogOpen(true)}
+          aria-label="Add component"
+          title="Add component"
         >
-          {isSidebarOpen ? <FaTimes /> : <FaBars />}
+          <FaPlus />
+          <span>Add Component</span>
         </button>
       </main>
-      <DigitalSideBar canvas={canvas} isOpen={isSidebarOpen} />
+      <DigitalSideBar 
+        canvas={canvas} 
+        isOpen={isDialogOpen}
+        onClose={() => setIsDialogOpen(false)}
+      />
     </div>
   );
 }

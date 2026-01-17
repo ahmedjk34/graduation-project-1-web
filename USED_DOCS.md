@@ -114,6 +114,12 @@ These two helped me draw lines between inputs / input | output
 
 [https://stackoverflow.com/questions/34047094/fabricjs-catch-click-on-object-inside-group]
 
+Loading SVG (Most examples were about V3 OR V4, was a bit challenging tbh)
+[https://medium.com/@aditi.6ti/de-serialize-a-string-representing-svg-document-to-canvas-using-fabricjs-9ccac869bab6]
+[https://deepwiki.com/fabricjs/fabric.js/8.2-svg-parsing-and-export]
+[https://fabricjs.com/api/functions/parsesvgdocument]
+[https://fabricjs.com/api/functions/loadsvgfromurl]
+
 ## RANDOMS
 
 Turns out, firefox does not support datetime-local component, so I'm using a light weight library:
