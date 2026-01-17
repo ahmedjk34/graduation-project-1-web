@@ -243,6 +243,7 @@ function Page() {
     canvas.on("object:added", handleObjectAdded);
     canvas.on("object:removed", handleObjectRemoved);
     canvas.on("object:moving", handleObjectMoving);
+    canvas.on("object:scaling", handleObjectMoving);
     canvas.on("object:modified", handleObjectMoving);
 
     return () => {
@@ -251,6 +252,7 @@ function Page() {
       canvas.off("object:added", handleObjectAdded);
       canvas.off("object:removed", handleObjectRemoved);
       canvas.off("object:moving", handleObjectMoving);
+      canvas.off("object:scaling", handleObjectMoving);
       canvas.off("object:modified", handleObjectMoving);
     };
   }, [canvas, isDrawingWire, currentWire, wireStartConnectionPoint]);

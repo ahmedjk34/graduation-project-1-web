@@ -29,6 +29,7 @@ export function setupCanvas(
   );
 
   fabricCanvas.renderAll();
+  fabricCanvas.calcOffset();
 
   const resizeObserver = new ResizeObserver(() => {
     if (containerRef.current && fabricCanvas) {
@@ -37,6 +38,7 @@ export function setupCanvas(
         height: containerRef.current.clientHeight,
       });
       fabricCanvas.renderAll();
+      fabricCanvas.calcOffset();
     }
   });
 

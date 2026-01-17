@@ -103,6 +103,20 @@ function Page() {
     if (!canvas) return;
     const state = simStateRef.current;
 
+    const resolvePinTarget = (opt: any): Pin | null => {
+      const candidates = [
+        ...(Array.isArray(opt?.subTargets) ? opt.subTargets : []),
+        opt?.target,
+      ].filter(Boolean);
+      const target = candidates.find(
+        (item: any) => item?.isPin || item?.isPinHitbox
+      );
+      if (!target) return null;
+      if (target.isPin) return target as Pin;
+      const ref = (target as any).pinRef;
+      return ref?.isPin ? (ref as Pin) : null;
+    };
+
     const cancelWireDrawing = () => {
       if (currentWire) canvas.remove(currentWire);
       setCurrentWire(null);
@@ -136,12 +150,10 @@ function Page() {
     };
 
     const handleMouseDown = (opt: any) => {
-      const subTarget = opt.subTargets?.[0];
+      const pin = resolvePinTarget(opt);
 
       // Clicked on a pin?
-      if (subTarget?.isPin) {
-        const pin = subTarget as Pin;
-
+      if (pin) {
         if (!isDrawingWire) {
           // Start wire from output pin only
           if (pin.pinType !== "output") return;
@@ -263,6 +275,7 @@ function Page() {
     canvas.on("object:added", handleObjectAdded);
     canvas.on("object:removed", handleObjectRemoved);
     canvas.on("object:moving", handleObjectMoving);
+    canvas.on("object:scaling", handleObjectMoving);
     canvas.on("object:modified", handleObjectMoving);
 
     return () => {
@@ -272,6 +285,7 @@ function Page() {
       canvas.off("object:added", handleObjectAdded);
       canvas.off("object:removed", handleObjectRemoved);
       canvas.off("object:moving", handleObjectMoving);
+      canvas.off("object:scaling", handleObjectMoving);
       canvas.off("object:modified", handleObjectMoving);
     };
   }, [canvas, isDrawingWire, currentWire, wireStartPin]);

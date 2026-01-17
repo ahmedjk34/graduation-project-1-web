@@ -22,7 +22,7 @@ import {
   JKFlipFlop,
   UpDownBCDCounter,
 } from "@/simulator/digital/typeClasses";
-import { Canvas, Group} from "fabric";
+import { Canvas, Group } from "fabric";
 
 const COMPONENT_SIZE = {
   width: 100,
@@ -33,19 +33,23 @@ export function initializeFabricCanvas(
   htmlCanvasElement: HTMLCanvasElement,
   width: number,
   height: number,
-  backgroundColor: string = "#ffffff"
+  backgroundColor: string = "#ffffff",
 ): Canvas {
   const fabricCanvas = new Canvas(htmlCanvasElement, {
     width,
     height,
     backgroundColor,
+    perPixelTargetFind: false,
+    preserveObjectStacking: true,
+    selection: true,
+    targetFindTolerance: 8, //this took SO LONG TO FIND, makes it easier to select thin objects like wires
   });
   return fabricCanvas;
 }
 
 export function deleteActiveObjectsFromCanvas(
   event: KeyboardEvent,
-  canvas: Canvas | null
+  canvas: Canvas | null,
 ) {
   if (!canvas) return;
   if (event.key === "Delete" || event.key === "Backspace") {
@@ -75,13 +79,15 @@ function createPins(count: number, type: "input" | "output"): Pin[] {
         stroke: "#333333",
         strokeWidth: 2,
         selectable: false,
-      })
+      }),
     );
   }
   return pins;
 }
 
-export async function createComponent(component: ComponentGenericInfo): Promise<Group> {
+export async function createComponent(
+  component: ComponentGenericInfo,
+): Promise<Group> {
   const { key, displayName, inputs, outputs } = component;
 
   // Create input and output pins
@@ -98,7 +104,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
     case "ANDGate2Input":
@@ -106,7 +112,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
     case "ORGate2Input":
@@ -114,7 +120,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
     case "NANDGate2Input":
@@ -122,7 +128,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
     case "NORGate2Input":
@@ -130,7 +136,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
     case "XORGate2Input":
@@ -138,7 +144,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
     case "XNORGate2Input":
@@ -146,7 +152,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
     case "Buffer":
@@ -154,7 +160,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Combinational Logic"
+        "Combinational Logic",
       );
       break;
 
@@ -164,7 +170,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Sources"
+        "Sources",
       );
       break;
     case "PushButton":
@@ -172,7 +178,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Sources"
+        "Sources",
       );
       break;
     case "Clock":
@@ -180,24 +186,14 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Sources"
+        "Sources",
       );
       break;
     case "VCC":
-      digitalComponent = new VCC(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sources"
-      );
+      digitalComponent = new VCC(displayName, inputPins, outputPins, "Sources");
       break;
     case "GND":
-      digitalComponent = new GND(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sources"
-      );
+      digitalComponent = new GND(displayName, inputPins, outputPins, "Sources");
       break;
 
     // Outputs & Probes
@@ -206,7 +202,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Outputs & Probes"
+        "Outputs & Probes",
       );
       break;
 
@@ -216,7 +212,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Sequential Logic"
+        "Sequential Logic",
       );
       break;
     case "TFlipFlop":
@@ -224,7 +220,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Sequential Logic"
+        "Sequential Logic",
       );
       break;
     case "JKFlipFlop":
@@ -232,7 +228,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Sequential Logic"
+        "Sequential Logic",
       );
       break;
     case "UpDownBCDCounter":
@@ -240,7 +236,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Sequential Logic"
+        "Sequential Logic",
       );
       break;
 
@@ -250,13 +246,21 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Unknown"
+        "Unknown",
       );
       break;
   }
 
   // Create and return the visual representation
-  return digitalComponent.createVisualRepresentation(COMPONENT_SIZE.width, COMPONENT_SIZE.height, COMPONENT_SIZE.width, COMPONENT_SIZE.height, "#f0f0f0", "#333333", key);
+  return digitalComponent.createVisualRepresentation(
+    COMPONENT_SIZE.width,
+    COMPONENT_SIZE.height,
+    COMPONENT_SIZE.width,
+    COMPONENT_SIZE.height,
+    "#f0f0f0",
+    "#333333",
+    key,
+  );
 }
 
 export function createWire(x1: number, y1: number): Wire {

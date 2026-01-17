@@ -81,6 +81,28 @@ export class Pin extends Line {
   }
 }
 
+function createPinHitbox(pin: Pin, strokeWidth: number): Line {
+  const x1 = pin.x1 ?? 0;
+  const y1 = pin.y1 ?? 0;
+  const x2 = pin.x2 ?? 0;
+  const y2 = pin.y2 ?? 0;
+
+  const hitbox = new Line([x1, y1, x2, y2], {
+    stroke: "rgba(0,0,0,0.01)",
+    strokeWidth,
+    selectable: false,
+    evented: true,
+    hoverCursor: "crosshair",
+    perPixelTargetFind: false,
+    strokeLineCap: "round",
+    strokeUniform: true,
+  });
+
+  (hitbox as any).isPinHitbox = true;
+  (hitbox as any).pinRef = pin;
+  return hitbox;
+}
+
 // Helper to load SVG body or fallback to Rect
 async function loadSVGBodyOrFallback(
   componentKey: string | undefined,
@@ -265,6 +287,8 @@ export abstract class DigitalComponent extends Rect {
     componentKey?: string // Optional: for SVG loading
   ): Promise<Group> {
     const pinLength = 15;
+    const pinHitboxStrokeWidth = 12;
+    const pinHitboxes: Line[] = [];
 
     // Load SVG body or fallback to Rect
     const body = await loadSVGBodyOrFallback(componentKey, width, height, bodyColor, borderColor);
@@ -296,9 +320,14 @@ export abstract class DigitalComponent extends Rect {
           y2: pinY,
           stroke: "#333333",
           strokeWidth: 2,
+          strokeLineCap: "round",
+          strokeUniform: true,
           selectable: false,
           evented: true, // IMPORTANT: Allow events so we can click on pins
+          hoverCursor: "crosshair",
+          perPixelTargetFind: false,
         });
+        pinHitboxes.push(createPinHitbox(pin, pinHitboxStrokeWidth));
       });
     }
 
@@ -315,14 +344,25 @@ export abstract class DigitalComponent extends Rect {
           y2: pinY,
           stroke: "#333333",
           strokeWidth: 2,
+          strokeLineCap: "round",
+          strokeUniform: true,
           selectable: false,
           evented: true, // IMPORTANT: Allow events so we can click on pins
+          hoverCursor: "crosshair",
+          perPixelTargetFind: false,
         });
+        pinHitboxes.push(createPinHitbox(pin, pinHitboxStrokeWidth));
       });
     }
 
     // Create the group with all elements - use actual Pin objects, not separate lines
-    const allElements = [body, label, ...this.inputPins, ...this.outputPins];
+    const allElements = [
+      body,
+      label,
+      ...pinHitboxes,
+      ...this.inputPins,
+      ...this.outputPins,
+    ];
 
     const group = new Group(allElements, {
       left: x,
@@ -330,6 +370,10 @@ export abstract class DigitalComponent extends Rect {
       selectable: true,
       hasControls: true,
       hasBorders: true,
+      cornerSize: 12,
+      cornerStyle: "circle",
+      padding: 6,
+      transparentCorners: false,
       subTargetCheck: true,
     });
 
