@@ -220,8 +220,19 @@ export interface Message {
 
 // RAG types (for chatbot)
 export interface RAGSource {
-  page: number;
   source: string;
+  // For page chunks (from regular PDFs)
+  page?: number;
+  // For slide chunks
+  chunk_type?: "slide" | "window";
+  slide_number?: number;
+  slide_title?: string;
+  // For window chunks
+  start_slide?: number;
+  end_slide?: number;
+  // Common metadata
+  deck_id?: string;
+  has_ocr?: boolean;
 }
 
 export interface RAGResponse {
