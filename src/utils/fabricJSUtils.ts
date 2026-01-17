@@ -12,6 +12,11 @@ import {
   LEDIndicator,
   VCC,
   GND,
+  NAndGate,
+  NORGate,
+  Buffer,
+  XORGate,
+  XNORGate,
 } from "@/simulator/digital/typeClasses";
 import { Canvas, Group} from "fabric";
 
@@ -83,13 +88,13 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
 
   // Switch based on the key to create the correct component type
   switch (key) {
-    // Basic Gates
+    // Combinational Logic
     case "NOTGate":
       digitalComponent = new NotGate(
         displayName,
         inputPins,
         outputPins,
-        "Basic Gates"
+        "Combinational Logic"
       );
       break;
     case "ANDGate2Input":
@@ -97,7 +102,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Basic Gates"
+        "Combinational Logic"
       );
       break;
     case "ORGate2Input":
@@ -105,17 +110,57 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Basic Gates"
+        "Combinational Logic"
+      );
+      break;
+    case "NANDGate2Input":
+      digitalComponent = new NAndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic"
+      );
+      break;
+    case "NORGate2Input":
+      digitalComponent = new NORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic"
+      );
+      break;
+    case "XORGate2Input":
+      digitalComponent = new XORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic"
+      );
+      break;
+    case "XNORGate2Input":
+      digitalComponent = new XNORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic"
+      );
+      break;
+    case "Buffer":
+      digitalComponent = new Buffer(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic"
       );
       break;
 
-    // Inputs
+    // Sources
     case "ToggleSwitch":
       digitalComponent = new ToggleSwitch(
         displayName,
         inputPins,
         outputPins,
-        "Inputs"
+        "Sources"
       );
       break;
     case "PushButton":
@@ -123,7 +168,7 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Inputs"
+        "Sources"
       );
       break;
     case "Clock":
@@ -131,7 +176,23 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         displayName,
         inputPins,
         outputPins,
-        "Inputs"
+        "Sources"
+      );
+      break;
+    case "VCC":
+      digitalComponent = new VCC(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sources"
+      );
+      break;
+    case "GND":
+      digitalComponent = new GND(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sources"
       );
       break;
 
@@ -142,24 +203,6 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         inputPins,
         outputPins,
         "Outputs & Probes"
-      );
-      break;
-
-    // Constants & Power
-    case "VCC":
-      digitalComponent = new VCC(
-        displayName,
-        inputPins,
-        outputPins,
-        "Constants & Power"
-      );
-      break;
-    case "GND":
-      digitalComponent = new GND(
-        displayName,
-        inputPins,
-        outputPins,
-        "Constants & Power"
       );
       break;
 

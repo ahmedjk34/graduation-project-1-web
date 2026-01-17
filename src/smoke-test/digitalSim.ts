@@ -112,7 +112,7 @@ function ToggleSwitchTest() {
     "Toggle Switch",
     [inputPin],
     [outputPin],
-    "Inputs",
+    "Sources",
     { x: 0, y: 0, width: 40, height: 20 }
   );
 
@@ -145,7 +145,7 @@ function PushButtonTest() {
     "Push Button",
     [inputPin],
     [outputPin],
-    "Inputs",
+    "Sources",
     { x: 0, y: 0, width: 40, height: 20 }
   );
 
@@ -176,7 +176,7 @@ function ClockTest() {
     "Clock",
     [],
     [outputPin],
-    "Inputs",
+    "Sources",
     2, // 2 Hz for test
     { x: 0, y: 0, width: 40, height: 20 }
   );
@@ -248,7 +248,7 @@ function VCCGNDTest() {
 
   // Test VCC
   const vccOutputPin = new Pin([0, 0, 0, 0], "output");
-  const vcc = new VCC("VCC", [], [vccOutputPin], "Constants & Power", {
+  const vcc = new VCC("VCC", [], [vccOutputPin], "Sources", {
     x: 0,
     y: 0,
     width: 40,
@@ -259,7 +259,7 @@ function VCCGNDTest() {
 
   // Test GND
   const gndOutputPin = new Pin([0, 0, 0, 0], "output");
-  const gnd = new GND("GND", [], [gndOutputPin], "Constants & Power", {
+  const gnd = new GND("GND", [], [gndOutputPin], "Sources", {
     x: 0,
     y: 0,
     width: 40,

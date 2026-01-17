@@ -18,7 +18,7 @@ export const COMPONENT_SVG_PATHS: Record<string, string> = {
 };
 
 export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
-  Inputs: [
+  Sources: [
     {
       key: "ToggleSwitch",
       displayName: "Toggle Switch",
@@ -37,16 +37,20 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
       inputs: 0,
       outputs: 1,
     },
-  ],
-  "Outputs & Probes": [
     {
-      key: "LEDIndicator",
-      displayName: "LED / Logic Indicator",
-      inputs: 1,
-      outputs: 0,
+      key: "VCC",
+      displayName: "VCC (logic 1)",
+      inputs: 0,
+      outputs: 1,
+    },
+    {
+      key: "GND",
+      displayName: "GND (logic 0)",
+      inputs: 0,
+      outputs: 1,
     },
   ],
-  "Basic Gates": [
+  "Combinational Logic": [
     {
       key: "NOTGate",
       displayName: "NOT",
@@ -96,18 +100,14 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
       outputs: 1,
     },
   ],
-  "Constants & Power": [
+  "Sequential Logic": [
+  ],
+  "Outputs & Probes": [
     {
-      key: "VCC",
-      displayName: "VCC (logic 1)",
-      inputs: 0,
-      outputs: 1,
-    },
-    {
-      key: "GND",
-      displayName: "GND (logic 0)",
-      inputs: 0,
-      outputs: 1,
+      key: "LEDIndicator",
+      displayName: "LED / Logic Indicator",
+      inputs: 1,
+      outputs: 0,
     },
   ],
 };
