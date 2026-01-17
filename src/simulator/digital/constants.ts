@@ -15,6 +15,10 @@ export const COMPONENT_SVG_PATHS: Record<string, string> = {
   XNORGate2Input: "/images/simulator/digital/xnor.svg",
   NOTGate: "/images/simulator/digital/not.svg",
   Buffer: "/images/simulator/digital/buffer.svg",
+  DFlipFlop: "/images/simulator/digital/dflipflop.svg",
+  TFlipFlop: "/images/simulator/digital/tflipflop.svg",
+  JKFlipFlop: "/images/simulator/digital/jkflipflop.svg",
+  UpDownBCDCounter: "/images/simulator/digital/updownbcdcounter.svg",
 };
 
 export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
@@ -101,6 +105,30 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
     },
   ],
   "Sequential Logic": [
+    {
+      key: "DFlipFlop",
+      displayName: "D Flip-Flop",
+      inputs: 2,
+      outputs: 1,
+    },
+    {
+      key: "TFlipFlop",
+      displayName: "T Flip-Flop",
+      inputs: 2,
+      outputs: 1,
+    },
+    {
+      key: "JKFlipFlop",
+      displayName: "JK Flip-Flop",
+      inputs: 3,
+      outputs: 1,
+    },
+    {
+      key: "UpDownBCDCounter",
+      displayName: "BCD Counter",
+      inputs: 3,
+      outputs: 4,
+    },
   ],
   "Outputs & Probes": [
     {

@@ -437,6 +437,59 @@ export class XNORGate extends DigitalComponent {
 }
 
 
+
+// Outputs & Probes
+export class LEDIndicator extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const inputVal = this.inputPins[0].getLogicValue();
+    this.state = [inputVal];
+    return this.state;
+  }
+}
+
+// Constants & Power
+export class VCC extends DigitalComponent {
+  constructor(
+    displayName: string,
+    inputPins: Pin[],
+    outputPins: Pin[],
+    category: string,
+    rectOptions?: any
+  ) {
+    super(displayName, inputPins, outputPins, category, rectOptions);
+    // Ensure output pin is always set to 1
+    this.outputPins[0].setLogicValue(1);
+    this.state = [1];
+  }
+
+  evaluate(): LogicValue[] {
+    return this.state;
+  }
+}
+
+export class GND extends DigitalComponent {
+  constructor(
+    displayName: string,
+    inputPins: Pin[],
+    outputPins: Pin[],
+    category: string,
+    rectOptions?: any
+  ) {
+    super(displayName, inputPins, outputPins, category, rectOptions);
+    // Ensure output pin is always set to 0
+    this.outputPins[0].setLogicValue(0);
+    this.state = [0];
+  }
+
+  evaluate(): LogicValue[] {
+    return this.state;
+  }
+}
+
+
+
+
+
 // Inputs
 // tbh this is a little complex to image idek, we prob need high impedence? or we just use dont care?
 // Let's put 'x' for now, !TO-DO: Future me, deal with this shit
@@ -567,50 +620,159 @@ export class Clock extends DigitalComponent {
   }
 }
 
-// Outputs & Probes
-export class LEDIndicator extends DigitalComponent {
+
+// Sequential Logic
+export class DFlipFlop extends DigitalComponent {
+  private q: LogicValue = 0;
+  private prevClk: LogicValue = 0;
+
   evaluate(): LogicValue[] {
-    const inputVal = this.inputPins[0].getLogicValue();
-    this.state = [inputVal];
+    const d = this.inputPins[0]?.getLogicValue() ?? "x";
+    const clk = this.inputPins[1]?.getLogicValue() ?? "x";
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        // We sample D on rising edge [will be a consistent choice throughout the simulator]
+        this.q = d === "x" ? "x" : d;
+      }
+    }
+
+    this.prevClk = clk;
+
+    this.state = [this.q];
+    this.outputPins[0]?.setLogicValue(this.q);
     return this.state;
   }
 }
 
-// Constants & Power
-export class VCC extends DigitalComponent {
-  constructor(
-    displayName: string,
-    inputPins: Pin[],
-    outputPins: Pin[],
-    category: string,
-    rectOptions?: any
-  ) {
-    super(displayName, inputPins, outputPins, category, rectOptions);
-    // Ensure output pin is always set to 1
-    this.outputPins[0].setLogicValue(1);
-    this.state = [1];
-  }
+
+export class TFlipFlop extends DigitalComponent {
+  private q: LogicValue = 0;
+  private prevClk: LogicValue = 0;
 
   evaluate(): LogicValue[] {
+    const t = this.inputPins[0]?.getLogicValue() ?? "x";
+    const clk = this.inputPins[1]?.getLogicValue() ?? "x";
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        if (t === "x" || this.q === "x") {
+          this.q = "x";
+        } else if (t === 1) {
+          this.q = this.q === 1 ? 0 : 1;
+        } // t === 0 => hold
+      }
+    }
+
+    this.prevClk = clk;
+
+    this.state = [this.q];
+    this.outputPins[0]?.setLogicValue(this.q);
     return this.state;
   }
 }
 
-export class GND extends DigitalComponent {
-  constructor(
-    displayName: string,
-    inputPins: Pin[],
-    outputPins: Pin[],
-    category: string,
-    rectOptions?: any
-  ) {
-    super(displayName, inputPins, outputPins, category, rectOptions);
-    // Ensure output pin is always set to 0
-    this.outputPins[0].setLogicValue(0);
-    this.state = [0];
-  }
+
+export class JKFlipFlop extends DigitalComponent {
+  private q: LogicValue = 0;
+  private prevClk: LogicValue = 0;
 
   evaluate(): LogicValue[] {
+    const j = this.inputPins[0]?.getLogicValue() ?? "x";
+    const k = this.inputPins[1]?.getLogicValue() ?? "x";
+    const clk = this.inputPins[2]?.getLogicValue() ?? "x";
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        // Unknown handling
+        if (j === "x" || k === "x" || this.q === "x") {
+          this.q = "x";
+        } else {
+          // I could never memorize this truth table for some reason
+          // So yes, I googled it. I'm not ashamed.
+          if (j === 0 && k === 0) {
+            // hold
+          } else if (j === 0 && k === 1) {
+            this.q = 0;
+          } else if (j === 1 && k === 0) {
+            this.q = 1;
+          } else {
+            // j === 1 && k === 1 => toggle
+            this.q = this.q === 1 ? 0 : 1;
+          }
+        }
+      }
+    }
+
+    this.prevClk = clk;
+
+    this.state = [this.q];
+    this.outputPins[0]?.setLogicValue(this.q);
+    return this.state;
+  }
+}
+
+
+//UP/DOWN`
+export class UpDownBCDCounter extends DigitalComponent {
+  private value: number = 0; // stored digit 0..9
+  private prevClk: LogicValue = 0;
+
+  evaluate(): LogicValue[] {
+    const clk = this.inputPins[0]?.getLogicValue() ?? "x";
+    const dir = this.inputPins[1]?.getLogicValue() ?? "x"; // 1=up,0=down
+    const reset = this.inputPins[2]?.getLogicValue() ?? 1; // simulate a floating pin here, not 'x'
+
+    // Active-low reset (async)
+    if (reset === 0) {
+      this.value = 0;
+      this.prevClk = clk;
+      return this.commitOutputs();
+    }
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        if (dir === "x") {
+          // Unknown direction => outputs unknown
+          this.state = ["x", "x", "x", "x"];
+          this.outputPins.forEach((p) => p?.setLogicValue("x"));
+          this.prevClk = clk;
+          return this.state;
+        }
+
+        if (dir === 1) {
+          this.value = (this.value + 1) % 10;
+        } else {
+          this.value = (this.value + 9) % 10; // using mod for a cleaner logic
+        }
+      }
+    }
+
+    this.prevClk = clk;
+    return this.commitOutputs();
+  }
+
+  private commitOutputs(): LogicValue[] {
+    const b0: LogicValue = (this.value & 1) ? 1 : 0;
+    const b1: LogicValue = (this.value & 2) ? 1 : 0;
+    const b2: LogicValue = (this.value & 4) ? 1 : 0;
+    const b3: LogicValue = (this.value & 8) ? 1 : 0;
+
+    this.state = [b0, b1, b2, b3];
+
+    this.outputPins[0]?.setLogicValue(b0);
+    this.outputPins[1]?.setLogicValue(b1);
+    this.outputPins[2]?.setLogicValue(b2);
+    this.outputPins[3]?.setLogicValue(b3);
+
     return this.state;
   }
 }

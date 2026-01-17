@@ -17,6 +17,10 @@ import {
   Buffer,
   XORGate,
   XNORGate,
+  DFlipFlop,
+  TFlipFlop,
+  JKFlipFlop,
+  UpDownBCDCounter,
 } from "@/simulator/digital/typeClasses";
 import { Canvas, Group} from "fabric";
 
@@ -203,6 +207,40 @@ export async function createComponent(component: ComponentGenericInfo): Promise<
         inputPins,
         outputPins,
         "Outputs & Probes"
+      );
+      break;
+
+    // Sequential Logic
+    case "DFlipFlop":
+      digitalComponent = new DFlipFlop(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic"
+      );
+      break;
+    case "TFlipFlop":
+      digitalComponent = new TFlipFlop(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic"
+      );
+      break;
+    case "JKFlipFlop":
+      digitalComponent = new JKFlipFlop(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic"
+      );
+      break;
+    case "UpDownBCDCounter":
+      digitalComponent = new UpDownBCDCounter(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic"
       );
       break;
 
