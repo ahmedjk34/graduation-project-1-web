@@ -1,23 +1,69 @@
-import { Group, Rect, FabricText, Line, FabricObject } from "fabric";
+import { Group, Rect, FabricText, Line, FabricObject, Polyline } from "fabric";
 import * as fabric from "fabric";
 import { COMPONENT_SVG_PATHS } from "./constants";
+import {
+  buildOrthogonalPoints,
+  WirePoint,
+  WireRouteMode,
+} from "@/simulator/shared/wireRouting";
 
 export type LogicValue = 1 | 0 | "x";
 export type PinDirection = "input" | "output";
 
-export class Wire extends Line {
+export class Wire extends Polyline {
   isWire: boolean = true;
   fromPinId: string = "";
   toPinId: string = "";
+  routeMode: WireRouteMode = "horizontal";
 
-  constructor(points: [number, number, number, number], options?: any) {
+  constructor(points: WirePoint[], options?: any) {
     super(points, {
       stroke: "#8b949e", // Default gray (unknown state)
       strokeWidth: 2,
+      strokeLineCap: "round",
+      strokeLineJoin: "round",
+      fill: "transparent",
+      objectCaching: false,
       selectable: true,
       evented: true,
+      perPixelTargetFind: false,
       ...options,
     });
+  }
+
+  setPoints(points: WirePoint[]) {
+    this.set({ points });
+    this.setBoundingBox(true);
+    this.setCoords();
+  }
+
+  setRouteMode(mode: WireRouteMode) {
+    this.routeMode = mode;
+  }
+
+  updateOrthogonalPath(
+    start: WirePoint,
+    end: WirePoint,
+    mode?: WireRouteMode
+  ) {
+    const resolvedMode = mode ?? this.routeMode;
+    this.routeMode = resolvedMode;
+    this.setPoints(
+      buildOrthogonalPoints(start, end, resolvedMode === "horizontal")
+    );
+  }
+
+  getEndpoints(): { start: WirePoint; end: WirePoint } {
+    const points = this.points ?? [];
+    const start = points[0] ?? { x: 0, y: 0 };
+    const end = points[points.length - 1] ?? start;
+    const offsetX = (this.left ?? 0) - (this.pathOffset?.x ?? 0);
+    const offsetY = (this.top ?? 0) - (this.pathOffset?.y ?? 0);
+
+    return {
+      start: { x: start.x + offsetX, y: start.y + offsetY },
+      end: { x: end.x + offsetX, y: end.y + offsetY },
+    };
   }
 
   // Connect this wire between two pins

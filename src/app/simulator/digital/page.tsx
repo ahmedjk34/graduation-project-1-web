@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, Group } from "fabric";
 import {
   createWire,
@@ -26,12 +26,14 @@ import {
   removeConnectedWires,
   updateWiresForGroup,
 } from "@/simulator/digital/simulationHelpers";
+import { WireRouteMode } from "@/simulator/shared/wireRouting";
 
 function Page() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState<Canvas | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [routeMode, setRouteMode] = useState<WireRouteMode>("horizontal");
 
   // Wire drawing state
   const [isDrawingWire, setIsDrawingWire] = useState(false);
@@ -60,6 +62,30 @@ function Page() {
     });
   };
 
+  const shouldIgnoreKeyEvent = useCallback((event: KeyboardEvent) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return false;
+    const tagName = target.tagName;
+    return (
+      target.isContentEditable ||
+      tagName === "INPUT" ||
+      tagName === "TEXTAREA" ||
+      tagName === "SELECT"
+    );
+  }, []);
+
+  const toggleRouteMode = useCallback(() => {
+    setRouteMode((prev) => {
+      const next: WireRouteMode = prev === "horizontal" ? "vertical" : "horizontal";
+      if (currentWire) {
+        const endpoints = currentWire.getEndpoints();
+        currentWire.updateOrthogonalPath(endpoints.start, endpoints.end, next);
+        canvas?.requestRenderAll();
+      }
+      return next;
+    });
+  }, [currentWire, canvas]);
+
   // Initialize the canvas
   useEffect(() => {
     if (canvasRef.current && containerRef.current && !canvas) {
@@ -80,13 +106,18 @@ function Page() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       deleteActiveObjectsFromCanvas(e, canvas);
+      if (shouldIgnoreKeyEvent(e)) return;
+      if (e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        toggleRouteMode();
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [canvas]);
+  }, [canvas, toggleRouteMode, shouldIgnoreKeyEvent]);
 
   // Pin change callback (for Clock ticks, etc.)
   useEffect(() => {
@@ -130,12 +161,9 @@ function Page() {
 
       const fromPoint = getPinWireStartingPoint(wireStartPin);
       const toPoint = getPinWireStartingPoint(endPin);
-      currentWire.set({
-        x1: fromPoint.x,
-        y1: fromPoint.y,
-        x2: toPoint.x,
-        y2: toPoint.y,
-      });
+      currentWire.updateOrthogonalPath(fromPoint, toPoint, routeMode);
+      currentWire.set({ evented: true, selectable: true });
+      currentWire.setCoords();
 
       // Use Wire's connect method instead of setWireData
       currentWire.connect(wireStartPin.pinId, endPin.pinId);
@@ -159,6 +187,8 @@ function Page() {
           if (pin.pinType !== "output") return;
           const { x, y } = getPinWireStartingPoint(pin);
           const wire = createWire(x, y);
+          wire.setRouteMode(routeMode);
+          wire.set({ evented: false, selectable: false });
           setCurrentWire(wire);
           setWireStartPin(pin);
           setIsDrawingWire(true);
@@ -206,10 +236,15 @@ function Page() {
     };
 
     const handleMouseMove = (opt: any) => {
-      if (!isDrawingWire || !currentWire) return;
+      if (!isDrawingWire || !currentWire || !wireStartPin) return;
       const pointer = opt.scenePoint ?? opt.pointer;
       if (!pointer) return;
-      currentWire.set({ x2: pointer.x, y2: pointer.y });
+      const fromPoint = getPinWireStartingPoint(wireStartPin);
+      currentWire.updateOrthogonalPath(
+        fromPoint,
+        { x: pointer.x, y: pointer.y },
+        routeMode
+      );
       canvas.requestRenderAll();
     };
 
@@ -288,7 +323,7 @@ function Page() {
       canvas.off("object:scaling", handleObjectMoving);
       canvas.off("object:modified", handleObjectMoving);
     };
-  }, [canvas, isDrawingWire, currentWire, wireStartPin]);
+  }, [canvas, isDrawingWire, currentWire, wireStartPin, routeMode]);
 
   return (
     <div className={styles.container}>
@@ -296,6 +331,14 @@ function Page() {
         <div ref={containerRef} className={styles.canvasWrapper}>
           <canvas ref={canvasRef} />
         </div>
+        <button
+          className={styles.routeToggleButton}
+          onClick={toggleRouteMode}
+          aria-label="Toggle wire routing"
+          title="Toggle wire routing (T)"
+        >
+          Route: {routeMode === "horizontal" ? "H-V" : "V-H"}
+        </button>
         <button
           className={styles.addComponentButton}
           onClick={() => setIsDialogOpen(true)}

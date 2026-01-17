@@ -1,23 +1,69 @@
-import { Line } from "fabric";
+import { Polyline } from "fabric";
 import { ConnectionPoint } from "./typeClasses";
+import {
+  buildOrthogonalPoints,
+  WirePoint,
+  WireRouteMode,
+} from "@/simulator/shared/wireRouting";
 
 // Electrical wire connects nodes
-export class ElectricalWire extends Line {
+export class ElectricalWire extends Polyline {
   isElectricalWire: boolean = true;
   fromNodeId: number | null = null;
   toNodeId: number | null = null;
   fromConnectionPointId: string = ""; // Connection point ID
   toConnectionPointId: string = "";
+  routeMode: WireRouteMode = "horizontal";
 
-  constructor(points: [number, number, number, number], options?: any) {
+  constructor(points: WirePoint[], options?: any) {
     super(points, {
       stroke: "#8b949e",
       strokeWidth: 2,
+      strokeLineCap: "round",
+      strokeLineJoin: "round",
+      fill: "transparent",
+      objectCaching: false,
       selectable: true,
       evented: true,
+      perPixelTargetFind: false,
       ...options,
     });
     this.isElectricalWire = true;
+  }
+
+  setPoints(points: WirePoint[]) {
+    this.set({ points });
+    this.setBoundingBox(true);
+    this.setCoords();
+  }
+
+  setRouteMode(mode: WireRouteMode) {
+    this.routeMode = mode;
+  }
+
+  updateOrthogonalPath(
+    start: WirePoint,
+    end: WirePoint,
+    mode?: WireRouteMode
+  ) {
+    const resolvedMode = mode ?? this.routeMode;
+    this.routeMode = resolvedMode;
+    this.setPoints(
+      buildOrthogonalPoints(start, end, resolvedMode === "horizontal")
+    );
+  }
+
+  getEndpoints(): { start: WirePoint; end: WirePoint } {
+    const points = this.points ?? [];
+    const start = points[0] ?? { x: 0, y: 0 };
+    const end = points[points.length - 1] ?? start;
+    const offsetX = (this.left ?? 0) - (this.pathOffset?.x ?? 0);
+    const offsetY = (this.top ?? 0) - (this.pathOffset?.y ?? 0);
+
+    return {
+      start: { x: start.x + offsetX, y: start.y + offsetY },
+      end: { x: end.x + offsetX, y: end.y + offsetY },
+    };
   }
 
   // Connect this wire between two connection points/nodes
@@ -56,7 +102,10 @@ export class ElectricalWire extends Line {
 }
 
 export function createElectricalWire(x1: number, y1: number): ElectricalWire {
-  return new ElectricalWire([x1, y1, x1, y1]);
+  return new ElectricalWire([
+    { x: x1, y: y1 },
+    { x: x1, y: y1 },
+  ]);
 }
 
 // Helper to get connection point position (similar to getPinWireStartingPoint)

@@ -265,7 +265,10 @@ export async function createComponent(
 
 export function createWire(x1: number, y1: number): Wire {
   // Start with a point, then extend it as mouse moves
-  return new Wire([x1, y1, x1, y1]);
+  return new Wire([
+    { x: x1, y: y1 },
+    { x: x1, y: y1 },
+  ]);
 }
 
 //helpers:

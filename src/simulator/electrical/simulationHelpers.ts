@@ -76,15 +76,14 @@ export function updateWiresForGroup(
     wires.forEach((wire) => {
       const fromId = wire.getFromConnectionPointId();
       const toId = wire.getToConnectionPointId();
-      if (fromId === cp.connectionId) {
-        wire.set({ x1: point.x, y1: point.y });
-      }
-      if (toId === cp.connectionId) {
-        wire.set({ x2: point.x, y2: point.y });
-      }
+      if (fromId !== cp.connectionId && toId !== cp.connectionId) return;
+
+      const endpoints = wire.getEndpoints();
+      const start = fromId === cp.connectionId ? point : endpoints.start;
+      const end = toId === cp.connectionId ? point : endpoints.end;
+      wire.updateOrthogonalPath(start, end);
     });
   });
 
   canvas.requestRenderAll();
 }
-
