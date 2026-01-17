@@ -8,8 +8,13 @@ export interface ComponentGenericInfo {
 // Map component keys to SVG paths (if not found, falls back to Rect)
 export const COMPONENT_SVG_PATHS: Record<string, string> = {
   ANDGate2Input: "/images/simulator/digital/and.svg",
-  // ORGate2Input: "/images/simulator/digital/or.svg",
-  // NOTGate: "/images/simulator/digital/not.svg",
+  ORGate2Input: "/images/simulator/digital/or.svg",
+  NANDGate2Input: "/images/simulator/digital/nand.svg",
+  NORGate2Input: "/images/simulator/digital/nor.svg",
+  XORGate2Input: "/images/simulator/digital/xor.svg",
+  XNORGate2Input: "/images/simulator/digital/xnor.svg",
+  NOTGate: "/images/simulator/digital/not.svg",
+  Buffer: "/images/simulator/digital/buffer.svg",
 };
 
 export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
@@ -58,6 +63,36 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
       key: "ORGate2Input",
       displayName: "OR (2-input)",
       inputs: 2,
+      outputs: 1,
+    },
+    {
+      key: "NANDGate2Input",
+      displayName: "NAND (2-input)",
+      inputs: 2,
+      outputs: 1,
+    },
+    {
+      key: "NORGate2Input",
+      displayName: "NOR (2-input)",
+      inputs: 2,
+      outputs: 1,
+    },
+    {
+      key: "XORGate2Input",
+      displayName: "XOR (2-input)",
+      inputs: 2,
+      outputs: 1,
+    },
+    {
+      key: "XNORGate2Input",
+      displayName: "XNOR (2-input)",
+      inputs: 2,
+      outputs: 1,
+    },
+    {
+      key: "Buffer",
+      displayName: "Buffer",
+      inputs: 1,
       outputs: 1,
     },
   ],

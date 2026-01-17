@@ -381,6 +381,62 @@ export class NotGate extends DigitalComponent {
   }
 }
 
+
+export class Buffer extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const inputVal = this.inputPins[0].getLogicValue();
+    const result = inputVal;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+export class NAndGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const result = this.inputPins.some((pin) => pin.getLogicValue() === 0)
+      ? 1
+      : 0;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+export class NORGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const result = this.inputPins.every((pin) => pin.getLogicValue() === 0)
+      ? 1
+      : 0;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+export class XORGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    // lowkey had to scratch my head to remember how to count an occurrence of an element in an array
+    // I really gotta go back to solving some leetcode problems.
+     const onesCount = this.inputPins.filter((pin) => pin.getLogicValue() === 1).length;
+     const result = onesCount % 2 === 0 ? 0 : 1;
+     this.state = [result];
+     this.outputPins[0]?.setLogicValue(result);
+     return this.state;
+  }
+}
+
+export class XNORGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const onesCount = this.inputPins.filter((pin) => pin.getLogicValue() === 1).length;
+    const result = onesCount % 2 === 0 ? 1 : 0;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+
 // Inputs
 // tbh this is a little complex to image idek, we prob need high impedence? or we just use dont care?
 // Let's put 'x' for now, !TO-DO: Future me, deal with this shit
