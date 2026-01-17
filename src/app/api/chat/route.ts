@@ -45,6 +45,7 @@ export async function POST(request: NextRequest) {
     const user = await getCurrentUser();
     const userId = user?.id || null;
     let currentChatId = chatId;
+    let chatJustCreated = false;
 
     // If no chatId and user is authenticated, create a new chat
     if (!currentChatId && userId) {
@@ -52,17 +53,19 @@ export async function POST(request: NextRequest) {
       const chatName = truncateText(message, 50);
       const newChat = await createChat(userId, chatName);
       currentChatId = newChat.id;
+      chatJustCreated = true;
     }
 
-    // Get conversation history: use passed history if available, otherwise load from DB
+    // Get conversation history: prefer passed history from frontend state
+    // Fallback to DB only if: no history passed AND chat exists AND chat wasn't just created
     let conversationHistory: Message[] = passedHistory || [];
 
-    // If no passed history and chat exists, load from database
-    if (conversationHistory.length === 0 && currentChatId) {
+    // Fallback: Only load from DB if frontend didn't send history and chat exists (and wasn't just created)
+    if (conversationHistory.length === 0 && currentChatId && !chatJustCreated) {
       try {
         conversationHistory = await getChatMessages(currentChatId);
       } catch (error) {
-        console.warn("Failed to load conversation history:", error);
+        console.warn("Failed to load conversation history from DB:", error);
       }
     }
 
@@ -70,20 +73,23 @@ export async function POST(request: NextRequest) {
       `Using chat ${useDecksChat && deckIds.length > 0 ? "decks" : "RAG"}`
     );
 
+    // Determine session_id: for signed-in users, use chatId; for anonymous users, let backend auto-generate
+    const sessionId = userId && currentChatId ? currentChatId : undefined;
+
     // Get the streaming response from the backend
     let stream: ReadableStream<Uint8Array>;
     try {
       stream =
         useDecksChat && deckIds.length > 0
-          ? await callDecksChatStream(message, conversationHistory, deckIds)
-          : await callRAGChatStream(message, conversationHistory);
+          ? await callDecksChatStream(message, conversationHistory, deckIds, sessionId)
+          : await callRAGChatStream(message, conversationHistory, 5, true, sessionId);
     } catch (error) {
       // Fallback to general LLM if RAG/decks chat fails
       console.warn(
         "RAG/decks chat failed, falling back to general LLM:",
         error
       );
-      stream = await callGeneralLLMStream(message);
+      stream = await callGeneralLLMStream(message, conversationHistory, sessionId);
     }
 
     // Create a transform stream to accumulate the response for saving

@@ -6,72 +6,50 @@ import {
   AutoGradeSubmissionResult,
   GeneratedRAGQuiz,
 } from "@/types/serviceTypes";
-import { truncateText } from "@/utils/generalUtils";
 
 const BASE_SERVER_URL = "http://localhost:5000";
 
-//Build conversation context from message history
-//Includes last 10 messages to maintain conversation flow
-//Formats context to help RAG system understand conversation continuity
-function buildConversationContext(
-  question: string,
-  conversationHistory?: Message[]
-): string {
-  if (!conversationHistory || conversationHistory.length === 0) {
-    return question;
-  }
-
-  // BUG FIX : Take last 10 messages for context (to avoid token limits)
-  const recentMessages = conversationHistory.slice(-10);
-
-  // Build a more natural conversation context
-  // Format: Include recent conversation, then the current question
-  // This helps the LLM understand what was discussed before
-  const contextParts: string[] = [];
-
-  if (recentMessages.length > 0) {
-    // Add context about previous conversation
-    contextParts.push("Based on the following conversation context:");
-    recentMessages.forEach((msg) => {
-      const roleLabel = msg.role === "USER" ? "User" : "AI";
-      // Truncate very long messages to avoid overwhelming the context
-      const content = truncateText(msg.content, 500);
-      contextParts.push(`${roleLabel}: ${content}`);
-    });
-    contextParts.push(""); // Empty line separator
-  }
-
-  // Add the current question
-  contextParts.push(`Now answer this question: ${question}`);
-
-  return contextParts.join("\n");
+// Convert messages to backend format
+function convertMessagesForBackend(messages: (Message | {role: "USER" | "AI", content: string})[]): Array<{role: "user" | "assistant", content: string}> {
+  return messages.map(msg => ({
+    role: msg.role === "USER" ? "user" : "assistant",
+    content: msg.content
+  }));
 }
 
-// This function is used to call the RAG chat endpoint with the conversation context
+// This function is used to call the RAG chat endpoint with conversation history
 // topK is the number of top results to retrieve (default: 5)
 // useQueryExpansion is whether to use query expansion (default: true)
+// sessionId enables backend conversation management (optional)
 // It returns a ReadableStream that streams the SSE response from the backend
 export async function callRAGChatStream(
   question: string,
   conversationHistory?: Message[],
   topK: number = 5,
-  useQueryExpansion: boolean = true
+  useQueryExpansion: boolean = true,
+  sessionId?: string
 ): Promise<ReadableStream<Uint8Array>> {
   if (!question || !question.trim()) {
     throw new Error("'question' must be a non-empty string");
   }
 
-  // Build context-aware question
-  const contextualQuestion = buildConversationContext(
-    question,
-    conversationHistory
-  );
+  const requestBody: any = {
+    top_k: topK,
+    use_query_expansion: useQueryExpansion,
+  };
 
-  // Debug: Log if we have conversation history [REMOVE LATER]
   if (conversationHistory && conversationHistory.length > 0) {
-    console.log(
-      `Sending question with ${conversationHistory.length} previous messages`
-    );
+    const fullConversation = [
+      ...conversationHistory,
+      { role: "USER" as const, content: question, created_at: new Date().toISOString() }
+    ];
+    requestBody.messages = convertMessagesForBackend(fullConversation);
+  } else {
+    requestBody.question = question;
+  }
+
+  if (sessionId) {
+    requestBody.session_id = sessionId;
   }
 
   const response = await fetch(`${BASE_SERVER_URL}/rag/chat`, {
@@ -79,11 +57,7 @@ export async function callRAGChatStream(
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      question: contextualQuestion,
-      top_k: topK,
-      use_query_expansion: useQueryExpansion,
-    }),
+    body: JSON.stringify(requestBody),
   });
 
   if (!response.ok) {
@@ -99,12 +73,29 @@ export async function callRAGChatStream(
   return response.body;
 }
 
-// Returns a ReadableStream that streams the SSE response from the backend
 export async function callGeneralLLMStream(
-  prompt: string
+  prompt: string,
+  conversationHistory?: Message[],
+  sessionId?: string
 ): Promise<ReadableStream<Uint8Array>> {
   if (!prompt || !prompt.trim()) {
     throw new Error("'prompt' must be a non-empty string");
+  }
+
+  const requestBody: any = {};
+
+  if (conversationHistory && conversationHistory.length > 0) {
+    const fullConversation = [
+      ...conversationHistory,
+      { role: "USER" as const, content: prompt, created_at: new Date().toISOString() }
+    ];
+    requestBody.messages = convertMessagesForBackend(fullConversation);
+  } else {
+    requestBody.prompt = prompt;
+  }
+
+  if (sessionId) {
+    requestBody.session_id = sessionId;
   }
 
   const response = await fetch(`${BASE_SERVER_URL}/groq/general-llm`, {
@@ -112,7 +103,7 @@ export async function callGeneralLLMStream(
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ prompt }),
+    body: JSON.stringify(requestBody),
   });
 
   if (!response.ok) {
@@ -128,12 +119,13 @@ export async function callGeneralLLMStream(
   return response.body;
 }
 
-// Calls the grounded generation [for now] endpoint that generated answers based on selected decks [slides]
+// Calls the grounded generation endpoint that generates answers based on selected decks [slides]
 // Returns a ReadableStream that streams the SSE response from the backend
 export async function callDecksChatStream(
   question: string,
   conversationHistory: Message[],
-  deckIds: string[]
+  deckIds: string[],
+  sessionId?: string
 ): Promise<ReadableStream<Uint8Array>> {
   if (!question || !question.trim()) {
     throw new Error("'question' must be a non-empty string");
@@ -143,21 +135,30 @@ export async function callDecksChatStream(
     throw new Error("'deckIds' must be a non-empty array of strings");
   }
 
-  // Build context-aware question if conversationHistory is provided
-  const contextualQuestion = buildConversationContext(
-    question,
-    conversationHistory
-  );
+  const requestBody: any = {
+    deck_ids: deckIds,
+  };
+
+  if (conversationHistory && conversationHistory.length > 0) {
+    const fullConversation = [
+      ...conversationHistory,
+      { role: "USER" as const, content: question, created_at: new Date().toISOString() }
+    ];
+    requestBody.messages = convertMessagesForBackend(fullConversation);
+  } else {
+    requestBody.question = question;
+  }
+
+  if (sessionId) {
+    requestBody.session_id = sessionId;
+  }
 
   const response = await fetch(`${BASE_SERVER_URL}/rag/deck-chat`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      question: contextualQuestion,
-      deck_ids: deckIds,
-    }),
+    body: JSON.stringify(requestBody),
   });
 
   if (!response.ok) {
@@ -173,7 +174,7 @@ export async function callDecksChatStream(
   return response.body;
 }
 
-//Functions to deal with ai generated quizzes
+// Functions for AI-generated quizzes
 export async function generateQuizFromAI(
   deckIds: string[],
   questionCounts: Record<QuestionType, number>,
@@ -184,7 +185,6 @@ export async function generateQuizFromAI(
       throw new Error("At least one deck ID must be provided, as an array");
     }
 
-    // Check that all keys are valid QuestionType values
     const validTypes: string[] = [
       "multiple_choice",
       "true_false",
@@ -196,10 +196,10 @@ export async function generateQuizFromAI(
         throw new Error(`Invalid question type: ${key}`);
       }
       if (
-        typeof questionCounts[key as QuestionType] !== "number" &&
+        typeof questionCounts[key as QuestionType] !== "number" ||
         questionCounts[key as QuestionType] < 0
       ) {
-        throw new Error(`Question count for ${key} must be positive a number`);
+        throw new Error(`Question count for ${key} must be a positive number`);
       }
     }
 
@@ -223,7 +223,7 @@ export async function generateQuizFromAI(
   }
 }
 
-//ingestion for slides
+// Slide deck ingestion
 export async function ingestSlideDeck(
   file: File,
   fileType: "pdf" | "pptx"
