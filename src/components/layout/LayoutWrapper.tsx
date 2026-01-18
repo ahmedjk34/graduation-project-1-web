@@ -7,12 +7,14 @@ import { Footer } from "./Footer";
 import styles from "./LayoutWrapper.module.css";
 
 const PUBLIC_PAGES = ["/", "/about", "/contact", "/authentication"];
-const NO_LAYOUT_PAGES = ["/simulator/digital", "/simulator/electrical"];
+const NO_LAYOUT_PAGES = ["/simulator", "/admin"];
 
 export const LayoutWrapper = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
   const isPublicPage = PUBLIC_PAGES.includes(pathname);
-  const isNoLayoutPage = NO_LAYOUT_PAGES.includes(pathname);
+  const isNoLayoutPage = NO_LAYOUT_PAGES.some((route) =>
+    pathname.startsWith(route),
+  );
 
   if (isNoLayoutPage) {
     return <>{children}</>;
