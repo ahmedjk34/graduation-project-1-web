@@ -34,8 +34,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const circuitIds = await getUserCircuitsBasic(userId, type);
-    return NextResponse.json({ circuitIds });
+    const circuits = await getUserCircuitsBasic(userId, type);
+    return NextResponse.json(circuits);
   } catch (error) {
     console.error("Error in GET /api/simulator/circuits:", error);
     return NextResponse.json(
