@@ -361,3 +361,10 @@ export interface CourseDetail {
   assignments: Assignment[];
   templates: CircuitTemplate[];
 }
+
+
+//CIRCUIT SERVICE TYPES
+export interface CircuitBasic {
+  id: string;
+  name: string;
+}
