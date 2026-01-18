@@ -1,0 +1,567 @@
+.page {
+  --page-bg: var(--background);
+  --text-main: var(--foreground);
+  --text-muted: var(--muted-foreground);
+  --border-color: var(--border);
+  --card-bg: var(--card);
+  --accent: #22c55e;
+  --accent-2: #06b6d4;
+  --accent-3: #f59e0b;
+
+  min-height: 100vh;
+  color: var(--text-main);
+  background: radial-gradient(
+      circle at top right,
+      rgba(6, 182, 212, 0.14),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(34, 197, 94, 0.12),
+      transparent 40%
+    ),
+    var(--page-bg);
+  position: relative;
+  overflow: hidden;
+}
+
+.page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+      transparent 95%,
+      rgba(255, 255, 255, 0.03)
+    ),
+    linear-gradient(90deg, transparent 95%, rgba(255, 255, 255, 0.03));
+  background-size: 220px 220px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+.container {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.loadingState {
+  padding: 4rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  gap: 2rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.headerText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.titleIcon {
+  color: var(--accent-2);
+}
+
+.title {
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  max-width: 640px;
+  line-height: 1.6;
+}
+
+.headerActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.refreshButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  padding: 0.6rem 1.2rem;
+  border: 1px solid color-mix(in srgb, var(--accent-2) 40%, var(--border-color));
+  background: rgba(6, 182, 212, 0.12);
+  color: var(--text-main);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.refreshButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.refreshButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(6, 182, 212, 0.2);
+}
+
+.lastUpdated {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.errorBanner {
+  padding: 1rem 1.5rem;
+  border-radius: 16px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(248, 113, 113, 0.1);
+  color: #f87171;
+}
+
+.sectionTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.metricsSection,
+.signalSection,
+.unknownSection,
+.ingestionSection {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.5rem;
+}
+
+.metricCard {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.metricCard:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border-color));
+}
+
+.metricHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.metricValue {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.metricSubtext {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.signalGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.5rem;
+}
+
+.signalCard {
+  background: linear-gradient(
+      140deg,
+      rgba(6, 182, 212, 0.08),
+      rgba(34, 197, 94, 0.05)
+    ),
+    var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+}
+
+.signalHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.signalValue {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.progressBar {
+  position: relative;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progressFill {
+  position: absolute;
+  inset: 0;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 0.4s ease;
+}
+
+.signalHint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.signalMeta {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.sectionHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.sectionTag {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.12);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.unknownCard {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.5rem;
+}
+
+.emptyState {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 2.5rem 1rem;
+}
+
+.unknownList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.unknownRow {
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 1rem 1.2rem;
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.unknownHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.chatId {
+  font-family: "SFMono-Regular", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.timeAgo {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.unknownContent {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.promptBlock,
+.responseBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: var(--text-main);
+}
+
+.promptLabel,
+.responseLabel {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.paginationRow {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.paginationMeta {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.paginationControls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pageButton {
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pageButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pageIndicator {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.ingestionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+.ingestionCard {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.ingestionHeader {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+}
+
+.ingestionHeader h3 {
+  font-size: 1.1rem;
+  margin-bottom: 0.3rem;
+}
+
+.ingestionHeader p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.courseSelect {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.courseLabel {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.courseInput {
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  background: rgba(15, 23, 42, 0.4);
+  color: var(--text-main);
+  padding: 0.6rem 0.75rem;
+  font-size: 0.9rem;
+}
+
+.courseInput:focus {
+  outline: none;
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+}
+
+.courseHint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.courseError {
+  font-size: 0.8rem;
+  color: #fca5a5;
+}
+
+.dropZone {
+  border: 1px dashed rgba(148, 163, 184, 0.4);
+  border-radius: 16px;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+  background: rgba(15, 23, 42, 0.4);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.dropZoneDisabled {
+  opacity: 0.6;
+  border-color: rgba(148, 163, 184, 0.2);
+  cursor: not-allowed;
+}
+
+.dropZoneActive {
+  border-color: var(--accent-2);
+  background: rgba(6, 182, 212, 0.12);
+  color: var(--text-main);
+}
+
+.uploadButton {
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uploadButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hiddenInput {
+  display: none;
+}
+
+.uploadStatus {
+  border-left: 3px solid rgba(148, 163, 184, 0.4);
+  padding-left: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.uploadStatus[data-status="uploading"] {
+  border-color: var(--accent-2);
+  color: #7dd3fc;
+}
+
+.uploadStatus[data-status="success"] {
+  border-color: var(--accent);
+  color: #bbf7d0;
+}
+
+.uploadStatus[data-status="error"] {
+  border-color: #ef4444;
+  color: #fca5a5;
+}
+
+.statusLabel {
+  font-weight: 600;
+}
+
+.statusMeta {
+  font-size: 0.8rem;
+  color: inherit;
+}
+
+.statusDetails {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .headerActions {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .main {
+    padding: 2rem 1rem 3rem;
+  }
+
+  .title {
+    font-size: 2rem;
+  }
+
+  .metricsGrid,
+  .signalGrid,
+  .ingestionGrid {
+    grid-template-columns: 1fr;
+  }
+}
