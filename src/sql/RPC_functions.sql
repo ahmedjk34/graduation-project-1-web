@@ -1108,3 +1108,190 @@ BEGIN
         COALESCE(combined.submitted_at, combined.completed_at) DESC NULLS LAST;
 END;
 $$;
+
+-- function 6
+-- Admin AI Management - RAG analytics + "I don't know" tracking
+CREATE OR REPLACE FUNCTION public.get_admin_ai_management(
+	p_unknown_page INTEGER DEFAULT 1,
+	p_unknown_page_size INTEGER DEFAULT 10
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+	result JSONB;
+	v_unknown_page INTEGER;
+	v_unknown_page_size INTEGER;
+	v_unknown_offset INTEGER;
+BEGIN
+	v_unknown_page := GREATEST(p_unknown_page, 1);
+	v_unknown_page_size := LEAST(GREATEST(p_unknown_page_size, 1), 50);
+	v_unknown_offset := (v_unknown_page - 1) * v_unknown_page_size;
+
+	WITH
+	chat_counts AS (
+		SELECT
+			COUNT(*)::INT AS total_chats,
+			COUNT(DISTINCT user_id)::INT AS unique_users_with_chats
+		FROM public.chats
+	),
+	message_counts AS (
+		SELECT
+			COUNT(*)::INT AS total_messages,
+			COUNT(DISTINCT chat_id)::INT AS chats_with_messages,
+			COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '1 day')::INT AS messages_today,
+			COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '7 days')::INT AS messages_week,
+			COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '30 days')::INT AS messages_month,
+			COALESCE(ROUND(AVG(LENGTH(content)) FILTER (WHERE role = 'AI')), 0)::INT AS avg_ai_length,
+			COALESCE(MAX(LENGTH(content)) FILTER (WHERE role = 'AI'), 0)::INT AS max_ai_length
+		FROM public.messages
+	),
+	slide_stats AS (
+		SELECT
+			COUNT(*)::INT AS total_decks,
+			COUNT(*) FILTER (WHERE file_type = 'pdf')::INT AS pdf_decks,
+			COUNT(*) FILTER (WHERE file_type = 'pptx')::INT AS pptx_decks,
+			COALESCE(SUM(total_slides), 0)::INT AS total_slides,
+			MAX(uploaded_at) AS latest_deck_at
+		FROM public.slide_decks
+	),
+	document_stats AS (
+		SELECT
+			COUNT(*)::INT AS total_documents,
+			COALESCE(SUM(total_pages), 0)::INT AS total_pages,
+			COALESCE(SUM(total_chunks), 0)::INT AS total_chunks,
+			MAX(uploaded_at) AS latest_document_at
+		FROM public.rag_documents
+	),
+	source_stats AS (
+		SELECT
+			COUNT(*) FILTER (WHERE role = 'AI')::INT AS ai_total,
+			COUNT(*) FILTER (
+				WHERE role = 'AI'
+				  AND COALESCE(
+						jsonb_array_length(
+							CASE
+								WHEN jsonb_typeof(metadata->'sources') = 'array' THEN metadata->'sources'
+								ELSE '[]'::jsonb
+							END
+						),
+						0
+					) = 0
+			)::INT AS ai_without_sources
+		FROM public.messages
+	),
+	unknown_candidates AS (
+		SELECT
+			m.id,
+			m.chat_id,
+			m.content,
+			m.created_at,
+			lower(
+				regexp_replace(
+					regexp_replace(m.content, '[^a-zA-Z0-9[:space:]]', '', 'g'),
+					'[[:space:]]+',
+					' ',
+					'g'
+				)
+			) AS normalized_content
+		FROM public.messages m
+		WHERE m.role = 'AI'
+	),
+	unknown_filtered AS (
+		SELECT *
+		FROM unknown_candidates
+		WHERE normalized_content LIKE '%i dont know%'
+		   OR normalized_content LIKE '%i do not know%'
+	),
+	unknown_count AS (
+		SELECT COUNT(*)::INT AS total
+		FROM unknown_filtered
+	),
+	unknown_rows AS (
+		SELECT
+			uf.id AS message_id,
+			uf.chat_id,
+			uf.content AS ai_content,
+			uf.created_at AS ai_created_at,
+			um.content AS prompt_content,
+			um.created_at AS prompt_created_at
+		FROM unknown_filtered uf
+		LEFT JOIN LATERAL (
+			SELECT content, created_at
+			FROM public.messages um
+			WHERE um.chat_id = uf.chat_id
+			  AND um.role = 'USER'
+			  AND um.created_at <= uf.created_at
+			ORDER BY um.created_at DESC
+			LIMIT 1
+		) um ON true
+		ORDER BY uf.created_at DESC
+		LIMIT v_unknown_page_size
+		OFFSET v_unknown_offset
+	)
+	SELECT jsonb_build_object(
+		'overview', jsonb_build_object(
+			'totalChats', cc.total_chats,
+			'totalMessages', mc.total_messages,
+			'avgMessagesPerChat',
+			CASE
+				WHEN mc.chats_with_messages = 0 THEN 0
+				ELSE ROUND(mc.total_messages::numeric / mc.chats_with_messages, 1)
+			END,
+			'uniqueUsersWithChats', cc.unique_users_with_chats,
+			'messagesToday', mc.messages_today,
+			'messagesThisWeek', mc.messages_week,
+			'messagesThisMonth', mc.messages_month
+		),
+		'slides', jsonb_build_object(
+			'totalDecks', ss.total_decks,
+			'pdfDecks', ss.pdf_decks,
+			'pptxDecks', ss.pptx_decks,
+			'totalSlides', ss.total_slides,
+			'latestIngestAt', ss.latest_deck_at
+		),
+		'documents', jsonb_build_object(
+			'totalDocuments', ds.total_documents,
+			'totalPages', ds.total_pages,
+			'totalChunks', ds.total_chunks,
+			'latestIngestAt', ds.latest_document_at
+		),
+		'quality', jsonb_build_object(
+			'unknownCount', uc.total,
+			'aiWithoutSources', src.ai_without_sources,
+			'avgAiLength', mc.avg_ai_length,
+			'maxAiLength', mc.max_ai_length,
+			'sourceCoverage',
+			CASE
+				WHEN src.ai_total = 0 THEN 0
+				ELSE ROUND(
+					((src.ai_total - src.ai_without_sources)::numeric / src.ai_total) * 100,
+					1
+				)
+			END
+		),
+		'unknownMessages',
+		COALESCE(
+			(
+				SELECT jsonb_agg(
+					jsonb_build_object(
+						'messageId', ur.message_id,
+						'chatId', ur.chat_id,
+						'aiContent', ur.ai_content,
+						'aiCreatedAt', ur.ai_created_at,
+						'promptContent', ur.prompt_content,
+						'promptCreatedAt', ur.prompt_created_at
+					)
+					ORDER BY ur.ai_created_at DESC
+				)
+				FROM unknown_rows ur
+			),
+			'[]'::jsonb
+		)
+	) INTO result
+	FROM chat_counts cc, message_counts mc, slide_stats ss, document_stats ds, source_stats src, unknown_count uc;
+
+	RETURN result;
+END;
+$$;

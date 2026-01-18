@@ -159,8 +159,22 @@ CREATE TABLE IF NOT EXISTS public.slide_decks (
     total_slides INTEGER,
     uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     uploaded_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    course_id UUID REFERENCES public.courses(id) ON DELETE CASCADE,
     metadata JSONB,
     CONSTRAINT idx_slide_decks_deck_id UNIQUE (deck_id)
+);
+
+-- RAG document ingestion metadata (books / regular PDFs)
+CREATE TABLE IF NOT EXISTS public.rag_documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    filename TEXT NOT NULL,
+    file_type TEXT NOT NULL,
+    attachment_url TEXT,
+    total_pages INTEGER,
+    total_chunks INTEGER,
+    uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    uploaded_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    metadata JSONB
 );
 
 -- Submissions
@@ -230,6 +244,9 @@ CREATE INDEX IF NOT EXISTS idx_quiz_attempts_module ON public.quiz_attempts(modu
 CREATE INDEX IF NOT EXISTS idx_quiz_answers_attempt ON public.quiz_answers(attempt_id);
 CREATE INDEX IF NOT EXISTS idx_slide_decks_uploaded_by ON public.slide_decks(uploaded_by);
 CREATE INDEX IF NOT EXISTS idx_slide_decks_file_type ON public.slide_decks(file_type);
+
+CREATE INDEX IF NOT EXISTS idx_rag_documents_uploaded_by ON public.rag_documents(uploaded_by);
+CREATE INDEX IF NOT EXISTS idx_rag_documents_uploaded_at ON public.rag_documents(uploaded_at DESC);
 
 CREATE INDEX idx_enrollments_student ON public.course_enrollments(student_id);
 CREATE INDEX idx_enrollments_course ON public.course_enrollments(course_id);
