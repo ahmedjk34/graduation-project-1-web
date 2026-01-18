@@ -1,6 +1,7 @@
 "use server";
 import { createAnonClient } from "@/lib/supabase/server";
 import type { Course, Profile } from "@/types";
+import type { AdminAiManagementData } from "@/types/serviceTypes";
 
 export async function getAdminCoursesData(): Promise<Course[]> {
   const supabase = await createAnonClient();
@@ -80,7 +81,7 @@ export async function getAdminAnalyticsData() {
 
 export async function getAdminAiManagementData(
   options: { unknownPage?: number; unknownPageSize?: number } = {}
-) {
+): Promise<AdminAiManagementData> {
   const supabase = await createAnonClient();
 
   const page =
@@ -101,7 +102,7 @@ export async function getAdminAiManagementData(
     throw new Error("Error fetching admin AI management data: " + error.message);
   }
 
-  return data;
+  return data as AdminAiManagementData;
 }
 
 // POST FUNCTIONS
