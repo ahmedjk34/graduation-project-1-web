@@ -367,4 +367,5 @@ export interface CourseDetail {
 export interface CircuitBasic {
   id: string;
   name: string;
+  updated_at: string;
 }

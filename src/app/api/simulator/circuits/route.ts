@@ -1,7 +1,7 @@
 import { getCurrentUser } from "@/lib/session";
 import {
   createCircuit,
-  getUserCircuitIdsAndNames,
+  getUserCircuitsBasic,
   saveCircuit,
 } from "@/services/simulatorDBService";
 import { NextRequest, NextResponse } from "next/server";
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const circuitIds = await getUserCircuitIdsAndNames(userId, type);
+    const circuitIds = await getUserCircuitsBasic(userId, type);
     return NextResponse.json({ circuitIds });
   } catch (error) {
     console.error("Error in GET /api/simulator/circuits:", error);

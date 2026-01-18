@@ -30,7 +30,8 @@ ALTER TABLE public.circuits
 
 
 ALTER TABLE public.circuit_templates
-  ADD COLUMN IF NOT EXISTS type public.circuit_type NOT NULL DEFAULT 'digital';
+  ADD COLUMN IF NOT EXISTS type public.circuit_type NOT NULL DEFAULT 'digital',
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 
 UPDATE public.circuits
 SET
@@ -50,9 +51,15 @@ CREATE INDEX IF NOT EXISTS idx_circuits_status      ON public.circuits(status);
 CREATE INDEX IF NOT EXISTS idx_circuits_created_at  ON public.circuits(created_at DESC);
 
 DROP TRIGGER IF EXISTS set_updated_at_circuits ON public.circuits;
+DROP TRIGGER IF EXISTS set_updated_at_circuit_templates ON public.circuit_templates;
 
 CREATE TRIGGER set_updated_at_circuits
 BEFORE UPDATE ON public.circuits
+FOR EACH ROW
+EXECUTE FUNCTION public.handle_updated_at();
+
+CREATE TRIGGER set_updated_at_circuit_templates
+BEFORE UPDATE ON public.circuit_templates
 FOR EACH ROW
 EXECUTE FUNCTION public.handle_updated_at();
 

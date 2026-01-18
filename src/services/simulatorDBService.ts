@@ -179,8 +179,8 @@ export async function saveCircuitTemplate(
   return data as CircuitTemplate;
 }
 
-// Fetch all circuit IDs & names based on circuit type
-export async function getUserCircuitIdsAndNames(
+// Fetch all circuits with basic info based on circuit type
+export async function getUserCircuitsBasic(
   userId: string,
   type: CircuitType
 ): Promise<CircuitBasic[]> {
@@ -192,23 +192,24 @@ export async function getUserCircuitIdsAndNames(
 
   const { data, error } = await supabase
     .from("circuits")
-    .select("id, name")
+    .select("id, name, updated_at")
     .eq("created_by", userId)
     .eq("type", type)
     .order("created_at", { ascending: false });
 
   if (error) {
-    throw new Error("Error fetching circuit IDs: " + error.message);
+    throw new Error("Error fetching circuits: " + error.message);
   }
 
   return (data || []).map((circuit) => ({
     id: circuit.id,
     name: circuit.name,
+    updated_at: circuit.updated_at,
   }));
 }
 
-// Fetch all circuit template IDs & names based on circuit type
-export async function getCircuitTemplateIdsAndNames(
+// Fetch all circuit templates with basic info based on circuit type
+export async function getCircuitTemplatesBasic(
   userId: string | null,
   type: CircuitType
 ): Promise<CircuitBasic[]> {
@@ -220,7 +221,7 @@ export async function getCircuitTemplateIdsAndNames(
 
   let query = supabase
     .from("circuit_templates")
-    .select("id, name")
+    .select("id, name, created_at")
     .eq("type", type)
     .order("name", { ascending: true });
 
@@ -237,6 +238,7 @@ export async function getCircuitTemplateIdsAndNames(
   return (data || []).map((template) => ({
     id: template.id,
     name: template.name,
+    updated_at: template.created_at, // Using created_at as updated_at for templates
   }));
 }
 

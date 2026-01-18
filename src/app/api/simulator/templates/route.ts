@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/lib/session";
 import {
-  getCircuitTemplateIdsAndNames,
+  getCircuitTemplatesBasic,
   saveCircuitTemplate,
 } from "@/services/simulatorDBService";
 import { NextRequest, NextResponse } from "next/server";
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
       userId = user?.id ?? null;
     }
 
-    const templates = await getCircuitTemplateIdsAndNames(userId, type);
+    const templates = await getCircuitTemplatesBasic(userId, type);
     return NextResponse.json({ templates });
   } catch (error) {
     console.error("Error in GET /api/simulator/templates:", error);
