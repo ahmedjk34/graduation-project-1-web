@@ -26,6 +26,7 @@ ALTER TABLE public.circuits
   ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   ADD COLUMN IF NOT EXISTS type public.circuit_type NOT NULL DEFAULT 'digital';
+  ADD COLUMN IF NOT EXISTS template_id UUID REFERENCES public.circuit_templates(id) ON DELETE SET NULL;
 
 
 ALTER TABLE public.circuit_templates
