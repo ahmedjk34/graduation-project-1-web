@@ -8,6 +8,7 @@ import {
   LuChartBar,
   LuArrowRight,
   LuUserCog,
+  LuBot,
 } from "react-icons/lu";
 
 export default function AdminDashboard() {
@@ -120,6 +121,28 @@ export default function AdminDashboard() {
                 </div>
                 <div className={styles.cardAction}>
                   <span className={styles.cardActionText}>View analytics</span>
+                  <LuArrowRight size={18} />
+                </div>
+              </div>
+            </Link>
+
+            <Link href="/admin/ai" className={`${styles.card} ${styles.cardAi}`}>
+              <div className={styles.cardGradient} />
+              <div className={styles.cardContent}>
+                <div className={styles.cardIconWrapper}>
+                  <div className={styles.cardIcon}>
+                    <LuBot size={32} />
+                  </div>
+                </div>
+                <div className={styles.cardText}>
+                  <h2 className={styles.cardTitle}>AI Management</h2>
+                  <p className={styles.cardDescription}>
+                    Monitor RAG performance, ingest knowledge, and review
+                    unknown responses
+                  </p>
+                </div>
+                <div className={styles.cardAction}>
+                  <span className={styles.cardActionText}>Open AI console</span>
                   <LuArrowRight size={18} />
                 </div>
               </div>
