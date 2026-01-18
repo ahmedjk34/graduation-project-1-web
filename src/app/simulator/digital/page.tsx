@@ -5,6 +5,7 @@ import {
   createWire,
   deleteActiveObjectsFromCanvas,
   getPinWireStartingPoint,
+  rotateActiveObjects,
 } from "@/utils/fabricJSUtils";
 import { setupCanvas } from "@/simulator/shared/canvasSetup";
 import styles from "@/styles/simulation-page.module.css";
@@ -107,6 +108,20 @@ function Page() {
     const handleKeyDown = (e: KeyboardEvent) => {
       deleteActiveObjectsFromCanvas(e, canvas);
       if (shouldIgnoreKeyEvent(e)) return;
+      if (
+        rotateActiveObjects(e, canvas, {
+          onRotate: (obj) => {
+            if (!canvas || !(obj as any).digitalComponent) return;
+            updateWiresForGroup(
+              obj as Group,
+              canvas,
+              simStateRef.current.wires,
+            );
+          },
+        })
+      ) {
+        return;
+      }
       if (e.key.toLowerCase() === "t") {
         e.preventDefault();
         toggleRouteMode();
@@ -348,6 +363,17 @@ function Page() {
           <FaPlus />
           <span>Add Component</span>
         </button>
+        <div className={styles.shortcutLegend} aria-hidden="true">
+          <div className={styles.shortcutLegendTitle}>Shortcuts</div>
+          <div className={styles.shortcutLegendRow}>
+            <span className={styles.shortcutKey}>R</span>
+            <span className={styles.shortcutLabel}>Rotate</span>
+          </div>
+          <div className={styles.shortcutLegendRow}>
+            <span className={styles.shortcutKey}>T</span>
+            <span className={styles.shortcutLabel}>Wire route</span>
+          </div>
+        </div>
       </main>
       <DigitalSideBar 
         canvas={canvas} 

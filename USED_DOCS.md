@@ -120,6 +120,10 @@ Loading SVG (Most examples were about V3 OR V4, was a bit challenging tbh)
 [https://fabricjs.com/api/functions/parsesvgdocument]
 [https://fabricjs.com/api/functions/loadsvgfromurl]
 
+After using Polyline for wires, I switched to using simple Lines, found this helpful:
+[https://stackoverflow.com/questions/23459254/fabric-js-find-the-center-of-an-object-rect-in-a-group]
+[https://stackoverflow.com/questions/38999034/how-does-transforming-points-with-a-transformmatrix-work-in-fabricjs]
+
 ## RANDOMS
 
 Turns out, firefox does not support datetime-local component, so I'm using a light weight library:

@@ -1,7 +1,10 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, Group } from "fabric";
-import { deleteActiveObjectsFromCanvas } from "@/utils/fabricJSUtils";
+import {
+  deleteActiveObjectsFromCanvas,
+  rotateActiveObjects,
+} from "@/utils/fabricJSUtils";
 import { setupCanvas } from "@/simulator/shared/canvasSetup";
 import styles from "@/styles/simulation-page.module.css";
 import { FaPlus } from "react-icons/fa";
@@ -133,6 +136,20 @@ function Page() {
     const handleKeyDown = (e: KeyboardEvent) => {
       deleteActiveObjectsFromCanvas(e, canvas);
       if (shouldIgnoreKeyEvent(e)) return;
+      if (
+        rotateActiveObjects(e, canvas, {
+          onRotate: (obj) => {
+            if (!canvas || !(obj as any).electricalComponent) return;
+            updateWiresForGroup(
+              obj as Group,
+              canvas,
+              simStateRef.current.wires,
+            );
+          },
+        })
+      ) {
+        return;
+      }
       if (e.key.toLowerCase() === "t") {
         e.preventDefault();
         toggleRouteMode();
@@ -316,6 +333,17 @@ function Page() {
         >
           Route: {routeMode === "horizontal" ? "H-V" : "V-H"}
         </button>
+        <div className={styles.shortcutLegend} aria-hidden="true">
+          <div className={styles.shortcutLegendTitle}>Shortcuts</div>
+          <div className={styles.shortcutLegendRow}>
+            <span className={styles.shortcutKey}>R</span>
+            <span className={styles.shortcutLabel}>Rotate</span>
+          </div>
+          <div className={styles.shortcutLegendRow}>
+            <span className={styles.shortcutKey}>T</span>
+            <span className={styles.shortcutLabel}>Wire route</span>
+          </div>
+        </div>
         <button
           onClick={handleRunSimulation}
           disabled={isRunningSimulation}
