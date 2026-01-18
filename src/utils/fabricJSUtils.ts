@@ -103,15 +103,136 @@ function createPins(count: number, type: "input" | "output"): Pin[] {
   const pins: Pin[] = [];
   for (let i = 0; i < count; i++) {
     // Initial position doesn't matter as createVisualRepresentation will reposition them
-    pins.push(
-      new Pin([0, 0, 10, 0], type, {
-        stroke: "#333333",
-        strokeWidth: 2,
-        selectable: false,
-      }),
-    );
+    const pin = new Pin([0, 0, 10, 0], type, {
+      stroke: "#333333",
+      strokeWidth: 2,
+      selectable: false,
+    });
+    pin.pinIndex = i;
+    pins.push(pin);
   }
   return pins;
+}
+
+export function createDigitalComponentInstance(
+  componentKey: string,
+  displayName: string,
+  inputPins: Pin[],
+  outputPins: Pin[],
+): DigitalComponent {
+  switch (componentKey) {
+    // Combinational Logic
+    case "NOTGate":
+      return new NotGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+    case "ANDGate2Input":
+      return new AndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+    case "ORGate2Input":
+      return new OrGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+    case "NANDGate2Input":
+      return new NAndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+    case "NORGate2Input":
+      return new NORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+    case "XORGate2Input":
+      return new XORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+    case "XNORGate2Input":
+      return new XNORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+    case "Buffer":
+      return new Buffer(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+
+    // Sources
+    case "ToggleSwitch":
+      return new ToggleSwitch(displayName, inputPins, outputPins, "Sources");
+    case "PushButton":
+      return new PushButton(displayName, inputPins, outputPins, "Sources");
+    case "Clock":
+      return new Clock(displayName, inputPins, outputPins, "Sources");
+    case "VCC":
+      return new VCC(displayName, inputPins, outputPins, "Sources");
+    case "GND":
+      return new GND(displayName, inputPins, outputPins, "Sources");
+
+    // Outputs & Probes
+    case "LEDIndicator":
+      return new LEDIndicator(
+        displayName,
+        inputPins,
+        outputPins,
+        "Outputs & Probes",
+      );
+
+    // Sequential Logic
+    case "DFlipFlop":
+      return new DFlipFlop(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic",
+      );
+    case "TFlipFlop":
+      return new TFlipFlop(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic",
+      );
+    case "JKFlipFlop":
+      return new JKFlipFlop(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic",
+      );
+    case "UpDownBCDCounter":
+      return new UpDownBCDCounter(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic",
+      );
+
+    default:
+      return new AndGate(displayName, inputPins, outputPins, "Unknown");
+  }
 }
 
 export async function createComponent(
@@ -123,165 +244,15 @@ export async function createComponent(
   const inputPins = createPins(inputs, "input");
   const outputPins = createPins(outputs, "output");
 
-  let digitalComponent: DigitalComponent;
-
-  // Switch based on the key to create the correct component type
-  switch (key) {
-    // Combinational Logic
-    case "NOTGate":
-      digitalComponent = new NotGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-    case "ANDGate2Input":
-      digitalComponent = new AndGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-    case "ORGate2Input":
-      digitalComponent = new OrGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-    case "NANDGate2Input":
-      digitalComponent = new NAndGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-    case "NORGate2Input":
-      digitalComponent = new NORGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-    case "XORGate2Input":
-      digitalComponent = new XORGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-    case "XNORGate2Input":
-      digitalComponent = new XNORGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-    case "Buffer":
-      digitalComponent = new Buffer(
-        displayName,
-        inputPins,
-        outputPins,
-        "Combinational Logic",
-      );
-      break;
-
-    // Sources
-    case "ToggleSwitch":
-      digitalComponent = new ToggleSwitch(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sources",
-      );
-      break;
-    case "PushButton":
-      digitalComponent = new PushButton(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sources",
-      );
-      break;
-    case "Clock":
-      digitalComponent = new Clock(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sources",
-      );
-      break;
-    case "VCC":
-      digitalComponent = new VCC(displayName, inputPins, outputPins, "Sources");
-      break;
-    case "GND":
-      digitalComponent = new GND(displayName, inputPins, outputPins, "Sources");
-      break;
-
-    // Outputs & Probes
-    case "LEDIndicator":
-      digitalComponent = new LEDIndicator(
-        displayName,
-        inputPins,
-        outputPins,
-        "Outputs & Probes",
-      );
-      break;
-
-    // Sequential Logic
-    case "DFlipFlop":
-      digitalComponent = new DFlipFlop(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sequential Logic",
-      );
-      break;
-    case "TFlipFlop":
-      digitalComponent = new TFlipFlop(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sequential Logic",
-      );
-      break;
-    case "JKFlipFlop":
-      digitalComponent = new JKFlipFlop(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sequential Logic",
-      );
-      break;
-    case "UpDownBCDCounter":
-      digitalComponent = new UpDownBCDCounter(
-        displayName,
-        inputPins,
-        outputPins,
-        "Sequential Logic",
-      );
-      break;
-
-    default:
-      // Fallback: create a generic AND gate for unknown components
-      digitalComponent = new AndGate(
-        displayName,
-        inputPins,
-        outputPins,
-        "Unknown",
-      );
-      break;
-  }
+  const digitalComponent = createDigitalComponentInstance(
+    key,
+    displayName,
+    inputPins,
+    outputPins,
+  );
 
   // Create and return the visual representation
-  return digitalComponent.createVisualRepresentation(
+  const group = await digitalComponent.createVisualRepresentation(
     COMPONENT_SIZE.width,
     COMPONENT_SIZE.height,
     COMPONENT_SIZE.width,
@@ -290,6 +261,10 @@ export async function createComponent(
     "#333333",
     key,
   );
+  (group as any).componentKey = key;
+  (group as any).componentType = "digital";
+  (group as any).componentDisplayName = displayName;
+  return group;
 }
 
 export function createWire(x1: number, y1: number): Wire {

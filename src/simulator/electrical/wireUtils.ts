@@ -1,4 +1,4 @@
-import { Polyline } from "fabric";
+import { Polyline, classRegistry } from "fabric";
 import { ConnectionPoint } from "./typeClasses";
 import {
   buildOrthogonalPoints,
@@ -8,6 +8,7 @@ import {
 
 // Electrical wire connects nodes
 export class ElectricalWire extends Polyline {
+  static type = "ElectricalWire";
   isElectricalWire: boolean = true;
   fromNodeId: number | null = null;
   toNodeId: number | null = null;
@@ -29,6 +30,7 @@ export class ElectricalWire extends Polyline {
       ...options,
     });
     this.isElectricalWire = true;
+    this.type = ElectricalWire.type;
   }
 
   setPoints(points: WirePoint[]) {
@@ -99,6 +101,38 @@ export class ElectricalWire extends Polyline {
   getToNodeId(): number | null {
     return this.toNodeId;
   }
+
+  toObject(propertiesToInclude?: any[]): any {
+    return {
+      ...super.toObject([
+        ...(propertiesToInclude || []),
+        "fromConnectionPointId" as any,
+        "toConnectionPointId" as any,
+        "fromNodeId" as any,
+        "toNodeId" as any,
+        "routeMode" as any,
+        "isElectricalWire" as any,
+      ]),
+      fromConnectionPointId: this.fromConnectionPointId,
+      toConnectionPointId: this.toConnectionPointId,
+      fromNodeId: this.fromNodeId,
+      toNodeId: this.toNodeId,
+      routeMode: this.routeMode,
+      isElectricalWire: this.isElectricalWire,
+    };
+  }
+
+  static fromObject(object: any): Promise<ElectricalWire> {
+    const wire = new ElectricalWire(object.points ?? [], object);
+    wire.fromConnectionPointId = object.fromConnectionPointId ?? "";
+    wire.toConnectionPointId = object.toConnectionPointId ?? "";
+    wire.fromNodeId =
+      typeof object.fromNodeId === "number" ? object.fromNodeId : null;
+    wire.toNodeId = typeof object.toNodeId === "number" ? object.toNodeId : null;
+    wire.routeMode = object.routeMode ?? "horizontal";
+    wire.isElectricalWire = true;
+    return Promise.resolve(wire);
+  }
 }
 
 export function createElectricalWire(x1: number, y1: number): ElectricalWire {
@@ -117,3 +151,5 @@ export function getConnectionPointPosition(connectionPoint: ConnectionPoint): {
   // Connection points are circles, use center point
   return { x: coords.mt?.x || 0, y: coords.mt?.y || 0 };
 }
+
+classRegistry.setClass(ElectricalWire);

@@ -10,6 +10,11 @@ import {
   rotateActiveObjects,
 } from "@/utils/fabricJSUtils";
 import { setupCanvas } from "@/simulator/shared/canvasSetup";
+import { importCanvasData } from "@/simulator/shared/canvasSerialization";
+import {
+  exportCanvasAsJson,
+  saveCircuitToDB,
+} from "@/simulator/shared/circuitPageUtils";
 import styles from "@/styles/simulation-page.module.css";
 import DigitalSideBar from "@/components/simulation/DigitalSideBar";
 import { FaPlus } from "react-icons/fa";
@@ -20,6 +25,7 @@ import {
   PushButton,
   ToggleSwitch,
 } from "@/simulator/digital/typeClasses";
+import type { Circuit } from "@/types";
 import {
   SimulationState,
   runSimulation,
@@ -48,6 +54,12 @@ function Page({ params }: PageProps) {
   const [routeMode, setRouteMode] = useState<WireRouteMode>("horizontal");
   const [isLoading, setIsLoading] = useState(true);
   const [circuitName, setCircuitName] = useState<string>("");
+  const [circuit, setCircuit] = useState<Circuit | null>(null);
+  const [pendingCircuitData, setPendingCircuitData] = useState<any>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const hasLoadedRef = useRef(false);
+  const isHydratingRef = useRef(false);
+  const loadAbortRef = useRef<AbortController | null>(null);
 
   // Wire drawing state
   const [isDrawingWire, setIsDrawingWire] = useState(false);
@@ -70,13 +82,12 @@ function Page({ params }: PageProps) {
       try {
         setIsLoading(true);
         const response = await axios.get(`/api/simulator/circuits/${circuitId}`);
-        const circuit = response.data;
+        const circuit = response.data as Circuit;
+        setCircuit(circuit);
         setCircuitName(circuit.name);
+        setPendingCircuitData(circuit.circuit_data ?? null);
         
-        // Here I will load the data from the db [once I figure out how to export it]
         console.log("Circuit Data Loaded:", circuit.circuit_data);
-
-        
       } catch (error) {
         console.error("Failed to fetch circuit:", error);
       } finally {
@@ -85,13 +96,14 @@ function Page({ params }: PageProps) {
     };
 
     if (circuitId) {
+      hasLoadedRef.current = false;
       fetchCircuit();
     }
   }, [circuitId]);
 
   // Simulation trigger (debounced via requestAnimationFrame)
   const scheduleSimulation = () => {
-    if (scheduledRef.current || !canvas) return;
+    if (scheduledRef.current || !canvas || isHydratingRef.current) return;
     scheduledRef.current = true;
     requestAnimationFrame(() => {
       scheduledRef.current = false;
@@ -100,6 +112,26 @@ function Page({ params }: PageProps) {
       isEvaluatingRef.current = false;
     });
   };
+
+  const rebuildSimulationState = useCallback((targetCanvas: Canvas) => {
+    const state = simStateRef.current;
+    state.pinMap.clear();
+    state.wires.clear();
+    state.inputDrivers.clear();
+
+    targetCanvas.getObjects().forEach((obj) => {
+      if ((obj as any).digitalComponent) {
+        registerGroupPins(obj as Group, state.pinMap);
+      }
+      if (obj instanceof Wire) {
+        state.wires.add(obj);
+        const toPinId = obj.getToPinId();
+        if (toPinId) {
+          state.inputDrivers.set(toPinId, obj);
+        }
+      }
+    });
+  }, []);
 
   const shouldIgnoreKeyEvent = useCallback((event: KeyboardEvent) => {
     const target = event.target as HTMLElement | null;
@@ -125,6 +157,30 @@ function Page({ params }: PageProps) {
     });
   }, [currentWire, canvas]);
 
+  const handleExportJson = () => {
+    if (!canvas) return;
+    exportCanvasAsJson(canvas, "digital", circuitId, circuitName);
+  };
+
+  const handleSave = async () => {
+    if (!canvas || !circuitId || !circuit) return;
+    setIsSaving(true);
+    try {
+      const updatedCircuit = await saveCircuitToDB(
+        canvas,
+        circuitId,
+        circuit,
+        "digital"
+      );
+      setCircuit(updatedCircuit);
+      setCircuitName(updatedCircuit.name ?? circuit.name ?? circuitName);
+    } catch (error) {
+      console.error("Failed to save circuit:", error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   // Initialize the canvas
   useEffect(() => {
     if (canvasRef.current && containerRef.current && !canvas) {
@@ -141,9 +197,38 @@ function Page({ params }: PageProps) {
     }
   }, []);
 
+  useEffect(() => {
+    if (!canvas || !pendingCircuitData || hasLoadedRef.current) return;
+
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
+    isHydratingRef.current = true;
+
+    importCanvasData(canvas, pendingCircuitData, "digital", {
+      signal: controller.signal,
+    })
+      .then((loadedType) => {
+        if (loadedType) {
+          rebuildSimulationState(canvas);
+        }
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load circuit data:", error);
+      })
+      .finally(() => {
+        isHydratingRef.current = false;
+        hasLoadedRef.current = true;
+      });
+
+    return () => controller.abort();
+  }, [canvas, pendingCircuitData, rebuildSimulationState]);
+
   // Event listener for delete key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isHydratingRef.current) return;
       deleteActiveObjectsFromCanvas(e, canvas);
       if (shouldIgnoreKeyEvent(e)) return;
       if (
@@ -231,6 +316,7 @@ function Page({ params }: PageProps) {
     };
 
     const handleMouseDown = (opt: any) => {
+      if (isHydratingRef.current) return;
       const pin = resolvePinTarget(opt);
 
       // Clicked on a pin?
@@ -289,6 +375,7 @@ function Page({ params }: PageProps) {
     };
 
     const handleMouseMove = (opt: any) => {
+      if (isHydratingRef.current) return;
       if (!isDrawingWire || !currentWire || !wireStartPin) return;
       const pointer = opt.scenePoint ?? opt.pointer;
       if (!pointer) return;
@@ -302,6 +389,7 @@ function Page({ params }: PageProps) {
     };
 
     const handleMouseUp = () => {
+      if (isHydratingRef.current) return;
       const btn = activePushButtonRef.current;
       if (!btn) return;
       btn.releaseButton();
@@ -310,6 +398,7 @@ function Page({ params }: PageProps) {
     };
 
     const handleObjectAdded = (e: any) => {
+      if (isHydratingRef.current) return;
       const obj = e.target;
       if (!obj) return;
 
@@ -326,6 +415,7 @@ function Page({ params }: PageProps) {
     };
 
     const handleObjectRemoved = (e: any) => {
+      if (isHydratingRef.current) return;
       const obj = e.target;
       if (!obj) return;
 
@@ -343,6 +433,7 @@ function Page({ params }: PageProps) {
     };
 
     const handleObjectMoving = (e: any) => {
+      if (isHydratingRef.current) return;
       const target = e.target;
       if (!target || !(target as any).digitalComponent) return;
       updateWiresForGroup(target as Group, canvas, state.wires);
@@ -393,6 +484,20 @@ function Page({ params }: PageProps) {
             title="Toggle wire routing (T)"
           >
             Route: {routeMode === "horizontal" ? "H-V" : "V-H"}
+          </button>
+          <button
+            className={styles.headerButton}
+            onClick={handleExportJson}
+            disabled={!canvas}
+          >
+            Export JSON
+          </button>
+          <button
+            className={styles.headerButton}
+            onClick={handleSave}
+            disabled={!canvas || isSaving}
+          >
+            {isSaving ? "Saving..." : "Save"}
           </button>
           <button
             className={`${styles.headerButton} ${styles.headerButtonPrimary}`}
