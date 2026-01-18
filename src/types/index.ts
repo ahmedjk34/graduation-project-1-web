@@ -12,6 +12,10 @@ export type ModuleType = "Lecture" | "Lab" | "Quiz" | "Assignment" | "Slides";
 export type ModuleStatus = "Published" | "Draft";
 export type QuestionType = "multiple_choice" | "true_false" | "short_answer";
 
+export type CircuitType = "digital" | "electrical";
+export type CircuitStatus = "public" | "draft";
+
+
 // Profile - matches profiles table
 export interface Profile {
   id: string; // UUID
@@ -168,6 +172,7 @@ export interface SlideDeck {
   metadata: any; // JSONB
 }
 
+
 // CircuitTemplate - matches circuit_templates table
 export interface CircuitTemplate {
   id: string; // UUID
@@ -181,6 +186,33 @@ export interface CircuitTemplate {
   created_by: string; // UUID NOT NULL
   created_at: string; // TIMESTAMPTZ NOT NULL
   updated_at: string; // TIMESTAMPTZ NOT NULL
+  type: CircuitType; // NOT NULL DEFAULT 'digital'
+}
+
+
+// ALTER TABLE public.circuits
+//   ADD COLUMN IF NOT EXISTS course_id UUID REFERENCES public.courses(id) ON DELETE SET NULL,
+//   ADD COLUMN IF NOT EXISTS created_by UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+//   ADD COLUMN IF NOT EXISTS name TEXT,
+//   ADD COLUMN IF NOT EXISTS circuit_data JSONB,
+//   ADD COLUMN IF NOT EXISTS status public.circuit_status NOT NULL DEFAULT 'draft',
+//   ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+//   ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+//   ADD COLUMN IF NOT EXISTS type public.circuit_type NOT NULL DEFAULT 'digital';
+//   ADD COLUMN IF NOT EXISTS template_id UUID REFERENCES public.circuit_templates(id) ON DELETE SET NULL;
+
+
+export interface Circuit {
+  id: string;
+  course_id: string | null;
+  created_by: string;
+  name: string;
+  circuit_data: any; // JSONB
+  status: CircuitStatus;
+  created_at: string;
+  updated_at: string;
+  type: CircuitType;
+  template_id: string | null;
 }
 
 // ActivityLogEntry - matches activity_log table

@@ -361,3 +361,62 @@ export interface CourseDetail {
   assignments: Assignment[];
   templates: CircuitTemplate[];
 }
+
+
+//CIRCUIT SERVICE TYPES
+export interface CircuitBasic {
+  id: string;
+  name: string;
+  updated_at: string;
+}
+
+// AI MANAGEMENT SERVICE TYPES
+export interface AdminAiManagementOverview {
+  totalChats: number;
+  totalMessages: number;
+  avgMessagesPerChat: number;
+  uniqueUsersWithChats: number;
+  messagesToday: number;
+  messagesThisWeek: number;
+  messagesThisMonth: number;
+}
+
+export interface AdminAiManagementSlides {
+  totalDecks: number;
+  pdfDecks: number;
+  pptxDecks: number;
+  totalSlides: number;
+  latestIngestAt: string | null;
+}
+
+export interface AdminAiManagementDocuments {
+  totalDocuments: number;
+  totalPages: number;
+  totalChunks: number;
+  latestIngestAt: string | null;
+}
+
+export interface AdminAiManagementQuality {
+  unknownCount: number;
+  aiWithoutSources: number;
+  avgAiLength: number;
+  maxAiLength: number;
+  sourceCoverage: number;
+}
+
+export interface AdminAiManagementUnknownMessage {
+  messageId: string;
+  chatId: string;
+  aiContent: string;
+  aiCreatedAt: string | null;
+  promptContent: string | null;
+  promptCreatedAt: string | null;
+}
+
+export interface AdminAiManagementData {
+  overview: AdminAiManagementOverview;
+  slides: AdminAiManagementSlides;
+  documents: AdminAiManagementDocuments;
+  quality: AdminAiManagementQuality;
+  unknownMessages: AdminAiManagementUnknownMessage[];
+}

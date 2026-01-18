@@ -1,300 +1,119 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
-import { Canvas, Group } from "fabric";
-import {
-  createWire,
-  deleteActiveObjectsFromCanvas,
-  getPinWireStartingPoint,
-} from "@/utils/fabricJSUtils";
-import { setupCanvas } from "@/simulator/shared/canvasSetup";
-import styles from "@/styles/simulation-page.module.css";
-import DigitalSideBar from "@/components/simulation/DigitalSideBar";
-import { FaBars, FaTimes } from "react-icons/fa";
-import {
-  Clock,
-  Pin,
-  Wire,
-  PushButton,
-  ToggleSwitch,
-} from "@/simulator/digital/typeClasses";
-import {
-  SimulationState,
-  runSimulation,
-  registerGroupPins,
-  unregisterGroupPins,
-  cleanupWire,
-  removeConnectedWires,
-  updateWiresForGroup,
-} from "@/simulator/digital/simulationHelpers";
 
-function Page() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [canvas, setCanvas] = useState<Canvas | null>(null);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FaPlus, FaMicrochip } from "react-icons/fa";
+import axios from "axios";
+import styles from "@/styles/simulator-dashboard.module.css";
 
-  // Wire drawing state
-  const [isDrawingWire, setIsDrawingWire] = useState(false);
-  const [currentWire, setCurrentWire] = useState<Wire | null>(null);
-  const [wireStartPin, setWireStartPin] = useState<Pin | null>(null);
+interface CircuitBasic {
+  id: string;
+  name: string;
+  updated_at: string;
+}
 
-  // Simulation State (refs for performance - no re-renders needed)
-  const simStateRef = useRef<SimulationState>({
-    pinMap: new Map(),
-    wires: new Set(),
-    inputDrivers: new Map(),
-  });
-  const activePushButtonRef = useRef<PushButton | null>(null);
-  const scheduledRef = useRef(false);
-  const isEvaluatingRef = useRef(false);
+export default function DigitalDashboardPage() {
+  const router = useRouter();
+  const [circuits, setCircuits] = useState<CircuitBasic[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
 
-  // Simulation trigger (debounced via requestAnimationFrame)
-  const scheduleSimulation = () => {
-    if (scheduledRef.current || !canvas) return;
-    scheduledRef.current = true;
-    requestAnimationFrame(() => {
-      scheduledRef.current = false;
-      isEvaluatingRef.current = true;
-      runSimulation(canvas, simStateRef.current);
-      isEvaluatingRef.current = false;
-    });
-  };
-
-  // Initialize the canvas
   useEffect(() => {
-    if (canvasRef.current && containerRef.current && !canvas) {
-      const { canvas: fabricCanvas, cleanup } = setupCanvas(
-        canvasRef,
-        containerRef
-      );
-      setCanvas(fabricCanvas);
-
-      return () => {
-        cleanup();
-        setCanvas(null);
-      };
-    }
+    fetchCircuits();
   }, []);
 
-  // Event listener for delete key
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      deleteActiveObjectsFromCanvas(e, canvas);
-    };
+  const fetchCircuits = async () => {
+    try {
+      setIsLoading(true);
+      const response = await axios.get("/api/simulator/circuits?type=digital");
+      const circuits: CircuitBasic[] = response.data;
+      setCircuits(circuits);
+    } catch (error) {
+      console.error("Failed to fetch circuits:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [canvas]);
-
-  // Pin change callback (for Clock ticks, etc.)
-  useEffect(() => {
-    Pin.onAnyPinChange = () => {
-      if (!isEvaluatingRef.current) scheduleSimulation();
-    };
-    return () => {
-      Pin.onAnyPinChange = undefined;
-    };
-  }, [canvas]);
-
-  // Canvas Event Handlers
-  useEffect(() => {
-    if (!canvas) return;
-    const state = simStateRef.current;
-
-    const cancelWireDrawing = () => {
-      if (currentWire) canvas.remove(currentWire);
-      setCurrentWire(null);
-      setWireStartPin(null);
-      setIsDrawingWire(false);
-      canvas.selection = true;
-    };
-
-    const finalizeWire = (endPin: Pin) => {
-      if (!currentWire || !wireStartPin) return;
-
-      const fromPoint = getPinWireStartingPoint(wireStartPin);
-      const toPoint = getPinWireStartingPoint(endPin);
-      currentWire.set({
-        x1: fromPoint.x,
-        y1: fromPoint.y,
-        x2: toPoint.x,
-        y2: toPoint.y,
+  const handleCreateNew = async () => {
+    try {
+      setIsCreating(true);
+      const response = await axios.post("/api/simulator/circuits", {
+        type: "digital"
       });
-
-      // Use Wire's connect method instead of setWireData
-      currentWire.connect(wireStartPin.pinId, endPin.pinId);
-      state.wires.add(currentWire);
-      state.inputDrivers.set(endPin.pinId, currentWire);
-
-      setCurrentWire(null);
-      setWireStartPin(null);
-      setIsDrawingWire(false);
-      canvas.selection = true;
-      scheduleSimulation();
-    };
-
-    const handleMouseDown = (opt: any) => {
-      const subTarget = opt.subTargets?.[0];
-
-      // Clicked on a pin?
-      if (subTarget?.isPin) {
-        const pin = subTarget as Pin;
-
-        if (!isDrawingWire) {
-          // Start wire from output pin only
-          if (pin.pinType !== "output") return;
-          const { x, y } = getPinWireStartingPoint(pin);
-          const wire = createWire(x, y);
-          setCurrentWire(wire);
-          setWireStartPin(pin);
-          setIsDrawingWire(true);
-          canvas.selection = false;
-          canvas.add(wire);
-          canvas.requestRenderAll();
-          return;
-        }
-
-        // End wire on input pin
-        if (pin.pinType !== "input") {
-          cancelWireDrawing();
-          return;
-        }
-        // Block if input already has a driver
-        if (state.inputDrivers.has(pin.pinId)) {
-          cancelWireDrawing();
-          return;
-        }
-        finalizeWire(pin);
-        return;
-      }
-
-      // Clicked elsewhere while drawing? Cancel
-      if (isDrawingWire) {
-        cancelWireDrawing();
-        return;
-      }
-
-      // Component interactions
-      const component = (opt.target as any)?.digitalComponent;
-      if (!component) return;
-
-      if (component instanceof ToggleSwitch) {
-        component.toggleValue();
-        scheduleSimulation();
-      } else if (component instanceof PushButton) {
-        component.pressButton();
-        activePushButtonRef.current = component;
-        scheduleSimulation();
-      } else if (component instanceof Clock) {
-        component.isRunning ? component.stop() : component.start();
-        scheduleSimulation();
-      }
-    };
-
-    const handleMouseMove = (opt: any) => {
-      if (!isDrawingWire || !currentWire) return;
-      const pointer = opt.scenePoint ?? opt.pointer;
-      if (!pointer) return;
-      currentWire.set({ x2: pointer.x, y2: pointer.y });
-      canvas.requestRenderAll();
-    };
-
-    const handleMouseUp = () => {
-      const btn = activePushButtonRef.current;
-      if (!btn) return;
-      btn.releaseButton();
-      activePushButtonRef.current = null;
-      scheduleSimulation();
-    };
-
-    const handleObjectAdded = (e: any) => {
-      const obj = e.target;
-      if (!obj) return;
-
-      if ((obj as any).digitalComponent) {
-        registerGroupPins(obj as Group, state.pinMap);
-        const comp = (obj as any).digitalComponent;
-        if (comp instanceof Clock && !comp.isRunning) comp.start();
-        scheduleSimulation();
-      }
-      if (obj instanceof Wire) {
-        state.wires.add(obj);
-        scheduleSimulation();
-      }
-    };
-
-    const handleObjectRemoved = (e: any) => {
-      const obj = e.target;
-      if (!obj) return;
-
-      if (obj instanceof Wire) {
-        cleanupWire(obj, state);
-        scheduleSimulation();
-      }
-      if ((obj as any).digitalComponent) {
-        const comp = (obj as any).digitalComponent;
-        if (comp instanceof Clock) comp.destroy();
-        removeConnectedWires(obj as Group, canvas, state);
-        unregisterGroupPins(obj as Group, state.pinMap);
-        scheduleSimulation();
-      }
-    };
-
-    const handleObjectMoving = (e: any) => {
-      const target = e.target;
-      if (!target || !(target as any).digitalComponent) return;
-      updateWiresForGroup(target as Group, canvas, state.wires);
-    };
-
-    canvas.getObjects().forEach((obj) => {
-      if ((obj as any).digitalComponent) {
-        registerGroupPins(obj as Group, state.pinMap);
-      }
-      if (obj instanceof Wire) {
-        state.wires.add(obj);
-      }
-    });
-
-    canvas.on("mouse:down", handleMouseDown);
-    canvas.on("mouse:move", handleMouseMove);
-    canvas.on("mouse:up", handleMouseUp);
-    canvas.on("object:added", handleObjectAdded);
-    canvas.on("object:removed", handleObjectRemoved);
-    canvas.on("object:moving", handleObjectMoving);
-    canvas.on("object:modified", handleObjectMoving);
-
-    return () => {
-      canvas.off("mouse:down", handleMouseDown);
-      canvas.off("mouse:move", handleMouseMove);
-      canvas.off("mouse:up", handleMouseUp);
-      canvas.off("object:added", handleObjectAdded);
-      canvas.off("object:removed", handleObjectRemoved);
-      canvas.off("object:moving", handleObjectMoving);
-      canvas.off("object:modified", handleObjectMoving);
-    };
-  }, [canvas, isDrawingWire, currentWire, wireStartPin]);
+      const newCircuit = response.data;
+      router.push(`/simulator/digital/${newCircuit.id}`);
+    } catch (error) {
+      console.error("Failed to create circuit:", error);
+      setIsCreating(false);
+    }
+  };
 
   return (
     <div className={styles.container}>
-      <main className={styles.mainContent}>
-        <div ref={containerRef} className={styles.canvasWrapper}>
-          <canvas ref={canvasRef} />
+      <div className={styles.header}>
+        <div className={styles.headerContent}>
+          <h1 className={styles.title}>Digital Circuits</h1>
+          <p className={styles.subtitle}>Manage your digital logic circuits</p>
         </div>
         <button
-          className={`${styles.toggleButton} ${
-            isSidebarOpen ? styles.sidebarOpen : ""
-          }`}
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          aria-label={isSidebarOpen ? "Close sidebar" : "Open sidebar"}
+          onClick={handleCreateNew}
+          disabled={isCreating}
+          className={`${styles.newButton} ${styles.newButtonDigital}`}
         >
-          {isSidebarOpen ? <FaTimes /> : <FaBars />}
+          {isCreating ? (
+            <span>Creating...</span>
+          ) : (
+            <>
+              <FaPlus />
+              <span>New Circuit</span>
+            </>
+          )}
         </button>
-      </main>
-      <DigitalSideBar canvas={canvas} isOpen={isSidebarOpen} />
+      </div>
+
+      {isLoading ? (
+        <div className={styles.loadingContainer}>
+          <div className={`${styles.spinner} ${styles.spinnerDigital}`}></div>
+        </div>
+      ) : circuits.length === 0 ? (
+        <div className={styles.emptyState}>
+          <FaMicrochip className={styles.emptyIcon} />
+          <h3 className={styles.emptyTitle}>No circuits yet</h3>
+          <p className={styles.emptyDescription}>Get started by creating a new digital circuit.</p>
+          <div className={styles.emptyButtonContainer}>
+            <button
+              onClick={handleCreateNew}
+              className={`${styles.emptyButton} ${styles.emptyButtonDigital}`}
+            >
+              <FaPlus className={styles.emptyButtonIcon} aria-hidden="true" />
+              Create New Circuit
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.circuitGrid}>
+          {circuits.map((circuit) => (
+            <div
+              key={circuit.id}
+              onClick={() => router.push(`/simulator/digital/${circuit.id}`)}
+              className={`${styles.circuitCard} ${styles.circuitCardDigital}`}
+            >
+              <div className={styles.circuitCardHeader}>
+                <div className={`${styles.circuitIcon} ${styles.circuitIconDigital}`}>
+                  <FaMicrochip className={`${styles.circuitIconSvg} ${styles.circuitIconSvgDigital}`} />
+                </div>
+              </div>
+              <h3 className={styles.circuitName}>
+                {circuit.name || "Untitled Circuit"}
+              </h3>
+              <p className={styles.circuitDate}>
+                Last updated: {new Date(circuit.updated_at).toLocaleDateString()}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
-
-export default Page;

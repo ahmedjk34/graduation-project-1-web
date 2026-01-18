@@ -1,21 +1,69 @@
-import { Group, Path, Rect, FabricText, Line } from "fabric";
+import { Group, Rect, FabricText, Line, FabricObject, Polyline } from "fabric";
+import * as fabric from "fabric";
+import { COMPONENT_SVG_PATHS } from "./constants";
+import {
+  buildOrthogonalPoints,
+  WirePoint,
+  WireRouteMode,
+} from "@/simulator/shared/wireRouting";
 
 export type LogicValue = 1 | 0 | "x";
 export type PinDirection = "input" | "output";
 
-export class Wire extends Line {
+export class Wire extends Polyline {
   isWire: boolean = true;
   fromPinId: string = "";
   toPinId: string = "";
+  routeMode: WireRouteMode = "horizontal";
 
-  constructor(points: [number, number, number, number], options?: any) {
+  constructor(points: WirePoint[], options?: any) {
     super(points, {
       stroke: "#8b949e", // Default gray (unknown state)
       strokeWidth: 2,
+      strokeLineCap: "round",
+      strokeLineJoin: "round",
+      fill: "transparent",
+      objectCaching: false,
       selectable: true,
       evented: true,
+      perPixelTargetFind: false,
       ...options,
     });
+  }
+
+  setPoints(points: WirePoint[]) {
+    this.set({ points });
+    this.setBoundingBox(true);
+    this.setCoords();
+  }
+
+  setRouteMode(mode: WireRouteMode) {
+    this.routeMode = mode;
+  }
+
+  updateOrthogonalPath(
+    start: WirePoint,
+    end: WirePoint,
+    mode?: WireRouteMode
+  ) {
+    const resolvedMode = mode ?? this.routeMode;
+    this.routeMode = resolvedMode;
+    this.setPoints(
+      buildOrthogonalPoints(start, end, resolvedMode === "horizontal")
+    );
+  }
+
+  getEndpoints(): { start: WirePoint; end: WirePoint } {
+    const points = this.points ?? [];
+    const start = points[0] ?? { x: 0, y: 0 };
+    const end = points[points.length - 1] ?? start;
+    const offsetX = (this.left ?? 0) - (this.pathOffset?.x ?? 0);
+    const offsetY = (this.top ?? 0) - (this.pathOffset?.y ?? 0);
+
+    return {
+      start: { x: start.x + offsetX, y: start.y + offsetY },
+      end: { x: end.x + offsetX, y: end.y + offsetY },
+    };
   }
 
   // Connect this wire between two pins
@@ -79,6 +127,180 @@ export class Pin extends Line {
   }
 }
 
+function createPinHitbox(pin: Pin, strokeWidth: number): Line {
+  const x1 = pin.x1 ?? 0;
+  const y1 = pin.y1 ?? 0;
+  const x2 = pin.x2 ?? 0;
+  const y2 = pin.y2 ?? 0;
+
+  const hitbox = new Line([x1, y1, x2, y2], {
+    stroke: "rgba(0,0,0,0.01)",
+    strokeWidth,
+    selectable: false,
+    evented: true,
+    hoverCursor: "crosshair",
+    perPixelTargetFind: false,
+    strokeLineCap: "round",
+    strokeUniform: true,
+  });
+
+  (hitbox as any).isPinHitbox = true;
+  (hitbox as any).pinRef = pin;
+  return hitbox;
+}
+
+// Helper to load SVG body or fallback to Rect
+async function loadSVGBodyOrFallback(
+  componentKey: string | undefined,
+  width: number,
+  height: number,
+  bodyColor: string,
+  borderColor: string
+): Promise<FabricObject> {
+  // If no componentKey or no SVG path mapping, use Rect fallback
+  if (!componentKey || !COMPONENT_SVG_PATHS[componentKey]) {
+    return new Rect({
+      left: 0,
+      top: 0,
+      width,
+      height,
+      fill: bodyColor,
+      stroke: borderColor,
+      strokeWidth: 2,
+      rx: 4,
+      ry: 4,
+      originX: "left",
+      originY: "top",
+    });
+  }
+
+  // Try to load SVG using Fabric.js v7 Promise-based API
+  const svgPath = COMPONENT_SVG_PATHS[componentKey];
+  console.log(`Attempting to load SVG: ${svgPath}`);
+  
+  // Step 1: Fetch SVG as string (we control headers/auth/retry)
+  return fetch(svgPath)
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`Failed to fetch SVG: ${response.statusText}`);
+      }
+      return response.text();
+    })
+    .then(async (svgString) => {
+      // Step 2: Use loadSVGFromString with Promise API (v7 style)
+      // Returns Promise<SVGParsingOutput> with { objects, options, elements, allElements }
+      const parsing = await fabric.loadSVGFromString(svgString, undefined, {
+        crossOrigin: "anonymous",
+      });
+
+      const { objects, options: svgOpts } = parsing;
+
+      console.log(`SVG parsed successfully: ${objects.length} objects`, { 
+        options: svgOpts,
+        objectsValid: objects.every((o: any) => o && typeof (o as any)._set === 'function')
+      });
+
+      // Validate and filter objects - remove nulls and verify Fabric instances
+      if (!Array.isArray(objects) || objects.length === 0) {
+        throw new Error("SVG parsed but no objects returned");
+      }
+
+      // Filter out nulls and verify all objects are valid Fabric instances
+      const validObjects = objects.filter((obj) => {
+        if (!obj) return false;
+        if (typeof (obj as any)._set !== 'function') {
+          console.error(`Invalid Fabric object:`, obj);
+          return false;
+        }
+        return true;
+      }) as FabricObject[];
+
+      if (validObjects.length === 0) {
+        throw new Error("SVG parsed but no valid Fabric objects found");
+      }
+
+      console.log(`Filtered to ${validObjects.length} valid objects from ${objects.length} total`);
+
+      // Step 3: Group into single object using fabric.util.groupSVGElements
+      let svgGroup: FabricObject;
+      if (validObjects.length === 1) {
+        svgGroup = validObjects[0] as FabricObject;
+      } else {
+        // Use fabric.util.groupSVGElements (official way per v7 docs)
+        if (fabric.util && typeof fabric.util.groupSVGElements === 'function') {
+          svgGroup = fabric.util.groupSVGElements(validObjects, svgOpts) as FabricObject;
+        } else {
+          // Fallback: create Group manually (shouldn't happen in v7)
+          svgGroup = new Group(validObjects, {
+            left: 0,
+            top: 0,
+            originX: "left",
+            originY: "top",
+          });
+        }
+      }
+
+      if (!svgGroup) {
+        throw new Error("Failed to create SVG group");
+      }
+
+      console.log("SVG group created:", svgGroup, { 
+        width: svgGroup.width, 
+        height: svgGroup.height,
+        viewBoxWidth: svgOpts?.viewBoxWidth,
+        viewBoxHeight: svgOpts?.viewBoxHeight
+      });
+
+      // Step 4: Normalize position and size
+      svgGroup.set({
+        left: 0,
+        top: 0,
+        originX: "left",
+        originY: "top",
+        selectable: false,
+        evented: false, // Don't intercept clicks - pins handle that
+      });
+
+      // Step 5: Scale to target dimensions 
+      // Use viewBox dimensions from options if available, otherwise use group dimensions
+      const svgWidth = svgOpts?.viewBoxWidth ?? svgGroup.width ?? width;
+      const svgHeight = svgOpts?.viewBoxHeight ?? svgGroup.height ?? height;
+
+      console.log(`SVG dimensions: ${svgWidth}x${svgHeight}, target: ${width}x${height}`);
+
+      if (svgWidth && svgHeight && (svgWidth !== width || svgHeight !== height)) {
+        const scaleX = width / svgWidth;
+        const scaleY = height / svgHeight;
+        svgGroup.scaleX = scaleX;
+        svgGroup.scaleY = scaleY;
+      }
+
+      // Step 6: Update coordinates for proper rendering
+      if (typeof svgGroup.setCoords === 'function') {
+        svgGroup.setCoords();
+      }
+
+      return svgGroup;
+    })
+    .catch((error) => {
+      // On error, fallback to Rect
+      console.warn(`Failed to load SVG for ${componentKey}, using Rect fallback:`, error);
+      return new Rect({
+        left: 0,
+        top: 0,
+        width,
+        height,
+        fill: bodyColor,
+        stroke: borderColor,
+        strokeWidth: 2,
+        rx: 4,
+        ry: 4,
+        originX: "left",
+        originY: "top",
+      });
+    });
+}
+
 // Component classes
 export abstract class DigitalComponent extends Rect {
   displayName: string;
@@ -101,30 +323,21 @@ export abstract class DigitalComponent extends Rect {
     this.category = category;
   }
 
-  createVisualRepresentation(
+  async createVisualRepresentation(
     x: number = 100,
     y: number = 100,
-    width: number = 80,
-    height: number = 60,
+    width: number = 100,
+    height: number = 100,
     bodyColor: string = "#f0f0f0",
-    borderColor: string = "#333333"
-  ): Group {
+    borderColor: string = "#333333",
+    componentKey?: string // Optional: for SVG loading
+  ): Promise<Group> {
     const pinLength = 15;
+    const pinHitboxStrokeWidth = 12;
+    const pinHitboxes: Line[] = [];
 
-    // Create main rectangle body - centered at origin for the group
-    const body = new Rect({
-      left: 0,
-      top: 0,
-      width,
-      height,
-      fill: bodyColor,
-      stroke: borderColor,
-      strokeWidth: 2,
-      rx: 4,
-      ry: 4,
-      originX: "left",
-      originY: "top",
-    });
+    // Load SVG body or fallback to Rect
+    const body = await loadSVGBodyOrFallback(componentKey, width, height, bodyColor, borderColor);
 
     // Create display name text - centered within the body
     const label = new FabricText(this.displayName, {
@@ -153,9 +366,14 @@ export abstract class DigitalComponent extends Rect {
           y2: pinY,
           stroke: "#333333",
           strokeWidth: 2,
+          strokeLineCap: "round",
+          strokeUniform: true,
           selectable: false,
           evented: true, // IMPORTANT: Allow events so we can click on pins
+          hoverCursor: "crosshair",
+          perPixelTargetFind: false,
         });
+        pinHitboxes.push(createPinHitbox(pin, pinHitboxStrokeWidth));
       });
     }
 
@@ -172,14 +390,25 @@ export abstract class DigitalComponent extends Rect {
           y2: pinY,
           stroke: "#333333",
           strokeWidth: 2,
+          strokeLineCap: "round",
+          strokeUniform: true,
           selectable: false,
           evented: true, // IMPORTANT: Allow events so we can click on pins
+          hoverCursor: "crosshair",
+          perPixelTargetFind: false,
         });
+        pinHitboxes.push(createPinHitbox(pin, pinHitboxStrokeWidth));
       });
     }
 
     // Create the group with all elements - use actual Pin objects, not separate lines
-    const allElements = [body, label, ...this.inputPins, ...this.outputPins];
+    const allElements = [
+      body,
+      label,
+      ...pinHitboxes,
+      ...this.inputPins,
+      ...this.outputPins,
+    ];
 
     const group = new Group(allElements, {
       left: x,
@@ -187,6 +416,10 @@ export abstract class DigitalComponent extends Rect {
       selectable: true,
       hasControls: true,
       hasBorders: true,
+      cornerSize: 12,
+      cornerStyle: "circle",
+      padding: 6,
+      transparentCorners: false,
       subTargetCheck: true,
     });
 
@@ -237,6 +470,115 @@ export class NotGate extends DigitalComponent {
     return this.state;
   }
 }
+
+
+export class Buffer extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const inputVal = this.inputPins[0].getLogicValue();
+    const result = inputVal;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+export class NAndGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const result = this.inputPins.some((pin) => pin.getLogicValue() === 0)
+      ? 1
+      : 0;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+export class NORGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const result = this.inputPins.every((pin) => pin.getLogicValue() === 0)
+      ? 1
+      : 0;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+export class XORGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    // lowkey had to scratch my head to remember how to count an occurrence of an element in an array
+    // I really gotta go back to solving some leetcode problems.
+     const onesCount = this.inputPins.filter((pin) => pin.getLogicValue() === 1).length;
+     const result = onesCount % 2 === 0 ? 0 : 1;
+     this.state = [result];
+     this.outputPins[0]?.setLogicValue(result);
+     return this.state;
+  }
+}
+
+export class XNORGate extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const onesCount = this.inputPins.filter((pin) => pin.getLogicValue() === 1).length;
+    const result = onesCount % 2 === 0 ? 1 : 0;
+    this.state = [result];
+    this.outputPins[0]?.setLogicValue(result);
+    return this.state;
+  }
+}
+
+
+
+// Outputs & Probes
+export class LEDIndicator extends DigitalComponent {
+  evaluate(): LogicValue[] {
+    const inputVal = this.inputPins[0].getLogicValue();
+    this.state = [inputVal];
+    return this.state;
+  }
+}
+
+// Constants & Power
+export class VCC extends DigitalComponent {
+  constructor(
+    displayName: string,
+    inputPins: Pin[],
+    outputPins: Pin[],
+    category: string,
+    rectOptions?: any
+  ) {
+    super(displayName, inputPins, outputPins, category, rectOptions);
+    // Ensure output pin is always set to 1
+    this.outputPins[0].setLogicValue(1);
+    this.state = [1];
+  }
+
+  evaluate(): LogicValue[] {
+    return this.state;
+  }
+}
+
+export class GND extends DigitalComponent {
+  constructor(
+    displayName: string,
+    inputPins: Pin[],
+    outputPins: Pin[],
+    category: string,
+    rectOptions?: any
+  ) {
+    super(displayName, inputPins, outputPins, category, rectOptions);
+    // Ensure output pin is always set to 0
+    this.outputPins[0].setLogicValue(0);
+    this.state = [0];
+  }
+
+  evaluate(): LogicValue[] {
+    return this.state;
+  }
+}
+
+
+
+
 
 // Inputs
 // tbh this is a little complex to image idek, we prob need high impedence? or we just use dont care?
@@ -368,50 +710,159 @@ export class Clock extends DigitalComponent {
   }
 }
 
-// Outputs & Probes
-export class LEDIndicator extends DigitalComponent {
+
+// Sequential Logic
+export class DFlipFlop extends DigitalComponent {
+  private q: LogicValue = 0;
+  private prevClk: LogicValue = 0;
+
   evaluate(): LogicValue[] {
-    const inputVal = this.inputPins[0].getLogicValue();
-    this.state = [inputVal];
+    const d = this.inputPins[0]?.getLogicValue() ?? "x";
+    const clk = this.inputPins[1]?.getLogicValue() ?? "x";
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        // We sample D on rising edge [will be a consistent choice throughout the simulator]
+        this.q = d === "x" ? "x" : d;
+      }
+    }
+
+    this.prevClk = clk;
+
+    this.state = [this.q];
+    this.outputPins[0]?.setLogicValue(this.q);
     return this.state;
   }
 }
 
-// Constants & Power
-export class VCC extends DigitalComponent {
-  constructor(
-    displayName: string,
-    inputPins: Pin[],
-    outputPins: Pin[],
-    category: string,
-    rectOptions?: any
-  ) {
-    super(displayName, inputPins, outputPins, category, rectOptions);
-    // Ensure output pin is always set to 1
-    this.outputPins[0].setLogicValue(1);
-    this.state = [1];
-  }
+
+export class TFlipFlop extends DigitalComponent {
+  private q: LogicValue = 0;
+  private prevClk: LogicValue = 0;
 
   evaluate(): LogicValue[] {
+    const t = this.inputPins[0]?.getLogicValue() ?? "x";
+    const clk = this.inputPins[1]?.getLogicValue() ?? "x";
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        if (t === "x" || this.q === "x") {
+          this.q = "x";
+        } else if (t === 1) {
+          this.q = this.q === 1 ? 0 : 1;
+        } // t === 0 => hold
+      }
+    }
+
+    this.prevClk = clk;
+
+    this.state = [this.q];
+    this.outputPins[0]?.setLogicValue(this.q);
     return this.state;
   }
 }
 
-export class GND extends DigitalComponent {
-  constructor(
-    displayName: string,
-    inputPins: Pin[],
-    outputPins: Pin[],
-    category: string,
-    rectOptions?: any
-  ) {
-    super(displayName, inputPins, outputPins, category, rectOptions);
-    // Ensure output pin is always set to 0
-    this.outputPins[0].setLogicValue(0);
-    this.state = [0];
-  }
+
+export class JKFlipFlop extends DigitalComponent {
+  private q: LogicValue = 0;
+  private prevClk: LogicValue = 0;
 
   evaluate(): LogicValue[] {
+    const j = this.inputPins[0]?.getLogicValue() ?? "x";
+    const k = this.inputPins[1]?.getLogicValue() ?? "x";
+    const clk = this.inputPins[2]?.getLogicValue() ?? "x";
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        // Unknown handling
+        if (j === "x" || k === "x" || this.q === "x") {
+          this.q = "x";
+        } else {
+          // I could never memorize this truth table for some reason
+          // So yes, I googled it. I'm not ashamed.
+          if (j === 0 && k === 0) {
+            // hold
+          } else if (j === 0 && k === 1) {
+            this.q = 0;
+          } else if (j === 1 && k === 0) {
+            this.q = 1;
+          } else {
+            // j === 1 && k === 1 => toggle
+            this.q = this.q === 1 ? 0 : 1;
+          }
+        }
+      }
+    }
+
+    this.prevClk = clk;
+
+    this.state = [this.q];
+    this.outputPins[0]?.setLogicValue(this.q);
+    return this.state;
+  }
+}
+
+
+//UP/DOWN`
+export class UpDownBCDCounter extends DigitalComponent {
+  private value: number = 0; // stored digit 0..9
+  private prevClk: LogicValue = 0;
+
+  evaluate(): LogicValue[] {
+    const clk = this.inputPins[0]?.getLogicValue() ?? "x";
+    const dir = this.inputPins[1]?.getLogicValue() ?? "x"; // 1=up,0=down
+    const reset = this.inputPins[2]?.getLogicValue() ?? 1; // simulate a floating pin here, not 'x'
+
+    // Active-low reset (async)
+    if (reset === 0) {
+      this.value = 0;
+      this.prevClk = clk;
+      return this.commitOutputs();
+    }
+
+    if (clk !== "x") {
+      const isRising = this.prevClk === 0 && clk === 1;
+
+      if (isRising) {
+        if (dir === "x") {
+          // Unknown direction => outputs unknown
+          this.state = ["x", "x", "x", "x"];
+          this.outputPins.forEach((p) => p?.setLogicValue("x"));
+          this.prevClk = clk;
+          return this.state;
+        }
+
+        if (dir === 1) {
+          this.value = (this.value + 1) % 10;
+        } else {
+          this.value = (this.value + 9) % 10; // using mod for a cleaner logic
+        }
+      }
+    }
+
+    this.prevClk = clk;
+    return this.commitOutputs();
+  }
+
+  private commitOutputs(): LogicValue[] {
+    const b0: LogicValue = (this.value & 1) ? 1 : 0;
+    const b1: LogicValue = (this.value & 2) ? 1 : 0;
+    const b2: LogicValue = (this.value & 4) ? 1 : 0;
+    const b3: LogicValue = (this.value & 8) ? 1 : 0;
+
+    this.state = [b0, b1, b2, b3];
+
+    this.outputPins[0]?.setLogicValue(b0);
+    this.outputPins[1]?.setLogicValue(b1);
+    this.outputPins[2]?.setLogicValue(b2);
+    this.outputPins[3]?.setLogicValue(b3);
+
     return this.state;
   }
 }

@@ -143,12 +143,12 @@ export function updateWiresForGroup(
     wires.forEach((wire) => {
       const fromPinId = wire.getFromPinId();
       const toPinId = wire.getToPinId();
-      if (fromPinId === pin.pinId) {
-        wire.set({ x1: point.x, y1: point.y });
-      }
-      if (toPinId === pin.pinId) {
-        wire.set({ x2: point.x, y2: point.y });
-      }
+      if (fromPinId !== pin.pinId && toPinId !== pin.pinId) return;
+
+      const endpoints = wire.getEndpoints();
+      const start = fromPinId === pin.pinId ? point : endpoints.start;
+      const end = toPinId === pin.pinId ? point : endpoints.end;
+      wire.updateOrthogonalPath(start, end);
     });
   });
 

@@ -266,6 +266,34 @@ export async function ingestSlideDeck(
   }
 }
 
+// Regular PDF ingestion (books/notes)
+export async function ingestPdfDocument(
+  file: File
+): Promise<Record<string, any>> {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await axios.post(`${BASE_SERVER_URL}/rag/ingest`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+
+    if (response.data) {
+      return response.data as Record<string, any>;
+    }
+
+    throw new Error("Invalid response format from PDF ingestion endpoint");
+  } catch (error) {
+    throw new Error(
+      `Failed to ingest PDF document: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
 export async function autoGradeAssignmentSubmission(
   input: AutoGradeSubmissionInput
 ): Promise<AutoGradeSubmissionResult> {

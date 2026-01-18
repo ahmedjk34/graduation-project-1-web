@@ -1,6 +1,7 @@
 "use server";
 import { createAnonClient } from "@/lib/supabase/server";
 import type { Course, Profile } from "@/types";
+import type { AdminAiManagementData } from "@/types/serviceTypes";
 
 export async function getAdminCoursesData(): Promise<Course[]> {
   const supabase = await createAnonClient();
@@ -76,6 +77,32 @@ export async function getAdminAnalyticsData() {
   }
 
   return data;
+}
+
+export async function getAdminAiManagementData(
+  options: { unknownPage?: number; unknownPageSize?: number } = {}
+): Promise<AdminAiManagementData> {
+  const supabase = await createAnonClient();
+
+  const page =
+    typeof options.unknownPage === "number" && options.unknownPage > 0
+      ? Math.floor(options.unknownPage)
+      : 1;
+  const pageSize =
+    typeof options.unknownPageSize === "number" && options.unknownPageSize > 0
+      ? Math.floor(options.unknownPageSize)
+      : 10;
+
+  const { data, error } = await supabase.rpc("get_admin_ai_management", {
+    p_unknown_page: page,
+    p_unknown_page_size: pageSize,
+  });
+
+  if (error) {
+    throw new Error("Error fetching admin AI management data: " + error.message);
+  }
+
+  return data as AdminAiManagementData;
 }
 
 // POST FUNCTIONS

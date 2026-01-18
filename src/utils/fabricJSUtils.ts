@@ -12,26 +12,46 @@ import {
   LEDIndicator,
   VCC,
   GND,
+  NAndGate,
+  NORGate,
+  Buffer,
+  XORGate,
+  XNORGate,
+  DFlipFlop,
+  TFlipFlop,
+  JKFlipFlop,
+  UpDownBCDCounter,
 } from "@/simulator/digital/typeClasses";
-import { Canvas, Group, Rect, Text, Textbox } from "fabric";
+import { WirePoint } from "@/simulator/shared/wireRouting";
+import { Canvas, Group, FabricObject } from "fabric";
+import * as fabric from "fabric";
+
+const COMPONENT_SIZE = {
+  width: 100,
+  height: 100,
+};
 
 export function initializeFabricCanvas(
   htmlCanvasElement: HTMLCanvasElement,
   width: number,
   height: number,
-  backgroundColor: string = "#ffffff"
+  backgroundColor: string = "#ffffff",
 ): Canvas {
   const fabricCanvas = new Canvas(htmlCanvasElement, {
     width,
     height,
     backgroundColor,
+    perPixelTargetFind: false,
+    preserveObjectStacking: true,
+    selection: true,
+    targetFindTolerance: 8, //this took SO LONG TO FIND, makes it easier to select thin objects like wires
   });
   return fabricCanvas;
 }
 
 export function deleteActiveObjectsFromCanvas(
   event: KeyboardEvent,
-  canvas: Canvas | null
+  canvas: Canvas | null,
 ) {
   if (!canvas) return;
   if (event.key === "Delete" || event.key === "Backspace") {
@@ -44,6 +64,33 @@ export function deleteActiveObjectsFromCanvas(
       canvas.requestRenderAll();
     }
   }
+}
+
+export function rotateActiveObjects(
+  event: KeyboardEvent,
+  canvas: Canvas | null,
+  options?: {
+    angle?: number;
+    onRotate?: (object: FabricObject) => void;
+  },
+): boolean {
+  if (!canvas) return false;
+  if (event.key.toLowerCase() !== "r") return false;
+  const activeObjects = canvas.getActiveObjects();
+  if (!activeObjects.length) return false;
+
+  event.preventDefault();
+  const angleDelta = options?.angle ?? 90;
+
+  activeObjects.forEach((obj) => {
+    const nextAngle = ((obj.angle ?? 0) + angleDelta) % 360;
+    obj.rotate(nextAngle);
+    obj.setCoords();
+    options?.onRotate?.(obj);
+  });
+
+  canvas.requestRenderAll();
+  return true;
 }
 
 // These functions might change, but I will try to match them to the idea in mind.
@@ -61,13 +108,15 @@ function createPins(count: number, type: "input" | "output"): Pin[] {
         stroke: "#333333",
         strokeWidth: 2,
         selectable: false,
-      })
+      }),
     );
   }
   return pins;
 }
 
-export function createComponent(component: ComponentGenericInfo): Group {
+export async function createComponent(
+  component: ComponentGenericInfo,
+): Promise<Group> {
   const { key, displayName, inputs, outputs } = component;
 
   // Create input and output pins
@@ -78,13 +127,13 @@ export function createComponent(component: ComponentGenericInfo): Group {
 
   // Switch based on the key to create the correct component type
   switch (key) {
-    // Basic Gates
+    // Combinational Logic
     case "NOTGate":
       digitalComponent = new NotGate(
         displayName,
         inputPins,
         outputPins,
-        "Basic Gates"
+        "Combinational Logic",
       );
       break;
     case "ANDGate2Input":
@@ -92,7 +141,7 @@ export function createComponent(component: ComponentGenericInfo): Group {
         displayName,
         inputPins,
         outputPins,
-        "Basic Gates"
+        "Combinational Logic",
       );
       break;
     case "ORGate2Input":
@@ -100,17 +149,57 @@ export function createComponent(component: ComponentGenericInfo): Group {
         displayName,
         inputPins,
         outputPins,
-        "Basic Gates"
+        "Combinational Logic",
+      );
+      break;
+    case "NANDGate2Input":
+      digitalComponent = new NAndGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+      break;
+    case "NORGate2Input":
+      digitalComponent = new NORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+      break;
+    case "XORGate2Input":
+      digitalComponent = new XORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+      break;
+    case "XNORGate2Input":
+      digitalComponent = new XNORGate(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
+      );
+      break;
+    case "Buffer":
+      digitalComponent = new Buffer(
+        displayName,
+        inputPins,
+        outputPins,
+        "Combinational Logic",
       );
       break;
 
-    // Inputs
+    // Sources
     case "ToggleSwitch":
       digitalComponent = new ToggleSwitch(
         displayName,
         inputPins,
         outputPins,
-        "Inputs"
+        "Sources",
       );
       break;
     case "PushButton":
@@ -118,7 +207,7 @@ export function createComponent(component: ComponentGenericInfo): Group {
         displayName,
         inputPins,
         outputPins,
-        "Inputs"
+        "Sources",
       );
       break;
     case "Clock":
@@ -126,8 +215,14 @@ export function createComponent(component: ComponentGenericInfo): Group {
         displayName,
         inputPins,
         outputPins,
-        "Inputs"
+        "Sources",
       );
+      break;
+    case "VCC":
+      digitalComponent = new VCC(displayName, inputPins, outputPins, "Sources");
+      break;
+    case "GND":
+      digitalComponent = new GND(displayName, inputPins, outputPins, "Sources");
       break;
 
     // Outputs & Probes
@@ -136,25 +231,41 @@ export function createComponent(component: ComponentGenericInfo): Group {
         displayName,
         inputPins,
         outputPins,
-        "Outputs & Probes"
+        "Outputs & Probes",
       );
       break;
 
-    // Constants & Power
-    case "VCC":
-      digitalComponent = new VCC(
+    // Sequential Logic
+    case "DFlipFlop":
+      digitalComponent = new DFlipFlop(
         displayName,
         inputPins,
         outputPins,
-        "Constants & Power"
+        "Sequential Logic",
       );
       break;
-    case "GND":
-      digitalComponent = new GND(
+    case "TFlipFlop":
+      digitalComponent = new TFlipFlop(
         displayName,
         inputPins,
         outputPins,
-        "Constants & Power"
+        "Sequential Logic",
+      );
+      break;
+    case "JKFlipFlop":
+      digitalComponent = new JKFlipFlop(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic",
+      );
+      break;
+    case "UpDownBCDCounter":
+      digitalComponent = new UpDownBCDCounter(
+        displayName,
+        inputPins,
+        outputPins,
+        "Sequential Logic",
       );
       break;
 
@@ -164,32 +275,84 @@ export function createComponent(component: ComponentGenericInfo): Group {
         displayName,
         inputPins,
         outputPins,
-        "Unknown"
+        "Unknown",
       );
       break;
   }
 
   // Create and return the visual representation
-  return digitalComponent.createVisualRepresentation();
+  return digitalComponent.createVisualRepresentation(
+    COMPONENT_SIZE.width,
+    COMPONENT_SIZE.height,
+    COMPONENT_SIZE.width,
+    COMPONENT_SIZE.height,
+    "#f0f0f0",
+    "#333333",
+    key,
+  );
 }
 
 export function createWire(x1: number, y1: number): Wire {
   // Start with a point, then extend it as mouse moves
-  return new Wire([x1, y1, x1, y1]);
+  return new Wire([
+    { x: x1, y: y1 },
+    { x: x1, y: y1 },
+  ]);
 }
 
 //helpers:
 
+//Okay this was kind of annoying
+//I wanted a way to 'snap' the wire to the correct end of the pin
+// So for input pins, the wire should connect to the left side (or the closest point to the left)
+// And for output pins, the wire should connect to the right side (or the closest point to the right)
+// So, I had to get the absolute cords of the pins line endpoints, then decide which one to use based on the pin type and position
+
+// After A LOT of fiddling around, I created this algorithm.
+// 1. Get absolute endpoints of pin
+// 2A. If pin is inside a group:
+//     choose the endpoint farther from the group's center
+// 2B. Else:
+//     if input pin → choose leftmost endpoint
+//     if output pin → choose rightmost endpoint
+// 3 Return chosen point
+
 export function getPinWireStartingPoint(pin: Pin) {
-  //kept fiddling around until i found an object on line called oCoords, was going to pass it directly, but turns out it has it's own function!
-  //for an input line, they are on the left, we want ml x,y cords [middle left]
-  //for an output line, they are on the right, we want mr x,y cords [middle right]
-  //if you click on an object, you'd see how ml and mr are shown, and they are what we want
-  //minus or plus 10 pixels, bcz the the borders of the resize box are a little outside the actual object
-  const coords = pin.calcOCoords();
-  if (pin.pinType === "input") {
-    return { x: coords.ml.x + 10, y: coords.ml.y };
-  } else {
-    return { x: coords.mr.x - 10, y: coords.mr.y };
+  const { a, b } = getPinLineEndpoints(pin);
+  const group = pin.group as Group | undefined;
+  if (group?.getCenterPoint) {
+    const center = group.getCenterPoint();
+    const distA = (a.x - center.x) ** 2 + (a.y - center.y) ** 2;
+    const distB = (b.x - center.x) ** 2 + (b.y - center.y) ** 2;
+    return distA >= distB ? a : b;
   }
+
+  if (pin.pinType === "input") {
+    return a.x <= b.x ? a : b;
+  }
+  return a.x >= b.x ? a : b;
+}
+
+// When fabric js stores line endpoints, they would be relative to itself, not the actual canvas (aka usually start at 0,0 and finish at x,y)
+// SO this is a helper to get the actual canvas coordinates of the line endpoints
+// My old oCords approach would get the bounding box coords, which is not accurate for lines that are not horizontal/vertical
+// SO had to find something that would give me accurate results
+function getPinLineEndpoints(pin: Pin): { a: WirePoint; b: WirePoint } {
+  const linePoints = pin.calcLinePoints();
+  const matrix = pin.calcTransformMatrix();
+
+  // This method will calculate the actual absolute position
+  const pointA = fabric.util.transformPoint(
+    new fabric.Point(linePoints.x1, linePoints.y1),
+    matrix,
+  );
+  const pointB = fabric.util.transformPoint(
+    new fabric.Point(linePoints.x2, linePoints.y2),
+    matrix,
+  );
+
+  return {
+    a: { x: pointA.x, y: pointA.y },
+    b: { x: pointB.x, y: pointB.y },
+  };
 }
