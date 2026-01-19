@@ -1,5 +1,5 @@
 import { Group } from "fabric";
-import { ElectricalComponentInfo } from "./constants";
+import { ElectricalComponentInfo, COMPONENT_SIZE } from "./constants";
 import {
   VoltageSource,
   Ground,
@@ -115,13 +115,21 @@ export function createElectricalComponentInstance(
   }
 }
 
-export function createElectricalComponent(
+export async function createElectricalComponent(
   component: ElectricalComponentInfo
-): Group {
+): Promise<Group> {
   const electricalComponent = createElectricalComponentInstance(component);
 
   // Create and return the visual representation
-  const group = electricalComponent.createVisualRepresentation();
+  const group = await electricalComponent.createVisualRepresentation(
+    100,
+    100,
+    COMPONENT_SIZE.width,
+    COMPONENT_SIZE.height,
+    "#f0f0f0",
+    "#333333",
+    component.key // Pass componentKey for SVG loading
+  );
   (group as any).componentKey = component.key;
   (group as any).componentType = "electrical";
   (group as any).componentDisplayName = component.displayName;

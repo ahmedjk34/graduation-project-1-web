@@ -69,12 +69,12 @@ export default function ElectricalSideBar({ isOpen, onClose, canvas }: Component
     );
   }, [selectedCategory, searchTerm, allComponents]);
 
-  const addComponent = (component: ElectricalComponentInfo) => {
+  const addComponent = async (component: ElectricalComponentInfo) => {
     console.log("Adding component:", component);
     if (canvas) {
       try {
         console.log("Creating component...");
-        const componentToAdd = createElectricalComponent(component);
+        const componentToAdd = await createElectricalComponent(component);
         console.log("Component created, adding to canvas:", componentToAdd);
         canvas.add(componentToAdd);
         canvas.renderAll();

@@ -1,4 +1,10 @@
 import { Group, Rect, FabricText, Circle, classRegistry } from "fabric";
+import {
+  positionTwoConnectionPoints,
+  positionTransistorConnectionPoints,
+} from "./wireUtils";
+import { loadSVGBodyOrFallback } from "@/simulator/shared/svgLoader";
+import { ELECTRICAL_COMPONENT_SVG_PATHS, COMPONENT_SIZE } from "./constants";
 
 // This is a bit like a pin, but it's more geared towards being an actual node itself sometimes
 export class ConnectionPoint extends Circle {
@@ -132,30 +138,26 @@ export abstract class ElectricalComponent extends Rect {
     return nodes;
   }
 
-  createVisualRepresentation(
+  async createVisualRepresentation(
     x: number = 100,
     y: number = 100,
-    width: number = 80,
-    height: number = 60,
+    width: number = COMPONENT_SIZE.width,
+    height: number = COMPONENT_SIZE.height,
     bodyColor: string = "#f0f0f0",
-    borderColor: string = "#333333"
-  ): Group {
+    borderColor: string = "#333333",
+    componentKey?: string // Optional: for SVG loading
+  ): Promise<Group> {
     const connectionPointRadius = 6;
 
-    // Create main rectangle body
-    const body = new Rect({
-      left: 0,
-      top: 0,
+    // Load SVG body or fallback to Rect
+    const body = await loadSVGBodyOrFallback(
+      componentKey,
+      ELECTRICAL_COMPONENT_SVG_PATHS,
       width,
       height,
-      fill: bodyColor,
-      stroke: borderColor,
-      strokeWidth: 2,
-      rx: 4,
-      ry: 4,
-      originX: "left",
-      originY: "top",
-    });
+      bodyColor,
+      borderColor
+    );
 
     // Create display name text
     const label = new FabricText(this.displayName, {
@@ -168,21 +170,52 @@ export abstract class ElectricalComponent extends Rect {
       textAlign: "center",
     });
 
-    // Position connection points - similar to digital pin positioning
+    // Position connection points based on component type
     const connectionPointCount = this.connectionPoints.length;
     if (connectionPointCount > 0) {
-      const spacing = height / (connectionPointCount + 1);
-      this.connectionPoints.forEach((cp, index) => {
-        const cpY = spacing * (index + 1);
-        cp.set({
-          left: width / 2, // All on the right side for now (can be left/right based on component type)
-          top: cpY,
+      // Check if this is a transistor => special 3-point positioning
+      const isTransistor = this.constructor.name.includes("BJT") || this.constructor.name.includes("MOSFET") || this.constructor.name.includes("FET");
+      
+      if (isTransistor && connectionPointCount === 3) {
+        positionTransistorConnectionPoints(
+          this.connectionPoints,
+          width,
+          height,
+          connectionPointRadius
+        );
+      } else if (connectionPointCount === 2) {
+        // Default: 2-connection components (LM + RM)
+        positionTwoConnectionPoints(
+          this.connectionPoints,
+          width,
+          height,
+          connectionPointRadius
+        );
+      } else if (connectionPointCount === 1) {
+        // Single connection point (e.g., Ground) - top middle
+        this.connectionPoints[0].set({
+          left: width / 2,
+          top: 0,
           radius: connectionPointRadius,
           originX: "center",
           originY: "center",
         });
-        cp.connectionIndex = index;
-      });
+        this.connectionPoints[0].connectionIndex = 0;
+      } else {
+        // Fallback: stacked connection points
+        const spacing = height / (connectionPointCount + 1);
+        this.connectionPoints.forEach((cp, index) => {
+          const cpY = spacing * (index + 1);
+          cp.set({
+            left: width / 2,
+            top: cpY,
+            radius: connectionPointRadius,
+            originX: "center",
+            originY: "center",
+          });
+          cp.connectionIndex = index;
+        });
+      }
     }
 
     // Create group with all elements
