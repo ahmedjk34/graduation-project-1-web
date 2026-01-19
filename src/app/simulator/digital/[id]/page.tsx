@@ -10,7 +10,7 @@ import {
   rotateActiveObjects,
 } from "@/utils/fabricJSUtils";
 import { setupCanvas } from "@/simulator/shared/canvasSetup";
-import { importCanvasData } from "@/simulator/shared/canvasSerialization";
+import { importCanvasData, exportCanvasData } from "@/simulator/shared/canvasSerialization";
 import {
   exportCanvasAsJson,
   saveCircuitToDB,
@@ -178,6 +178,24 @@ function Page({ params }: PageProps) {
       console.error("Failed to save circuit:", error);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!canvas || !circuit) return;
+    try {
+      const circuitData = exportCanvasData(canvas, "digital");
+      const templateName = `${circuitName || "Untitled"} Template`;
+
+      await axios.post("/api/simulator/templates", {
+        name: templateName,
+        circuit_data: circuitData,
+        type: "digital",
+        is_public: true,
+      });
+
+    } catch (error) {
+      console.error("Failed to save template:", error);
     }
   };
 
@@ -498,6 +516,13 @@ function Page({ params }: PageProps) {
             disabled={!canvas || isSaving}
           >
             {isSaving ? "Saving..." : "Save"}
+          </button>
+          <button
+            className={styles.headerButton}
+            onClick={handleSaveAsTemplate}
+            disabled={!canvas}
+          >
+            Save as Template
           </button>
           <button
             className={`${styles.headerButton} ${styles.headerButtonPrimary}`}
