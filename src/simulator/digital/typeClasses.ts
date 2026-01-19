@@ -891,8 +891,11 @@ export class DFlipFlop extends DigitalComponent {
 
     this.prevClk = clk;
 
-    this.state = [this.q];
+    const qBar: LogicValue = this.q === "x" ? "x" : (this.q === 1 ? 0 : 1);
+   
+    this.state = [this.q, qBar];
     this.outputPins[0]?.setLogicValue(this.q);
+    this.outputPins[1]?.setLogicValue(qBar);
     return this.state;
   }
 }
@@ -938,8 +941,11 @@ export class TFlipFlop extends DigitalComponent {
 
     this.prevClk = clk;
 
-    this.state = [this.q];
+    const qBar: LogicValue = this.q === "x" ? "x" : (this.q === 1 ? 0 : 1);
+    
+    this.state = [this.q, qBar];
     this.outputPins[0]?.setLogicValue(this.q);
+    this.outputPins[1]?.setLogicValue(qBar);
     return this.state;
   }
 }
@@ -998,8 +1004,11 @@ export class JKFlipFlop extends DigitalComponent {
 
     this.prevClk = clk;
 
-    this.state = [this.q];
+    const qBar: LogicValue = this.q === "x" ? "x" : (this.q === 1 ? 0 : 1);
+   
+    this.state = [this.q, qBar];
     this.outputPins[0]?.setLogicValue(this.q);
+    this.outputPins[1]?.setLogicValue(qBar);
     return this.state;
   }
 }
@@ -1029,9 +1038,9 @@ export class UpDownBCDCounter extends DigitalComponent {
   }
 
   evaluate(): LogicValue[] {
-    const clk = this.inputPins[0]?.getLogicValue() ?? "x";
-    const dir = this.inputPins[1]?.getLogicValue() ?? "x"; // 1=up,0=down
-    const reset = this.inputPins[2]?.getLogicValue() ?? 1; // simulate a floating pin here, not 'x'
+    const dir = this.inputPins[0]?.getLogicValue() ?? "x"; // 1=up,0=down
+    const reset = this.inputPins[1]?.getLogicValue() ?? 1; // simulate a floating pin here, not 'x'
+    const clk = this.inputPins[2]?.getLogicValue() ?? "x";
 
     // Active-low reset (async)
     if (reset === 0) {

@@ -109,19 +109,19 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
       key: "DFlipFlop",
       displayName: "D Flip-Flop",
       inputs: 2,
-      outputs: 1,
+      outputs: 2,
     },
     {
       key: "TFlipFlop",
       displayName: "T Flip-Flop",
       inputs: 2,
-      outputs: 1,
+      outputs: 2,
     },
     {
       key: "JKFlipFlop",
       displayName: "JK Flip-Flop",
       inputs: 3,
-      outputs: 1,
+      outputs: 2,
     },
     {
       key: "UpDownBCDCounter",
