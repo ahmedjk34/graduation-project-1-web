@@ -115,7 +115,7 @@ export function logicToColor(value: LogicValue): string {
     case 0:
       return "#f85149"; // red
     default:
-      return "#8b949e"; // gray
+      return "#000000"; // black
   }
 }
 

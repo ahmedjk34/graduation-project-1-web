@@ -18,8 +18,8 @@ export class ElectricalWire extends Polyline {
 
   constructor(points: WirePoint[], options?: any) {
     super(points, {
-      stroke: "#8b949e",
-      strokeWidth: 2,
+      stroke: "#000000",
+      strokeWidth: 3,
       strokeLineCap: "round",
       strokeLineJoin: "round",
       fill: "transparent",
@@ -143,13 +143,24 @@ export function createElectricalWire(x1: number, y1: number): ElectricalWire {
 }
 
 // Helper to get connection point position (similar to getPinWireStartingPoint)
+// Returns the center of the connection point circle for accurate wire connections
 export function getConnectionPointPosition(connectionPoint: ConnectionPoint): {
   x: number;
   y: number;
 } {
+  // Connection points are circles with originX/originY set to "center"
+  // Get the actual center coordinates accounting for group transforms
   const coords = connectionPoint.calcOCoords();
-  // Connection points are circles, use center point
-  return { x: coords.mt?.x || 0, y: coords.mt?.y || 0 };
+  
+  // Calculate the center from the bounding box coordinates
+  // Since origin is center, the center is at the midpoint of the bounding box
+  const centerX = ((coords.tl?.x ?? 0) + (coords.br?.x ?? 0)) / 2;
+  const centerY = ((coords.tl?.y ?? 0) + (coords.br?.y ?? 0)) / 2;
+  
+  return {
+    x: centerX,
+    y: centerY,
+  };
 }
 
 classRegistry.setClass(ElectricalWire);

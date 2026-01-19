@@ -19,8 +19,8 @@ export class ConnectionPoint extends Circle {
       top: y,
       radius: 6,
       fill: "#4CAF50",
-      stroke: "#2E7D32",
-      strokeWidth: 2,
+      stroke: "#000000",
+      strokeWidth: 3,
       selectable: false,
       evented: true, // Allow clicking for wire connections
       ...options,

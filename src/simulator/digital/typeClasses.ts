@@ -19,8 +19,8 @@ export class Wire extends Polyline {
 
   constructor(points: WirePoint[], options?: any) {
     super(points, {
-      stroke: "#8b949e", // Default gray (unknown state)
-      strokeWidth: 2,
+      stroke: "#000000", // Black
+      strokeWidth: 3,
       strokeLineCap: "round",
       strokeLineJoin: "round",
       fill: "transparent",
@@ -437,8 +437,8 @@ export abstract class DigitalComponent extends Rect {
           y1: pinY,
           x2: 0,
           y2: pinY,
-          stroke: "#333333",
-          strokeWidth: 2,
+          stroke: "#000000",
+          strokeWidth: 3,
           strokeLineCap: "round",
           strokeUniform: true,
           selectable: false,
@@ -461,8 +461,8 @@ export abstract class DigitalComponent extends Rect {
           y1: pinY,
           x2: width + pinLength,
           y2: pinY,
-          stroke: "#333333",
-          strokeWidth: 2,
+          stroke: "#000000",
+          strokeWidth: 3,
           strokeLineCap: "round",
           strokeUniform: true,
           selectable: false,

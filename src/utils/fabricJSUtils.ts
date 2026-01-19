@@ -295,17 +295,24 @@ export function createWire(x1: number, y1: number): Wire {
 export function getPinWireStartingPoint(pin: Pin) {
   const { a, b } = getPinLineEndpoints(pin);
   const group = pin.group as Group | undefined;
+  
+  // Determine which endpoint is at the component edge (where wire should connect)
+  let endpoint: WirePoint;
   if (group?.getCenterPoint) {
     const center = group.getCenterPoint();
     const distA = (a.x - center.x) ** 2 + (a.y - center.y) ** 2;
     const distB = (b.x - center.x) ** 2 + (b.y - center.y) ** 2;
-    return distA >= distB ? a : b;
+    endpoint = distA >= distB ? a : b;
+  } else if (pin.pinType === "input") {
+    endpoint = a.x <= b.x ? a : b; // Leftmost endpoint for input pins
+  } else {
+    endpoint = a.x >= b.x ? a : b; // Rightmost endpoint for output pins
   }
-
-  if (pin.pinType === "input") {
-    return a.x <= b.x ? a : b;
-  }
-  return a.x >= b.x ? a : b;
+  
+  // Return the endpoint - this is already the center of the pin line
+  // since pins are drawn as horizontal/vertical lines and Fabric.js
+  // uses the line coordinates directly (strokeWidth extends symmetrically)
+  return endpoint;
 }
 
 // When fabric js stores line endpoints, they would be relative to itself, not the actual canvas (aka usually start at 0,0 and finish at x,y)
