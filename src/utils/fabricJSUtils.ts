@@ -27,8 +27,8 @@ import { Canvas, Group, FabricObject } from "fabric";
 import * as fabric from "fabric";
 
 const COMPONENT_SIZE = {
-  width: 100,
-  height: 100,
+  width: 125,
+  height: 125,
 };
 
 export function initializeFabricCanvas(
