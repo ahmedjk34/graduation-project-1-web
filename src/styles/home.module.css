@@ -169,6 +169,9 @@
 .simulatorMockup {
   position: relative;
   perspective: 1000px;
+  text-decoration: none;
+  display: block;
+  cursor: pointer;
 }
 
 .simulatorContainer {
