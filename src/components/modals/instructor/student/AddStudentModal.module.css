@@ -107,14 +107,18 @@
   transition: all 0.2s;
 }
 
-.resultItem:hover {
-  background-color: var(--muted);
+.resultItem:hover:not(.resultItemSelected) {
+  background-color: color-mix(in srgb, var(--secondary) 30%, transparent);
   border-color: var(--primary);
 }
 
 .resultItemSelected {
   background-color: color-mix(in srgb, var(--primary) 10%, transparent);
   border-color: var(--primary);
+}
+
+.resultItemSelected:hover {
+  background-color: color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .resultAvatar {

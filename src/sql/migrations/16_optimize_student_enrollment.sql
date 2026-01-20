@@ -60,6 +60,8 @@ DECLARE
   v_course_instructor_id UUID;
   v_student_role TEXT;
   v_existing_enrollment_id UUID;
+  v_enrollment_id UUID;
+  v_enrolled_at TIMESTAMPTZ;
 BEGIN
   -- Single query: Get course instructor_id AND verify course exists
   SELECT c.instructor_id INTO v_course_instructor_id
@@ -98,10 +100,13 @@ BEGIN
   END IF;
   
   -- Insert and return
-  RETURN QUERY
   INSERT INTO public.course_enrollments (course_id, student_id, progress)
   VALUES (p_course_id, p_student_id, 0)
-  RETURNING id AS enrollment_id, enrolled_at;
+  RETURNING course_enrollments.id, course_enrollments.enrolled_at
+  INTO v_enrollment_id, v_enrolled_at;
+  
+  RETURN QUERY
+  SELECT v_enrollment_id AS enrollment_id, v_enrolled_at;
 END;
 $$;
 
@@ -156,8 +161,7 @@ RETURNS TABLE (
   full_name TEXT,
   email TEXT,
   avatar_url TEXT,
-  role TEXT,
-  is_enrolled BOOLEAN
+  role TEXT
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -189,12 +193,7 @@ BEGIN
     p.full_name,
     p.email,
     p.avatar_url,
-    p.role,
-    EXISTS(
-      SELECT 1 FROM public.course_enrollments ce
-      WHERE ce.course_id = p_course_id
-        AND ce.student_id = p.id
-    ) AS is_enrolled
+    p.role::TEXT
   FROM public.profiles p
   WHERE p.role = 'student'
     AND (
