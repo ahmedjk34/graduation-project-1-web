@@ -26,7 +26,7 @@ export default function Home() {
             </p>
 
             <div className={styles.heroButtons}>
-              <Link href="/authentication" className={styles.primaryButton}>
+              <Link href="/simulator" className={styles.primaryButton}>
                 LAUNCH WORKBENCH
               </Link>
               <a href="#ecosystem" className={styles.secondaryButton}>
@@ -36,7 +36,7 @@ export default function Home() {
           </div>
 
           {/* Simulator Mockup */}
-          <div className={styles.simulatorMockup}>
+          <Link href="/simulator" className={styles.simulatorMockup}>
             <div className={styles.simulatorContainer}>
               <div className={styles.simulatorHeader}>
                 <div
@@ -57,7 +57,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-          </div>
+          </Link>
         </div>
       </section>
 
@@ -78,7 +78,7 @@ export default function Home() {
               digital and electrical circuits, visualize voltages and currents
               in real-time, and export to professional tools.
             </p>
-            <Link href="/authentication" className={styles.featureLink}>
+            <Link href="/simulator" className={styles.featureLink}>
               OPEN SIMULATOR →
             </Link>
           </div>
@@ -183,8 +183,8 @@ export default function Home() {
       {/* CTA Section */}
       <section className={styles.ctaSection}>
         <h2 className={styles.ctaTitle}>Ready to start building?</h2>
-        <Link href="/authentication" className={styles.ctaButton}>
-          LAUNCH CIRCUITAI
+        <Link href="/simulator" className={styles.ctaButton}>
+          LAUNCH SIMULATOR
         </Link>
       </section>
     </div>

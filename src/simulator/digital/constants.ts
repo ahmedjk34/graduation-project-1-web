@@ -19,6 +19,11 @@ export const COMPONENT_SVG_PATHS: Record<string, string> = {
   TFlipFlop: "/images/simulator/digital/tflipflop.svg",
   JKFlipFlop: "/images/simulator/digital/jkflipflop.svg",
   UpDownBCDCounter: "/images/simulator/digital/updownbcdcounter.svg",
+  ToggleSwitch: "/images/simulator/digital/switch.svg",
+  PushButton: "/images/simulator/digital/button.svg",
+  Clock: "/images/simulator/digital/clk.svg",
+  VCC: "/images/simulator/digital/vcc.svg",
+  GND: "/images/simulator/digital/gnd.svg",
 };
 
 export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
@@ -109,19 +114,19 @@ export const COMPONENTS_MAP: Record<string, ComponentGenericInfo[]> = {
       key: "DFlipFlop",
       displayName: "D Flip-Flop",
       inputs: 2,
-      outputs: 1,
+      outputs: 2,
     },
     {
       key: "TFlipFlop",
       displayName: "T Flip-Flop",
       inputs: 2,
-      outputs: 1,
+      outputs: 2,
     },
     {
       key: "JKFlipFlop",
       displayName: "JK Flip-Flop",
       inputs: 3,
-      outputs: 1,
+      outputs: 2,
     },
     {
       key: "UpDownBCDCounter",

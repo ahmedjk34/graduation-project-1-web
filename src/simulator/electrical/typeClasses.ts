@@ -1,10 +1,18 @@
-import { Group, Rect, FabricText, Circle } from "fabric";
+import { Group, Rect, FabricText, Circle, classRegistry } from "fabric";
+import {
+  positionTwoConnectionPoints,
+  positionTransistorConnectionPoints,
+} from "./wireUtils";
+import { loadSVGBodyOrFallback } from "@/simulator/shared/svgLoader";
+import { ELECTRICAL_COMPONENT_SVG_PATHS, COMPONENT_SIZE } from "./constants";
 
 // This is a bit like a pin, but it's more geared towards being an actual node itself sometimes
 export class ConnectionPoint extends Circle {
+  static type = "ConnectionPoint";
   isConnectionPoint: boolean = true;
   nodeId: number | null = null; // The node number this connects to (0, 1, 2, etc.)
   connectionId: string = ""; // Unique ID for this connection point on the component
+  connectionIndex: number = 0;
 
   constructor(
     x: number,
@@ -17,8 +25,8 @@ export class ConnectionPoint extends Circle {
       top: y,
       radius: 6,
       fill: "#4CAF50",
-      stroke: "#2E7D32",
-      strokeWidth: 2,
+      stroke: "#000000",
+      strokeWidth: 3,
       selectable: false,
       evented: true, // Allow clicking for wire connections
       ...options,
@@ -26,6 +34,7 @@ export class ConnectionPoint extends Circle {
     this.isConnectionPoint = true;
     this.nodeId = nodeId;
     this.connectionId = crypto.randomUUID();
+    this.type = ConnectionPoint.type;
   }
 
   setNodeId(nodeId: number) {
@@ -34,6 +43,39 @@ export class ConnectionPoint extends Circle {
 
   getNodeId(): number | null {
     return this.nodeId;
+  }
+
+  toObject(propertiesToInclude?: any[]): any {
+    return {
+      ...super.toObject([
+        ...(propertiesToInclude || []),
+        "connectionId" as any,
+        "nodeId" as any,
+        "connectionIndex" as any,
+        "isConnectionPoint" as any,
+      ]),
+      connectionId: this.connectionId,
+      nodeId: this.nodeId,
+      connectionIndex: this.connectionIndex,
+      isConnectionPoint: this.isConnectionPoint,
+    };
+  }
+
+  static fromObject(object: any): Promise<ConnectionPoint> {
+    const point = new ConnectionPoint(
+      object.left ?? 0,
+      object.top ?? 0,
+      object.nodeId ?? null,
+      object
+    );
+    point.connectionId = object.connectionId ?? point.connectionId;
+    point.nodeId = object.nodeId ?? point.nodeId;
+    point.connectionIndex =
+      typeof object.connectionIndex === "number"
+        ? object.connectionIndex
+        : point.connectionIndex;
+    point.isConnectionPoint = true;
+    return Promise.resolve(point);
   }
 }
 
@@ -45,6 +87,13 @@ export abstract class ElectricalComponent extends Rect {
 
   fromNode: number = -1; // Node number for 'from' connection
   toNode: number = -1; // Node number for 'to' connection (0 for ground)
+
+  // Static registry to map component classes to their keys
+  private static componentKeyRegistry = new Map<any, string>();
+
+  static registerComponentKey(componentClass: any, key: string): void {
+    ElectricalComponent.componentKeyRegistry.set(componentClass, key);
+  }
 
   constructor(
     displayName: string,
@@ -65,6 +114,18 @@ export abstract class ElectricalComponent extends Rect {
   // Yes it does not directly change a state, but it's used to get data needed for state change and then we push to py backend
   abstract extractData(): any;
 
+  // Serialization methods
+  getComponentKey(): string {
+    const key = ElectricalComponent.componentKeyRegistry.get(this.constructor as typeof ElectricalComponent);
+    if (!key) {
+      throw new Error(`Component key not registered for ${this.constructor.name}`);
+    }
+    return key;
+  }
+
+  abstract serializeState(): Record<string, any>;
+  abstract deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void;
+
   // This function was actually implemented after I did some spaghetti 10 if statements LMAO.
   // Sometimes really gotta think. sometimes
   getNodes(): number[] {
@@ -77,30 +138,26 @@ export abstract class ElectricalComponent extends Rect {
     return nodes;
   }
 
-  createVisualRepresentation(
+  async createVisualRepresentation(
     x: number = 100,
     y: number = 100,
-    width: number = 80,
-    height: number = 60,
+    width: number = COMPONENT_SIZE.width,
+    height: number = COMPONENT_SIZE.height,
     bodyColor: string = "#f0f0f0",
-    borderColor: string = "#333333"
-  ): Group {
+    borderColor: string = "#333333",
+    componentKey?: string // Optional: for SVG loading
+  ): Promise<Group> {
     const connectionPointRadius = 6;
 
-    // Create main rectangle body
-    const body = new Rect({
-      left: 0,
-      top: 0,
+    // Load SVG body or fallback to Rect
+    const body = await loadSVGBodyOrFallback(
+      componentKey,
+      ELECTRICAL_COMPONENT_SVG_PATHS,
       width,
       height,
-      fill: bodyColor,
-      stroke: borderColor,
-      strokeWidth: 2,
-      rx: 4,
-      ry: 4,
-      originX: "left",
-      originY: "top",
-    });
+      bodyColor,
+      borderColor
+    );
 
     // Create display name text
     const label = new FabricText(this.displayName, {
@@ -113,20 +170,52 @@ export abstract class ElectricalComponent extends Rect {
       textAlign: "center",
     });
 
-    // Position connection points - similar to digital pin positioning
+    // Position connection points based on component type
     const connectionPointCount = this.connectionPoints.length;
     if (connectionPointCount > 0) {
-      const spacing = height / (connectionPointCount + 1);
-      this.connectionPoints.forEach((cp, index) => {
-        const cpY = spacing * (index + 1);
-        cp.set({
-          left: width / 2, // All on the right side for now (can be left/right based on component type)
-          top: cpY,
+      // Check if this is a transistor => special 3-point positioning
+      const isTransistor = this.constructor.name.includes("BJT") || this.constructor.name.includes("MOSFET") || this.constructor.name.includes("FET");
+      
+      if (isTransistor && connectionPointCount === 3) {
+        positionTransistorConnectionPoints(
+          this.connectionPoints,
+          width,
+          height,
+          connectionPointRadius
+        );
+      } else if (connectionPointCount === 2) {
+        // Default: 2-connection components (LM + RM)
+        positionTwoConnectionPoints(
+          this.connectionPoints,
+          width,
+          height,
+          connectionPointRadius
+        );
+      } else if (connectionPointCount === 1) {
+        // Single connection point (e.g., Ground) - top middle
+        this.connectionPoints[0].set({
+          left: width / 2,
+          top: 0,
           radius: connectionPointRadius,
           originX: "center",
           originY: "center",
         });
-      });
+        this.connectionPoints[0].connectionIndex = 0;
+      } else {
+        // Fallback: stacked connection points
+        const spacing = height / (connectionPointCount + 1);
+        this.connectionPoints.forEach((cp, index) => {
+          const cpY = spacing * (index + 1);
+          cp.set({
+            left: width / 2,
+            top: cpY,
+            radius: connectionPointRadius,
+            originX: "center",
+            originY: "center",
+          });
+          cp.connectionIndex = index;
+        });
+      }
     }
 
     // Create group with all elements
@@ -173,6 +262,30 @@ export class VoltageSource extends ElectricalComponent {
     this.voltage = voltage;
   }
 
+  serializeState(): Record<string, any> {
+    return {
+      name: this.name,
+      fromNode: this.fromNode,
+      toNode: this.toNode,
+      voltage: this.voltage,
+    };
+  }
+
+  deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void {
+    if (typeof state.name === "string") {
+      this.name = state.name;
+    }
+    if (typeof state.fromNode === "number") {
+      this.fromNode = state.fromNode;
+    }
+    if (typeof state.toNode === "number") {
+      this.toNode = state.toNode;
+    }
+    if (typeof state.voltage === "number") {
+      this.voltage = state.voltage;
+    }
+  }
+
   extractData() {
     const fromNode = this.connectionPoints[0]?.nodeId ?? this.fromNode ?? 1;
     const toNode = this.connectionPoints[1]?.nodeId ?? this.toNode ?? 0;
@@ -205,6 +318,31 @@ export class Ground extends ElectricalComponent {
     this.connectionPoints[0].setNodeId(0);
   }
 
+  serializeState(): Record<string, any> {
+    return {
+      name: this.name,
+      fromNode: this.fromNode,
+      toNode: this.toNode,
+    };
+  }
+
+  deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void {
+    if (typeof state.name === "string") {
+      this.name = state.name;
+    }
+    if (typeof state.fromNode === "number") {
+      this.fromNode = state.fromNode;
+    }
+    if (typeof state.toNode === "number") {
+      this.toNode = state.toNode;
+    }
+    // Always ensure ground is node 0
+    if (connectionPoints[0]) {
+      connectionPoints[0].setNodeId(0);
+    }
+    this.toNode = 0;
+  }
+
   extractData() {
     // Ground doesn't need to be included in extraction, it's handled via node 0
     return null;
@@ -234,6 +372,30 @@ export class Resistor extends ElectricalComponent {
     });
 
     this.resistance = resistance;
+  }
+
+  serializeState(): Record<string, any> {
+    return {
+      name: this.name,
+      fromNode: this.fromNode,
+      toNode: this.toNode,
+      resistance: this.resistance,
+    };
+  }
+
+  deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void {
+    if (typeof state.name === "string") {
+      this.name = state.name;
+    }
+    if (typeof state.fromNode === "number") {
+      this.fromNode = state.fromNode;
+    }
+    if (typeof state.toNode === "number") {
+      this.toNode = state.toNode;
+    }
+    if (typeof state.resistance === "number") {
+      this.resistance = state.resistance;
+    }
   }
 
   extractData() {
@@ -272,6 +434,30 @@ export class Capacitor extends ElectricalComponent {
     this.capacitance = capacitance;
   }
 
+  serializeState(): Record<string, any> {
+    return {
+      name: this.name,
+      fromNode: this.fromNode,
+      toNode: this.toNode,
+      capacitance: this.capacitance,
+    };
+  }
+
+  deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void {
+    if (typeof state.name === "string") {
+      this.name = state.name;
+    }
+    if (typeof state.fromNode === "number") {
+      this.fromNode = state.fromNode;
+    }
+    if (typeof state.toNode === "number") {
+      this.toNode = state.toNode;
+    }
+    if (typeof state.capacitance === "number") {
+      this.capacitance = state.capacitance;
+    }
+  }
+
   extractData() {
     const fromNode = this.connectionPoints[0]?.nodeId ?? this.fromNode ?? 1;
     const toNode = this.connectionPoints[1]?.nodeId ?? this.toNode ?? 2;
@@ -307,6 +493,30 @@ export class Diode extends ElectricalComponent {
     });
 
     this.model = model;
+  }
+
+  serializeState(): Record<string, any> {
+    return {
+      name: this.name,
+      fromNode: this.fromNode,
+      toNode: this.toNode,
+      model: this.model,
+    };
+  }
+
+  deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void {
+    if (typeof state.name === "string") {
+      this.name = state.name;
+    }
+    if (typeof state.fromNode === "number") {
+      this.fromNode = state.fromNode;
+    }
+    if (typeof state.toNode === "number") {
+      this.toNode = state.toNode;
+    }
+    if (typeof state.model === "string") {
+      this.model = state.model;
+    }
   }
 
   extractData() {
@@ -347,6 +557,30 @@ export class BJT_NPN extends ElectricalComponent {
     this.model = model;
   }
 
+  serializeState(): Record<string, any> {
+    return {
+      name: this.name,
+      fromNode: this.fromNode,
+      toNode: this.toNode,
+      model: this.model,
+    };
+  }
+
+  deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void {
+    if (typeof state.name === "string") {
+      this.name = state.name;
+    }
+    if (typeof state.fromNode === "number") {
+      this.fromNode = state.fromNode;
+    }
+    if (typeof state.toNode === "number") {
+      this.toNode = state.toNode;
+    }
+    if (typeof state.model === "string") {
+      this.model = state.model;
+    }
+  }
+
   extractData() {
     const collector = this.connectionPoints[0]?.nodeId ?? 1;
     const base = this.connectionPoints[1]?.nodeId ?? 2;
@@ -361,3 +595,16 @@ export class BJT_NPN extends ElectricalComponent {
     };
   }
 }
+
+classRegistry.setClass(ConnectionPoint);
+
+// Register all component classes with their keys
+// This runs on app initialization
+(function(){
+  ElectricalComponent.registerComponentKey(VoltageSource, "VoltageSource");
+  ElectricalComponent.registerComponentKey(Ground, "Ground");
+  ElectricalComponent.registerComponentKey(Resistor, "Resistor");
+  ElectricalComponent.registerComponentKey(Capacitor, "Capacitor");
+  ElectricalComponent.registerComponentKey(Diode, "Diode");
+  ElectricalComponent.registerComponentKey(BJT_NPN, "BJT_NPN");  
+})();

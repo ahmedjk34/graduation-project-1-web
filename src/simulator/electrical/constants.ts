@@ -10,6 +10,21 @@ export interface ElectricalComponentInfo {
   model?: string; // For diodes and transistors (and other stuff in da future)
 }
 
+export const COMPONENT_SIZE = {
+  width: 125,
+  height: 125,
+};
+
+// Map component keys to SVG paths (if not found, falls back to Rect)
+export const ELECTRICAL_COMPONENT_SVG_PATHS: Record<string, string> = {
+  VoltageSource: "/images/simulator/electrical/voltagesource.svg",
+  Ground: "/images/simulator/electrical/gnd.svg",
+  Resistor: "/images/simulator/electrical/resistor.svg",
+  Capacitor: "/images/simulator/electrical/capacitor.svg",
+  Diode: "/images/simulator/electrical/diode.svg",
+  BJT_NPN: "/images/simulator/electrical/bjt.svg",
+};
+
 export const ELECTRICAL_COMPONENTS: Record<string, ElectricalComponentInfo[]> =
   {
     "Power Sources": [

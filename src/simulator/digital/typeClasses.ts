@@ -1,4 +1,4 @@
-import { Group, Rect, FabricText, Line, FabricObject, Polyline } from "fabric";
+import { Group, Rect, FabricText, Line, FabricObject, Polyline, classRegistry } from "fabric";
 import * as fabric from "fabric";
 import { COMPONENT_SVG_PATHS } from "./constants";
 import {
@@ -6,11 +6,14 @@ import {
   WirePoint,
   WireRouteMode,
 } from "@/simulator/shared/wireRouting";
+// Import shared SVG loader
+import { loadSVGBodyOrFallback as loadSVGBodyOrFallbackShared } from "@/simulator/shared/svgLoader";
 
 export type LogicValue = 1 | 0 | "x";
 export type PinDirection = "input" | "output";
 
 export class Wire extends Polyline {
+  static type = "Wire";
   isWire: boolean = true;
   fromPinId: string = "";
   toPinId: string = "";
@@ -18,8 +21,8 @@ export class Wire extends Polyline {
 
   constructor(points: WirePoint[], options?: any) {
     super(points, {
-      stroke: "#8b949e", // Default gray (unknown state)
-      strokeWidth: 2,
+      stroke: "#000000", // Black
+      strokeWidth: 3,
       strokeLineCap: "round",
       strokeLineJoin: "round",
       fill: "transparent",
@@ -29,6 +32,7 @@ export class Wire extends Polyline {
       perPixelTargetFind: false,
       ...options,
     });
+    this.type = Wire.type;
   }
 
   setPoints(points: WirePoint[]) {
@@ -86,13 +90,40 @@ export class Wire extends Polyline {
   getToPinId(): string {
     return this.toPinId;
   }
+
+  toObject(propertiesToInclude?: any[]): any {
+    return {
+      ...super.toObject([
+        ...(propertiesToInclude || []),
+        "fromPinId" as any,
+        "toPinId" as any,
+        "routeMode" as any,
+        "isWire" as any,
+      ]),
+      fromPinId: this.fromPinId,
+      toPinId: this.toPinId,
+      routeMode: this.routeMode,
+      isWire: this.isWire,
+    };
+  }
+
+  static fromObject(object: any): Promise<Wire> {
+    const wire = new Wire(object.points ?? [], object);
+    wire.fromPinId = object.fromPinId ?? "";
+    wire.toPinId = object.toPinId ?? "";
+    wire.routeMode = object.routeMode ?? "horizontal";
+    wire.isWire = true;
+    return Promise.resolve(wire);
+  }
 }
 
 export class Pin extends Line {
+  static type = "Pin";
   isPin: boolean = true;
   pinType: PinDirection;
   pinId: string = "";
   logicValue: LogicValue = "x";
+  pinIndex: number = 0;
   //Okay - had to dig deep into object oriented programming to figure this one out
   // This static property allows us to set a global callback that triggers whenever any pin's logic value changes.
   // This is useful for propagating changes through the circuit without tightly coupling components.
@@ -111,6 +142,7 @@ export class Pin extends Line {
     this.pinType = pinType;
     this.isPin = true;
     this.pinId = crypto.randomUUID();
+    this.type = Pin.type;
   }
 
   setLogicValue(value: LogicValue) {
@@ -124,6 +156,41 @@ export class Pin extends Line {
 
   getLogicValue(): LogicValue {
     return this.logicValue;
+  }
+
+  toObject(propertiesToInclude?: any[]): any {
+    return {
+      ...super.toObject([
+        ...(propertiesToInclude || []),
+        "pinId" as any,
+        "pinType" as any,
+        "logicValue" as any,
+        "pinIndex" as any,
+        "isPin" as any,
+      ]),
+      pinId: this.pinId,
+      pinType: this.pinType,
+      logicValue: this.logicValue,
+      pinIndex: this.pinIndex,
+      isPin: this.isPin,
+    };
+  }
+
+  static fromObject(object: any): Promise<Pin> {
+    const points: [number, number, number, number] = [
+      object.x1 ?? 0,
+      object.y1 ?? 0,
+      object.x2 ?? 0,
+      object.y2 ?? 0,
+    ];
+    const pinType = (object.pinType as PinDirection) ?? "input";
+    const pin = new Pin(points, pinType, object);
+    pin.pinId = object.pinId ?? pin.pinId;
+    pin.logicValue = (object.logicValue as LogicValue) ?? pin.logicValue;
+    pin.pinIndex =
+      typeof object.pinIndex === "number" ? object.pinIndex : pin.pinIndex;
+    pin.isPin = true;
+    return Promise.resolve(pin);
   }
 }
 
@@ -146,159 +213,8 @@ function createPinHitbox(pin: Pin, strokeWidth: number): Line {
 
   (hitbox as any).isPinHitbox = true;
   (hitbox as any).pinRef = pin;
+  (hitbox as any).pinRefId = pin.pinId;
   return hitbox;
-}
-
-// Helper to load SVG body or fallback to Rect
-async function loadSVGBodyOrFallback(
-  componentKey: string | undefined,
-  width: number,
-  height: number,
-  bodyColor: string,
-  borderColor: string
-): Promise<FabricObject> {
-  // If no componentKey or no SVG path mapping, use Rect fallback
-  if (!componentKey || !COMPONENT_SVG_PATHS[componentKey]) {
-    return new Rect({
-      left: 0,
-      top: 0,
-      width,
-      height,
-      fill: bodyColor,
-      stroke: borderColor,
-      strokeWidth: 2,
-      rx: 4,
-      ry: 4,
-      originX: "left",
-      originY: "top",
-    });
-  }
-
-  // Try to load SVG using Fabric.js v7 Promise-based API
-  const svgPath = COMPONENT_SVG_PATHS[componentKey];
-  console.log(`Attempting to load SVG: ${svgPath}`);
-  
-  // Step 1: Fetch SVG as string (we control headers/auth/retry)
-  return fetch(svgPath)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`Failed to fetch SVG: ${response.statusText}`);
-      }
-      return response.text();
-    })
-    .then(async (svgString) => {
-      // Step 2: Use loadSVGFromString with Promise API (v7 style)
-      // Returns Promise<SVGParsingOutput> with { objects, options, elements, allElements }
-      const parsing = await fabric.loadSVGFromString(svgString, undefined, {
-        crossOrigin: "anonymous",
-      });
-
-      const { objects, options: svgOpts } = parsing;
-
-      console.log(`SVG parsed successfully: ${objects.length} objects`, { 
-        options: svgOpts,
-        objectsValid: objects.every((o: any) => o && typeof (o as any)._set === 'function')
-      });
-
-      // Validate and filter objects - remove nulls and verify Fabric instances
-      if (!Array.isArray(objects) || objects.length === 0) {
-        throw new Error("SVG parsed but no objects returned");
-      }
-
-      // Filter out nulls and verify all objects are valid Fabric instances
-      const validObjects = objects.filter((obj) => {
-        if (!obj) return false;
-        if (typeof (obj as any)._set !== 'function') {
-          console.error(`Invalid Fabric object:`, obj);
-          return false;
-        }
-        return true;
-      }) as FabricObject[];
-
-      if (validObjects.length === 0) {
-        throw new Error("SVG parsed but no valid Fabric objects found");
-      }
-
-      console.log(`Filtered to ${validObjects.length} valid objects from ${objects.length} total`);
-
-      // Step 3: Group into single object using fabric.util.groupSVGElements
-      let svgGroup: FabricObject;
-      if (validObjects.length === 1) {
-        svgGroup = validObjects[0] as FabricObject;
-      } else {
-        // Use fabric.util.groupSVGElements (official way per v7 docs)
-        if (fabric.util && typeof fabric.util.groupSVGElements === 'function') {
-          svgGroup = fabric.util.groupSVGElements(validObjects, svgOpts) as FabricObject;
-        } else {
-          // Fallback: create Group manually (shouldn't happen in v7)
-          svgGroup = new Group(validObjects, {
-            left: 0,
-            top: 0,
-            originX: "left",
-            originY: "top",
-          });
-        }
-      }
-
-      if (!svgGroup) {
-        throw new Error("Failed to create SVG group");
-      }
-
-      console.log("SVG group created:", svgGroup, { 
-        width: svgGroup.width, 
-        height: svgGroup.height,
-        viewBoxWidth: svgOpts?.viewBoxWidth,
-        viewBoxHeight: svgOpts?.viewBoxHeight
-      });
-
-      // Step 4: Normalize position and size
-      svgGroup.set({
-        left: 0,
-        top: 0,
-        originX: "left",
-        originY: "top",
-        selectable: false,
-        evented: false, // Don't intercept clicks - pins handle that
-      });
-
-      // Step 5: Scale to target dimensions 
-      // Use viewBox dimensions from options if available, otherwise use group dimensions
-      const svgWidth = svgOpts?.viewBoxWidth ?? svgGroup.width ?? width;
-      const svgHeight = svgOpts?.viewBoxHeight ?? svgGroup.height ?? height;
-
-      console.log(`SVG dimensions: ${svgWidth}x${svgHeight}, target: ${width}x${height}`);
-
-      if (svgWidth && svgHeight && (svgWidth !== width || svgHeight !== height)) {
-        const scaleX = width / svgWidth;
-        const scaleY = height / svgHeight;
-        svgGroup.scaleX = scaleX;
-        svgGroup.scaleY = scaleY;
-      }
-
-      // Step 6: Update coordinates for proper rendering
-      if (typeof svgGroup.setCoords === 'function') {
-        svgGroup.setCoords();
-      }
-
-      return svgGroup;
-    })
-    .catch((error) => {
-      // On error, fallback to Rect
-      console.warn(`Failed to load SVG for ${componentKey}, using Rect fallback:`, error);
-      return new Rect({
-        left: 0,
-        top: 0,
-        width,
-        height,
-        fill: bodyColor,
-        stroke: borderColor,
-        strokeWidth: 2,
-        rx: 4,
-        ry: 4,
-        originX: "left",
-        originY: "top",
-      });
-    });
 }
 
 // Component classes
@@ -308,6 +224,13 @@ export abstract class DigitalComponent extends Rect {
   outputPins: Pin[];
   category: string;
   state: LogicValue[] = [];
+
+  // Static registry to map component classes to their keys
+  private static componentKeyRegistry = new Map<any, string>();
+
+  static registerComponentKey(componentClass: any, key: string): void {
+    DigitalComponent.componentKeyRegistry.set(componentClass, key);
+  }
 
   constructor(
     displayName: string,
@@ -337,7 +260,7 @@ export abstract class DigitalComponent extends Rect {
     const pinHitboxes: Line[] = [];
 
     // Load SVG body or fallback to Rect
-    const body = await loadSVGBodyOrFallback(componentKey, width, height, bodyColor, borderColor);
+    const body = await loadSVGBodyOrFallbackShared(componentKey, COMPONENT_SVG_PATHS, width, height, bodyColor, borderColor);
 
     // Create display name text - centered within the body
     const label = new FabricText(this.displayName, {
@@ -364,8 +287,8 @@ export abstract class DigitalComponent extends Rect {
           y1: pinY,
           x2: 0,
           y2: pinY,
-          stroke: "#333333",
-          strokeWidth: 2,
+          stroke: "#000000",
+          strokeWidth: 3,
           strokeLineCap: "round",
           strokeUniform: true,
           selectable: false,
@@ -388,8 +311,8 @@ export abstract class DigitalComponent extends Rect {
           y1: pinY,
           x2: width + pinLength,
           y2: pinY,
-          stroke: "#333333",
-          strokeWidth: 2,
+          stroke: "#000000",
+          strokeWidth: 3,
           strokeLineCap: "round",
           strokeUniform: true,
           selectable: false,
@@ -435,6 +358,25 @@ export abstract class DigitalComponent extends Rect {
   // This method will return the current state of the component without changing it.
   getState(): LogicValue[] {
     return this.state;
+  }
+
+  // Serialization methods
+  getComponentKey(): string {
+    const key = DigitalComponent.componentKeyRegistry.get(this.constructor as typeof DigitalComponent);
+    if (!key) {
+      throw new Error(`Component key not registered for ${this.constructor.name}`);
+    }
+    return key;
+  }
+
+  serializeState(): Record<string, any> {
+    return { state: this.state };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    if (Array.isArray(state.state)) {
+      this.state = [...state.state];
+    }
   }
 }
 
@@ -586,6 +528,20 @@ export class GND extends DigitalComponent {
 export class ToggleSwitch extends DigitalComponent {
   toggleStatus: "on" | "off" = "off";
 
+  serializeState(): Record<string, any> {
+    return {
+      ...super.serializeState(),
+      toggleStatus: this.toggleStatus,
+    };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    super.deserializeState(state);
+    if (state.toggleStatus) {
+      this.toggleStatus = state.toggleStatus;
+    }
+  }
+
   toggleValue(): void {
     this.toggleStatus = this.toggleStatus === "off" ? "on" : "off";
     this.evaluate();
@@ -602,6 +558,20 @@ export class ToggleSwitch extends DigitalComponent {
 
 export class PushButton extends DigitalComponent {
   isPressed: boolean = false;
+
+  serializeState(): Record<string, any> {
+    return {
+      ...super.serializeState(),
+      isPressed: this.isPressed,
+    };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    super.deserializeState(state);
+    if (typeof state.isPressed === "boolean") {
+      this.isPressed = state.isPressed;
+    }
+  }
 
   pressButton(): void {
     this.isPressed = true;
@@ -639,6 +609,28 @@ export class Clock extends DigitalComponent {
   ) {
     super(displayName, inputPins, outputPins, category, rectOptions);
     this.clockSpeed = clockSpeed;
+  }
+
+  serializeState(): Record<string, any> {
+    return {
+      ...super.serializeState(),
+      clockSpeed: this.clockSpeed,
+      clockStatus: this.clockStatus,
+      isRunning: this.isRunning,
+    };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    super.deserializeState(state);
+    if (typeof state.clockSpeed === "number") {
+      this.clockSpeed = state.clockSpeed;
+    }
+    if (state.clockStatus === 0 || state.clockStatus === 1) {
+      this.clockStatus = state.clockStatus;
+    }
+    if (state.isRunning) {
+      this.start();
+    }
   }
 
   evaluate(): LogicValue[] {
@@ -716,6 +708,24 @@ export class DFlipFlop extends DigitalComponent {
   private q: LogicValue = 0;
   private prevClk: LogicValue = 0;
 
+  serializeState(): Record<string, any> {
+    return {
+      ...super.serializeState(),
+      q: this.q,
+      prevClk: this.prevClk,
+    };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    super.deserializeState(state);
+    if (state.q !== undefined) {
+      this.q = state.q;
+    }
+    if (state.prevClk !== undefined) {
+      this.prevClk = state.prevClk;
+    }
+  }
+
   evaluate(): LogicValue[] {
     const d = this.inputPins[0]?.getLogicValue() ?? "x";
     const clk = this.inputPins[1]?.getLogicValue() ?? "x";
@@ -731,8 +741,11 @@ export class DFlipFlop extends DigitalComponent {
 
     this.prevClk = clk;
 
-    this.state = [this.q];
+    const qBar: LogicValue = this.q === "x" ? "x" : (this.q === 1 ? 0 : 1);
+   
+    this.state = [this.q, qBar];
     this.outputPins[0]?.setLogicValue(this.q);
+    this.outputPins[1]?.setLogicValue(qBar);
     return this.state;
   }
 }
@@ -741,6 +754,24 @@ export class DFlipFlop extends DigitalComponent {
 export class TFlipFlop extends DigitalComponent {
   private q: LogicValue = 0;
   private prevClk: LogicValue = 0;
+
+  serializeState(): Record<string, any> {
+    return {
+      ...super.serializeState(),
+      q: this.q,
+      prevClk: this.prevClk,
+    };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    super.deserializeState(state);
+    if (state.q !== undefined) {
+      this.q = state.q;
+    }
+    if (state.prevClk !== undefined) {
+      this.prevClk = state.prevClk;
+    }
+  }
 
   evaluate(): LogicValue[] {
     const t = this.inputPins[0]?.getLogicValue() ?? "x";
@@ -760,8 +791,11 @@ export class TFlipFlop extends DigitalComponent {
 
     this.prevClk = clk;
 
-    this.state = [this.q];
+    const qBar: LogicValue = this.q === "x" ? "x" : (this.q === 1 ? 0 : 1);
+    
+    this.state = [this.q, qBar];
     this.outputPins[0]?.setLogicValue(this.q);
+    this.outputPins[1]?.setLogicValue(qBar);
     return this.state;
   }
 }
@@ -770,6 +804,24 @@ export class TFlipFlop extends DigitalComponent {
 export class JKFlipFlop extends DigitalComponent {
   private q: LogicValue = 0;
   private prevClk: LogicValue = 0;
+
+  serializeState(): Record<string, any> {
+    return {
+      ...super.serializeState(),
+      q: this.q,
+      prevClk: this.prevClk,
+    };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    super.deserializeState(state);
+    if (state.q !== undefined) {
+      this.q = state.q;
+    }
+    if (state.prevClk !== undefined) {
+      this.prevClk = state.prevClk;
+    }
+  }
 
   evaluate(): LogicValue[] {
     const j = this.inputPins[0]?.getLogicValue() ?? "x";
@@ -802,8 +854,11 @@ export class JKFlipFlop extends DigitalComponent {
 
     this.prevClk = clk;
 
-    this.state = [this.q];
+    const qBar: LogicValue = this.q === "x" ? "x" : (this.q === 1 ? 0 : 1);
+   
+    this.state = [this.q, qBar];
     this.outputPins[0]?.setLogicValue(this.q);
+    this.outputPins[1]?.setLogicValue(qBar);
     return this.state;
   }
 }
@@ -814,10 +869,28 @@ export class UpDownBCDCounter extends DigitalComponent {
   private value: number = 0; // stored digit 0..9
   private prevClk: LogicValue = 0;
 
+  serializeState(): Record<string, any> {
+    return {
+      ...super.serializeState(),
+      value: this.value,
+      prevClk: this.prevClk,
+    };
+  }
+
+  deserializeState(state: Record<string, any>): void {
+    super.deserializeState(state);
+    if (typeof state.value === "number") {
+      this.value = state.value;
+    }
+    if (state.prevClk !== undefined) {
+      this.prevClk = state.prevClk;
+    }
+  }
+
   evaluate(): LogicValue[] {
-    const clk = this.inputPins[0]?.getLogicValue() ?? "x";
-    const dir = this.inputPins[1]?.getLogicValue() ?? "x"; // 1=up,0=down
-    const reset = this.inputPins[2]?.getLogicValue() ?? 1; // simulate a floating pin here, not 'x'
+    const dir = this.inputPins[0]?.getLogicValue() ?? "x"; // 1=up,0=down
+    const reset = this.inputPins[1]?.getLogicValue() ?? 1; // simulate a floating pin here, not 'x'
+    const clk = this.inputPins[2]?.getLogicValue() ?? "x";
 
     // Active-low reset (async)
     if (reset === 0) {
@@ -866,3 +939,29 @@ export class UpDownBCDCounter extends DigitalComponent {
     return this.state;
   }
 }
+
+classRegistry.setClass(Wire);
+classRegistry.setClass(Pin);
+
+// Register all component classes with their keys
+// This runs on app initialization
+(function(){
+  DigitalComponent.registerComponentKey(AndGate, "ANDGate2Input");
+  DigitalComponent.registerComponentKey(OrGate, "ORGate2Input");
+  DigitalComponent.registerComponentKey(NotGate, "NOTGate");
+  DigitalComponent.registerComponentKey(Buffer, "Buffer");
+  DigitalComponent.registerComponentKey(NAndGate, "NANDGate2Input");
+  DigitalComponent.registerComponentKey(NORGate, "NORGate2Input");
+  DigitalComponent.registerComponentKey(XORGate, "XORGate2Input");
+  DigitalComponent.registerComponentKey(XNORGate, "XNORGate2Input");
+  DigitalComponent.registerComponentKey(LEDIndicator, "LEDIndicator");
+  DigitalComponent.registerComponentKey(VCC, "VCC");
+  DigitalComponent.registerComponentKey(GND, "GND");
+  DigitalComponent.registerComponentKey(ToggleSwitch, "ToggleSwitch");
+  DigitalComponent.registerComponentKey(PushButton, "PushButton");
+  DigitalComponent.registerComponentKey(Clock, "Clock");
+  DigitalComponent.registerComponentKey(DFlipFlop, "DFlipFlop");
+  DigitalComponent.registerComponentKey(TFlipFlop, "TFlipFlop");
+  DigitalComponent.registerComponentKey(JKFlipFlop, "JKFlipFlop");
+  DigitalComponent.registerComponentKey(UpDownBCDCounter, "UpDownBCDCounter");  
+})();

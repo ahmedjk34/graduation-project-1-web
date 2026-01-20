@@ -1,5 +1,5 @@
 import { Group } from "fabric";
-import { ElectricalComponentInfo } from "./constants";
+import { ElectricalComponentInfo, COMPONENT_SIZE } from "./constants";
 import {
   VoltageSource,
   Ground,
@@ -38,9 +38,16 @@ function generateComponentName(key: string): string {
   return `${prefix}${count}`;
 }
 
-export function createElectricalComponent(
-  component: ElectricalComponentInfo
-): Group {
+export function createElectricalComponentInstance(
+  component: ElectricalComponentInfo,
+  overrides?: {
+    name?: string;
+    voltage?: number;
+    resistance?: number;
+    capacitance?: number;
+    model?: string;
+  }
+): ElectricalComponent {
   const {
     key,
     displayName,
@@ -51,72 +58,80 @@ export function createElectricalComponent(
     model,
   } = component;
 
-  const name = generateComponentName(key);
+  const resolvedName = overrides?.name ?? generateComponentName(key);
 
-  let electricalComponent: ElectricalComponent;
-
-  // Create component based on type
   switch (key) {
     case "VoltageSource":
-      electricalComponent = new VoltageSource(
+      return new VoltageSource(
         displayName,
         category,
-        name,
-        voltage || 10
+        resolvedName,
+        overrides?.voltage ?? voltage ?? 10
       );
-      break;
 
-    case "Ground":
-      electricalComponent = new Ground(displayName, category, name);
-      // Ground is always node 0
-      electricalComponent.toNode = 0;
-      if (electricalComponent.connectionPoints[0]) {
-        electricalComponent.connectionPoints[0].setNodeId(0);
+    case "Ground": {
+      const ground = new Ground(displayName, category, resolvedName);
+      ground.toNode = 0;
+      if (ground.connectionPoints[0]) {
+        ground.connectionPoints[0].setNodeId(0);
       }
-      break;
+      return ground;
+    }
 
     case "Resistor":
-      electricalComponent = new Resistor(
+      return new Resistor(
         displayName,
         category,
-        name,
-        resistance || 1000
+        resolvedName,
+        overrides?.resistance ?? resistance ?? 1000
       );
-      break;
 
     case "Capacitor":
-      electricalComponent = new Capacitor(
+      return new Capacitor(
         displayName,
         category,
-        name,
-        capacitance || 0.000000001
+        resolvedName,
+        overrides?.capacitance ?? capacitance ?? 0.000000001
       );
-      break;
 
     case "Diode":
-      electricalComponent = new Diode(
+      return new Diode(
         displayName,
         category,
-        name,
-        model || "1N4148"
+        resolvedName,
+        overrides?.model ?? model ?? "1N4148"
       );
-      break;
 
     case "BJT_NPN":
-      electricalComponent = new BJT_NPN(
+      return new BJT_NPN(
         displayName,
         category,
-        name,
-        model || "2N2222"
+        resolvedName,
+        overrides?.model ?? model ?? "2N2222"
       );
-      break;
 
     default:
-      // Fallback: create a resistor for unknown components
-      electricalComponent = new Resistor(displayName, category, name, 1000);
-      break;
+      return new Resistor(displayName, category, resolvedName, 1000);
   }
+}
+
+export async function createElectricalComponent(
+  component: ElectricalComponentInfo
+): Promise<Group> {
+  const electricalComponent = createElectricalComponentInstance(component);
 
   // Create and return the visual representation
-  return electricalComponent.createVisualRepresentation();
+  const group = await electricalComponent.createVisualRepresentation(
+    100,
+    100,
+    COMPONENT_SIZE.width,
+    COMPONENT_SIZE.height,
+    "#f0f0f0",
+    "#333333",
+    component.key // Pass componentKey for SVG loading
+  );
+  (group as any).componentKey = component.key;
+  (group as any).componentType = "electrical";
+  (group as any).componentDisplayName = component.displayName;
+  return group;
 }
