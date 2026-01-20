@@ -642,23 +642,21 @@ BEGIN
 		'enrollments',
 		COALESCE(
 			(
-				SELECT jsonb_agg(
-					jsonb_build_object(
-						'course',
-						to_jsonb(ac)
-						  - 'student_id'
-						  - 'progress'
-						  - 'final_grade'
-						  - 'instructor_name'
-						  - 'has_overdue'
-						  - 'is_new'
-						  - 'next_event',
-						'progress', ac.progress,
-						'final_grade', ac.final_grade
+					SELECT jsonb_agg(
+						jsonb_build_object(
+							'course',
+							to_jsonb(ac)
+							  - 'student_id'
+							  - 'progress'
+							  - 'instructor_name'
+							  - 'has_overdue'
+							  - 'is_new'
+							  - 'next_event',
+							'progress', ac.progress
+						)
+						ORDER BY ac.created_at DESC
 					)
-					ORDER BY ac.created_at DESC
-				)
-				FROM active_courses ac
+					FROM active_courses ac
 			),
 			'[]'::jsonb
 		),

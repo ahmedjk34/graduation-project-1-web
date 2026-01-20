@@ -221,7 +221,6 @@ WITH base AS (
     ce.student_id,
     cwc.*,
     ce.progress,
-    ce.final_grade,
     p.full_name AS instructor_name,
     p.email AS instructor_email
   FROM public.course_enrollments ce
@@ -300,7 +299,6 @@ SELECT
   b.student_count,
   b.total_assignments,
   b.progress,
-  b.final_grade,
   b.instructor_name,
   b.instructor_email,
   COALESCE(of1.has_overdue, false) AS has_overdue,

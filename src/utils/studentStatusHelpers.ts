@@ -231,9 +231,7 @@ export function getModuleScheduleLabel(module: CourseModuleItem): string {
 // COURSE OVERVIEW HELPERS
 
 export function getCourseGradeLabel(course: StudentCourseOverview): string {
-  return course.final_grade !== null
-    ? formatGradeLabel(course.final_grade)
-    : "—";
+  return "—";
 }
 
 export function getCourseDeadlineLabel(course: StudentCourseOverview): string {

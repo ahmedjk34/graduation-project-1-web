@@ -1,3 +1,5 @@
+// THIS STILL USES DUMMY DATA. BUT => REMEMBER TO REMOVE THE FINAL_GRADE WHEN U PROPERLY CONNECT THE DATABASE.
+
 "use client";
 
 import { useState } from "react";
