@@ -417,3 +417,25 @@ export interface AdminAiManagementData {
   quality: AdminAiManagementQuality;
   unknownMessages: AdminAiManagementUnknownMessage[];
 }
+
+// Instructor Student Management Types
+export interface EnrolledStudent {
+  enrollment_id: string;
+  student_id: string;
+  student_name: string;
+  student_email: string;
+  student_avatar_url: string | null;
+  progress: number;
+  enrolled_at: string;
+  last_active: string | null;
+  assignments_completed: number;
+  assignments_total: number;
+}
+
+export interface StudentSearchResult {
+  id: string;
+  full_name: string;
+  email: string;
+  avatar_url: string | null;
+  role: string;
+}

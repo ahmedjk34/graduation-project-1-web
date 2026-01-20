@@ -273,3 +273,12 @@ export interface RAGResponse {
   sources: RAGSource[];
   used_queries: string[];
 }
+
+// Course Enrollment - matches course_enrollments table
+export interface CourseEnrollment {
+  id: string; // UUID
+  course_id: string; // UUID NOT NULL
+  student_id: string; // UUID NOT NULL
+  progress: number; // INTEGER NOT NULL DEFAULT 0 (0-100)
+  enrolled_at: string; // TIMESTAMPTZ NOT NULL
+}

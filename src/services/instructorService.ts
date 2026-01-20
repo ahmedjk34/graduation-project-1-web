@@ -18,6 +18,8 @@ import type {
   CreateInstructorAssignmentInput,
   ExtendedSubmission,
   InstructorSubmissionItem,
+  EnrolledStudent,
+  StudentSearchResult,
 } from "@/types/serviceTypes";
 import { QuizQuestionSchema } from "@/schema/quizSchema";
 import { ingestSlideDeck } from "./aiService";
@@ -987,4 +989,148 @@ export async function getInstructorSubmissions(
   }
 
   return (data ?? []) as InstructorSubmissionItem[];
+}
+
+// STUDENT MANAGEMENT FUNCTIONS
+
+export async function getCourseEnrolledStudents(
+  courseId: string,
+  instructorId: string
+): Promise<EnrolledStudent[]> {
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!instructorId) {
+    throw new Error("instructorId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  // Use optimized view that includes all data and stats in one query
+  // I did that for all of the functions, since each would have taken about 3-4 queries to get / update the data
+  // And the join is too complex to be done in the frontend.
+  // NOTE: Authorization is built-in via instructor_id check
+  const { data, error } = await supabase
+    .from("instructor_course_enrollments_with_stats")
+    .select("*")
+    .eq("course_id", courseId)
+    .eq("instructor_id", instructorId)
+    .order("enrolled_at", { ascending: false });
+
+  if (error) {
+    throw new Error("Error fetching enrolled students: " + error.message);
+  }
+
+  return data as EnrolledStudent[];
+}
+
+export async function enrollStudentInCourse(
+  courseId: string,
+  studentId: string,
+  instructorId: string
+): Promise<{ id: string; enrolled_at: string }> {
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!instructorId) {
+    throw new Error("instructorId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { data, error } = await supabase.rpc("enroll_student_in_course", {
+    p_course_id: courseId,
+    p_student_id: studentId,
+    p_instructor_id: instructorId,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data || data.length === 0) {
+    throw new Error("Failed to enroll student");
+  }
+
+  return {
+    id: data[0].enrollment_id,
+    enrolled_at: data[0].enrolled_at,
+  };
+}
+
+export async function removeStudentFromCourse(
+  courseId: string,
+  studentId: string,
+  instructorId: string
+): Promise<void> {
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!studentId) {
+    throw new Error("studentId is required");
+  }
+
+  if (!instructorId) {
+    throw new Error("instructorId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  const { error } = await supabase.rpc("remove_student_from_course", {
+    p_course_id: courseId,
+    p_student_id: studentId,
+    p_instructor_id: instructorId,
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
+export async function searchStudents(
+  query: string,
+  courseId: string,
+  instructorId: string,
+  limit: number = 3
+): Promise<StudentSearchResult[]> {
+  if (!query || query.trim().length === 0) {
+    return [];
+  }
+
+  if (!courseId) {
+    throw new Error("courseId is required");
+  }
+
+  if (!instructorId) {
+    throw new Error("instructorId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+
+  const { data, error } = await supabase.rpc("search_available_students", {
+    p_course_id: courseId,
+    p_instructor_id: instructorId,
+    p_search_term: query.trim(),
+    p_limit: limit,
+  });
+
+  if (error) {
+    throw new Error("Error searching students: " + error.message);
+  }
+
+  return (data ?? []).map((row: any) => ({
+    id: row.id,
+    full_name: row.full_name,
+    email: row.email,
+    avatar_url: row.avatar_url,
+    role: row.role,
+  }));
 }
