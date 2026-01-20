@@ -886,9 +886,7 @@ BEGIN
 			(SELECT COUNT(DISTINCT user_id) FROM public.chats)::INT AS unique_users_with_chats,
 			(SELECT COUNT(*) FROM public.messages WHERE created_at >= CURRENT_DATE)::INT AS messages_today,
 			(SELECT COUNT(*) FROM public.messages WHERE created_at >= CURRENT_DATE - INTERVAL '7 days')::INT AS messages_this_week,
-			(SELECT COUNT(*) FROM public.messages WHERE created_at >= CURRENT_DATE - INTERVAL '30 days')::INT AS messages_this_month,
-			(SELECT COUNT(*) FROM public.messages WHERE role = 'USER')::INT AS user_messages,
-			(SELECT COUNT(*) FROM public.messages WHERE role = 'AI')::INT AS ai_messages
+			(SELECT COUNT(*) FROM public.messages WHERE created_at >= CURRENT_DATE - INTERVAL '30 days')::INT AS messages_this_month
 	),
 	-- Course Status Breakdown
 	course_status AS (

@@ -94,8 +94,6 @@ function parseAnalyticsResponse(data: any) {
     messagesToday: data.chatStats?.messages_today || 0,
     messagesThisWeek: data.chatStats?.messages_this_week || 0,
     messagesThisMonth: data.chatStats?.messages_this_month || 0,
-    userMessages: data.chatStats?.user_messages || 0,
-    aiMessages: data.chatStats?.ai_messages || 0,
   };
 
   const courseStatus = {
@@ -170,8 +168,6 @@ export default function AdminAnalytics() {
     messagesToday: 0,
     messagesThisWeek: 0,
     messagesThisMonth: 0,
-    userMessages: 0,
-    aiMessages: 0,
   });
   const [courseStatus, setCourseStatus] = useState({
     active: 0,
@@ -635,23 +631,6 @@ export default function AdminAnalytics() {
                 </div>
               </div>
 
-              <div className={styles.chatCard}>
-                <h3 className={styles.chatTitle}>Message Distribution</h3>
-                <div className={styles.messageDistribution}>
-                  <div className={styles.messageItem}>
-                    <span>User Messages</span>
-                    <span className={styles.messageCount}>
-                      {chatStats.userMessages}
-                    </span>
-                  </div>
-                  <div className={styles.messageItem}>
-                    <span>AI Messages</span>
-                    <span className={styles.messageCount}>
-                      {chatStats.aiMessages}
-                    </span>
-                  </div>
-                </div>
-              </div>
             </div>
           </section>
 
