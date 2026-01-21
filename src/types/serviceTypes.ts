@@ -439,3 +439,94 @@ export interface StudentSearchResult {
   avatar_url: string | null;
   role: string;
 }
+
+// CIRCUIT SIMULATION TYPES
+export interface CircuitPayload {
+  name: string;
+  nodes: number[];
+  dc_voltage_sources: Array<{
+    name: string;
+    from: number;
+    to: number;
+    voltage: number;
+  }>;
+  ac_voltage_sources: Array<{
+    name: string;
+    from: number;
+    to: number;
+    amplitude: number;
+    frequency: number;
+  }>;
+  resistors: Array<{
+    name: string;
+    from: number;
+    to: number;
+    resistance: number;
+  }>;
+  capacitors: Array<{
+    name: string;
+    from: number;
+    to: number;
+    capacitance: number;
+  }>;
+  diodes: Array<{
+    name: string;
+    from: number;
+    to: number;
+    model: string;
+  }>;
+  bjts: Array<{
+    name: string;
+    type: string;
+    collector: number;
+    base: number;
+    emitter: number;
+    model: string;
+  }>;
+}
+
+export interface NodeCurrentEntry {
+  current: number;
+  from_node: number;
+  to_node: number;
+}
+
+export interface SimulationResult {
+  status: string;
+  node_voltages: Record<string, number>;
+  node_currents: Record<string, NodeCurrentEntry>;
+  time: number[] | null;
+  frequency: number[] | null;
+}
+
+export interface DCSweepRequest {
+  circuit: CircuitPayload;
+  Vinput: {
+    component: string;
+    initial_voltage: number;
+    final_voltage: number;
+    step: number;
+  };
+  nodes_to_track: number[];
+}
+
+export interface TransientRequest {
+  circuit: CircuitPayload;
+  step_time: number;
+  end_time: number;
+  nodes_to_track: number[];
+}
+
+export interface ACSweepRequest {
+  circuit: CircuitPayload;
+  start_frequency: number;
+  stop_frequency: number;
+  number_of_points: number;
+  variation: "dec" | "lin";
+  node_to_track: number;
+}
+
+export interface PlotResponse {
+  status: string;
+  plot_base64: string;
+}

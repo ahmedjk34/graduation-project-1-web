@@ -37,11 +37,17 @@ import {
 import { initializeComponentCounter } from "@/simulator/electrical/componentFactory";
 import {
   runElectricalSimulation,
-  type SimulationResult,
-  type NodeCurrentEntry,
 } from "@/services/pythonSimulatorService";
+import type {
+  SimulationResult,
+  NodeCurrentEntry,
+} from "@/types/serviceTypes";
 import { DCSweepModal } from "@/components/modals/simulator/DCSweepModal";
 import { DCSweepResultModal } from "@/components/modals/simulator/DCSweepResultModal";
+import { TransientModal } from "@/components/modals/simulator/TransientModal";
+import { TransientResultModal } from "@/components/modals/simulator/TransientResultModal";
+import { ACSweepModal } from "@/components/modals/simulator/ACSweepModal";
+import { ACSweepResultModal } from "@/components/modals/simulator/ACSweepResultModal";
 import { WireRouteMode } from "@/simulator/shared/wireRouting";
 import type { Circuit } from "@/types";
 
@@ -126,6 +132,14 @@ function Page({ params }: Props) {
   const [isDCSweepModalOpen, setIsDCSweepModalOpen] = useState(false);
   const [isDCSweepResultModalOpen, setIsDCSweepResultModalOpen] = useState(false);
   const [dcSweepPlotBase64, setDCSweepPlotBase64] = useState<string | null>(null);
+  
+  const [isTransientModalOpen, setIsTransientModalOpen] = useState(false);
+  const [isTransientResultModalOpen, setIsTransientResultModalOpen] = useState(false);
+  const [transientPlotBase64, setTransientPlotBase64] = useState<string | null>(null);
+  
+  const [isACSweepModalOpen, setIsACSweepModalOpen] = useState(false);
+  const [isACSweepResultModalOpen, setIsACSweepResultModalOpen] = useState(false);
+  const [acSweepPlotBase64, setACSweepPlotBase64] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
   const isHydratingRef = useRef(false);
   const loadAbortRef = useRef<AbortController | null>(null);
@@ -860,6 +874,20 @@ function Page({ params }: Props) {
             DC Sweep
           </button>
           <button
+            onClick={() => setIsTransientModalOpen(true)}
+            disabled={!canvas}
+            className={styles.headerButton}
+          >
+            Transient Analysis
+          </button>
+          <button
+            onClick={() => setIsACSweepModalOpen(true)}
+            disabled={!canvas}
+            className={styles.headerButton}
+          >
+            AC Sweep
+          </button>
+          <button
             onClick={handleRunSimulation}
             disabled={isRunningSimulation}
             className={styles.runSimulationButton}
@@ -1046,6 +1074,36 @@ function Page({ params }: Props) {
         isOpen={isDCSweepResultModalOpen}
         onClose={() => setIsDCSweepResultModalOpen(false)}
         plotBase64={dcSweepPlotBase64 || ""}
+      />
+      <TransientModal
+        isOpen={isTransientModalOpen}
+        onClose={() => setIsTransientModalOpen(false)}
+        canvas={canvas}
+        onSuccess={(plotBase64) => {
+          setTransientPlotBase64(plotBase64);
+          setIsTransientModalOpen(false);
+          setIsTransientResultModalOpen(true);
+        }}
+      />
+      <TransientResultModal
+        isOpen={isTransientResultModalOpen}
+        onClose={() => setIsTransientResultModalOpen(false)}
+        plotBase64={transientPlotBase64 || ""}
+      />
+      <ACSweepModal
+        isOpen={isACSweepModalOpen}
+        onClose={() => setIsACSweepModalOpen(false)}
+        canvas={canvas}
+        onSuccess={(plotBase64) => {
+          setACSweepPlotBase64(plotBase64);
+          setIsACSweepModalOpen(false);
+          setIsACSweepResultModalOpen(true);
+        }}
+      />
+      <ACSweepResultModal
+        isOpen={isACSweepResultModalOpen}
+        onClose={() => setIsACSweepResultModalOpen(false)}
+        plotBase64={acSweepPlotBase64 || ""}
       />
     </div>
   );

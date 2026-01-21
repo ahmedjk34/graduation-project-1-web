@@ -9,6 +9,7 @@ import {
   assignNodesFromWires,
 } from "@/simulator/electrical/circuitExtractor";
 import { runDCSweep } from "@/services/pythonSimulatorService";
+import { DynamicNodeFields } from "./DynamicNodeFields";
 import styles from "./DCSweepModal.module.css";
 
 export interface DCSweepModalProps {
@@ -31,7 +32,8 @@ export function DCSweepModal({
   onSuccess,
 }: DCSweepModalProps) {
   const [selectedVoltageSource, setSelectedVoltageSource] = useState<string>("");
-  const [selectedNode, setSelectedNode] = useState<string>("");
+  const [nodesToTrack, setNodesToTrack] = useState<string[]>([""]);
+  const [nodeErrors, setNodeErrors] = useState<string[][]>([[]]);
   const [initialVoltage, setInitialVoltage] = useState<string>("");
   const [finalVoltage, setFinalVoltage] = useState<string>("");
   const [stepVoltage, setStepVoltage] = useState<string>("");
@@ -114,21 +116,27 @@ export function DCSweepModal({
     return availableNodes.filter((node) => node !== source.fromNode);
   }, [selectedVoltageSource, voltageSources, availableNodes]);
 
-  // Handle voltage source change - clear node if it conflicts
+  // Handle voltage source change - clear nodes that conflict
   useEffect(() => {
     if (selectedVoltageSource) {
       const source = voltageSources.find((v) => v.name === selectedVoltageSource);
-      if (source && selectedNode && Number(selectedNode) === source.fromNode) {
-        setSelectedNode("");
+      if (source) {
+        setNodesToTrack((prev) =>
+          prev.map((node) => {
+            const nodeNum = Number(node);
+            return nodeNum === source.fromNode ? "" : node;
+          })
+        );
       }
     }
-  }, [selectedVoltageSource, voltageSources, selectedNode]);
+  }, [selectedVoltageSource, voltageSources]);
 
   // Reset form when modal closes
   useEffect(() => {
     if (!isOpen) {
       setSelectedVoltageSource("");
-      setSelectedNode("");
+      setNodesToTrack([""]);
+      setNodeErrors([[]]);
       setInitialVoltage("");
       setFinalVoltage("");
       setStepVoltage("");
@@ -139,14 +147,64 @@ export function DCSweepModal({
 
   const validateForm = (): boolean => {
     const errors: Record<string, string> = {};
+    const newNodeErrors: string[][] = nodesToTrack.map(() => []);
 
     // Check required fields
     if (!selectedVoltageSource) {
       errors.voltageSource = "Please select a voltage source";
     }
-    if (!selectedNode) {
-      errors.node = "Please select a node to track";
+
+    // Validate nodes
+    const source = voltageSources.find((v) => v.name === selectedVoltageSource);
+    const validNodes: number[] = [];
+    const nodeValues = new Set<number>();
+
+    nodesToTrack.forEach((nodeValue, index) => {
+      const nodeStr = nodeValue.trim();
+      if (!nodeStr) {
+        newNodeErrors[index].push("Node is required");
+        return;
+      }
+
+      const nodeNum = Number(nodeStr);
+      if (isNaN(nodeNum) || !isFinite(nodeNum) || !Number.isInteger(nodeNum)) {
+        newNodeErrors[index].push("Node must be a valid integer");
+        return;
+      }
+
+      if (!availableNodes.includes(nodeNum)) {
+        newNodeErrors[index].push(`Node ${nodeNum} does not exist in circuit`);
+        return;
+      }
+
+      if (nodeNum === 0) {
+        newNodeErrors[index].push("Node 0 (ground) cannot be tracked");
+        return;
+      }
+
+      if (source && nodeNum === source.fromNode) {
+        newNodeErrors[index].push(
+          `Node ${nodeNum} cannot be the same as voltage source input node`
+        );
+        return;
+      }
+
+      if (nodeValues.has(nodeNum)) {
+        newNodeErrors[index].push("Duplicate nodes are not allowed");
+        return;
+      }
+
+      nodeValues.add(nodeNum);
+      validNodes.push(nodeNum);
+    });
+
+    if (validNodes.length === 0) {
+      errors.nodes = "At least one valid node must be tracked";
     }
+
+    setNodeErrors(newNodeErrors);
+
+    // Voltage parameter validation
     if (!initialVoltage.trim()) {
       errors.initialVoltage = "Initial voltage is required";
     }
@@ -204,7 +262,10 @@ export function DCSweepModal({
     }
 
     setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
+    return (
+      Object.keys(errors).length === 0 &&
+      newNodeErrors.every((fieldErrors) => fieldErrors.length === 0)
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -244,6 +305,10 @@ export function DCSweepModal({
       const circuitData = extractCircuitData(canvas);
 
       // Build request
+      const validNodes = nodesToTrack
+        .map((n) => Number(n.trim()))
+        .filter((n) => !isNaN(n) && isFinite(n) && availableNodes.includes(n));
+
       const request = {
         circuit: circuitData,
         Vinput: {
@@ -252,7 +317,7 @@ export function DCSweepModal({
           final_voltage: parseFloat(finalVoltage),
           step: parseFloat(stepVoltage),
         },
-        node_to_track: Number(selectedNode),
+        nodes_to_track: validNodes,
       };
 
       const response = await runDCSweep(request);
@@ -279,10 +344,46 @@ export function DCSweepModal({
     return nodeId === 0 ? "GND" : `N${nodeId}`;
   };
 
+  const handleNodeChange = (index: number, value: string) => {
+    const newNodes = [...nodesToTrack];
+    newNodes[index] = value;
+    setNodesToTrack(newNodes);
+    // Clear errors for this field when user types
+    const newErrors = [...nodeErrors];
+    newErrors[index] = [];
+    setNodeErrors(newErrors);
+  };
+
+  const handleNodeAdd = () => {
+    setNodesToTrack([...nodesToTrack, ""]);
+    setNodeErrors([...nodeErrors, []]);
+  };
+
+  const handleNodeRemove = (index: number) => {
+    if (nodesToTrack.length > 1) {
+      const newNodes = nodesToTrack.filter((_, i) => i !== index);
+      const newErrors = nodeErrors.filter((_, i) => i !== index);
+      setNodesToTrack(newNodes);
+      setNodeErrors(newErrors);
+    }
+  };
+
   const isFormValid = useMemo(() => {
+    const hasValidNodes =
+      nodesToTrack.some((n) => {
+        const num = Number(n.trim());
+        return (
+          n.trim() &&
+          !isNaN(num) &&
+          isFinite(num) &&
+          availableNodes.includes(num) &&
+          num !== 0
+        );
+      }) && nodeErrors.every((errors) => errors.length === 0);
+
     return (
       selectedVoltageSource &&
-      selectedNode &&
+      hasValidNodes &&
       initialVoltage.trim() &&
       finalVoltage.trim() &&
       stepVoltage.trim() &&
@@ -290,11 +391,13 @@ export function DCSweepModal({
     );
   }, [
     selectedVoltageSource,
-    selectedNode,
+    nodesToTrack,
+    nodeErrors,
     initialVoltage,
     finalVoltage,
     stepVoltage,
     validationErrors,
+    availableNodes,
   ]);
 
   return (
@@ -344,35 +447,27 @@ export function DCSweepModal({
             )}
           </div>
 
-          <div className={styles.formField}>
-            <label htmlFor="node" className={styles.label}>
-              Node to Track <span className={styles.required}>*</span>
-            </label>
-            <select
-              id="node"
-              value={selectedNode}
-              onChange={(e) => setSelectedNode(e.target.value)}
-              className={styles.select}
-              disabled={isLoading || !selectedVoltageSource || filteredNodes.length === 0}
-            >
-              <option value="">Select node</option>
-              {filteredNodes.map((node) => (
-                <option key={node} value={node.toString()}>
-                  {formatNodeLabel(node)}
-                </option>
-              ))}
-            </select>
-            {validationErrors.node && (
-              <span className={styles.errorText}>
-                {validationErrors.node}
-              </span>
-            )}
-            {selectedVoltageSource && filteredNodes.length === 0 && (
-              <span className={styles.helperText}>
-                No available nodes (excluding from node of selected source)
-              </span>
-            )}
-          </div>
+          {selectedVoltageSource && (
+            <DynamicNodeFields
+              nodes={availableNodes}
+              values={nodesToTrack}
+              errors={nodeErrors}
+              onChange={handleNodeChange}
+              onAdd={handleNodeAdd}
+              onRemove={handleNodeRemove}
+              disabled={isLoading}
+              excludeNodes={(() => {
+                const source = voltageSources.find(
+                  (v) => v.name === selectedVoltageSource
+                );
+                return source ? [0, source.fromNode] : [0];
+              })()}
+              formatNodeLabel={formatNodeLabel}
+            />
+          )}
+          {validationErrors.nodes && (
+            <span className={styles.errorText}>{validationErrors.nodes}</span>
+          )}
 
           <div className={styles.formRow}>
             <div className={styles.formField}>

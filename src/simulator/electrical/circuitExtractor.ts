@@ -1,4 +1,5 @@
 import { Canvas } from "fabric";
+import type { CircuitPayload } from "@/types/serviceTypes";
 import {
   VoltageSource,
   ACVoltageSource,
@@ -8,50 +9,6 @@ import {
   Diode,
   BJT_NPN,
 } from "./typeClasses";
-
-export interface CircuitPayload {
-  name: string;
-  nodes: number[];
-  dc_voltage_sources: Array<{
-    name: string;
-    from: number;
-    to: number;
-    voltage: number;
-  }>;
-  ac_voltage_sources: Array<{
-    name: string;
-    from: number;
-    to: number;
-    amplitude: number;
-    frequency: number;
-  }>;
-  resistors: Array<{
-    name: string;
-    from: number;
-    to: number;
-    resistance: number;
-  }>;
-  capacitors: Array<{
-    name: string;
-    from: number;
-    to: number;
-    capacitance: number;
-  }>;
-  diodes: Array<{
-    name: string;
-    from: number;
-    to: number;
-    model: string;
-  }>;
-  bjts: Array<{
-    name: string;
-    type: string;
-    collector: number;
-    base: number;
-    emitter: number;
-    model: string;
-  }>;
-}
 
 // Extract circuit data from canvas and build nodes
 export function extractCircuitData(canvas: Canvas): CircuitPayload {
