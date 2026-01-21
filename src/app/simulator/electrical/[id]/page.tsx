@@ -861,7 +861,7 @@ function Page({ params }: Props) {
             disabled={isRunningSimulation}
             className={styles.runSimulationButton}
           >
-            {isRunningSimulation ? "Running..." : "Run Simulation"}
+            {isRunningSimulation ? "Running..." : "Run DC Operating Point"}
           </button>
         </div>
       </header>
