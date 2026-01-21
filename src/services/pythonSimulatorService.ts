@@ -61,6 +61,22 @@ type SimulationResultResponse = SimulationResult | LegacySimulationResultRespons
 
 const BASE_SERVER_URL = "http://localhost:5000";
 
+export interface DCSweepRequest {
+  circuit: CircuitPayload;
+  Vinput: {
+    component: string;
+    initial_voltage: number;
+    final_voltage: number;
+    step: number;
+  };
+  node_to_track: number;
+}
+
+export interface DCSweepResponse {
+  status: string;
+  plot_base64: string;
+}
+
 export async function runElectricalSimulation(
   circuitData: CircuitPayload
 ): Promise<SimulationResult> {
@@ -99,6 +115,37 @@ export async function runElectricalSimulation(
   } catch (error) {
     throw new Error(
       `Failed to run circuit simulation python backend: ${
+        error instanceof Error ? error.message : String(error)
+      }`
+    );
+  }
+}
+
+export async function runDCSweep(
+  request: DCSweepRequest
+): Promise<DCSweepResponse> {
+  try {
+    const response = await axios.post(
+      `${BASE_SERVER_URL}/circuit/dc-sweep`,
+      request
+    );
+
+    const data = response.data;
+
+    if (data.status === "ok" && data.plot_base64) {
+      return {
+        status: data.status,
+        plot_base64: data.plot_base64,
+      };
+    }
+
+    throw new Error("Invalid response format from DC sweep backend");
+  } catch (error: any) {
+    if (error?.response?.data?.error) {
+      throw new Error(error.response.data.error);
+    }
+    throw new Error(
+      `Failed to run DC sweep: ${
         error instanceof Error ? error.message : String(error)
       }`
     );
