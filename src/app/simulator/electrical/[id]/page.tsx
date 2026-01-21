@@ -39,6 +39,8 @@ import {
   type SimulationResult,
   type NodeCurrentEntry,
 } from "@/services/pythonSimulatorService";
+import { DCSweepModal } from "@/components/modals/simulator/DCSweepModal";
+import { DCSweepResultModal } from "@/components/modals/simulator/DCSweepResultModal";
 import { WireRouteMode } from "@/simulator/shared/wireRouting";
 import type { Circuit } from "@/types";
 
@@ -120,6 +122,9 @@ function Page({ params }: Props) {
   const [circuit, setCircuit] = useState<Circuit | null>(null);
   const [pendingCircuitData, setPendingCircuitData] = useState<any>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDCSweepModalOpen, setIsDCSweepModalOpen] = useState(false);
+  const [isDCSweepResultModalOpen, setIsDCSweepResultModalOpen] = useState(false);
+  const [dcSweepPlotBase64, setDCSweepPlotBase64] = useState<string | null>(null);
   const hasLoadedRef = useRef(false);
   const isHydratingRef = useRef(false);
   const loadAbortRef = useRef<AbortController | null>(null);
@@ -845,6 +850,13 @@ function Page({ params }: Props) {
             <span>Add Component</span>
           </button>
           <button
+            onClick={() => setIsDCSweepModalOpen(true)}
+            disabled={!canvas}
+            className={styles.headerButton}
+          >
+            DC Sweep
+          </button>
+          <button
             onClick={handleRunSimulation}
             disabled={isRunningSimulation}
             className={styles.runSimulationButton}
@@ -1016,6 +1028,21 @@ function Page({ params }: Props) {
         canvas={canvas} 
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
+      />
+      <DCSweepModal
+        isOpen={isDCSweepModalOpen}
+        onClose={() => setIsDCSweepModalOpen(false)}
+        canvas={canvas}
+        onSuccess={(plotBase64) => {
+          setDCSweepPlotBase64(plotBase64);
+          setIsDCSweepModalOpen(false);
+          setIsDCSweepResultModalOpen(true);
+        }}
+      />
+      <DCSweepResultModal
+        isOpen={isDCSweepResultModalOpen}
+        onClose={() => setIsDCSweepResultModalOpen(false)}
+        plotBase64={dcSweepPlotBase64 || ""}
       />
     </div>
   );
