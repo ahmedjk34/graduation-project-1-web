@@ -2,6 +2,9 @@
 import { createAnonClient } from "@/lib/supabase/server";
 import type { Course, Profile } from "@/types";
 import type { AdminAiManagementData } from "@/types/serviceTypes";
+import bcrypt from "bcryptjs";
+
+const SALT_ROUNDS = 10;
 
 export async function getAdminCoursesData(): Promise<Course[]> {
   const supabase = await createAnonClient();
@@ -115,6 +118,10 @@ export async function createUser(
 ): Promise<Profile> {
   const supabase = await createAnonClient();
 
+  // BUG FIX: not sure how I forgot this before, but yeah. HASH the password.
+  const salt = await bcrypt.genSalt(SALT_ROUNDS);
+  const hashedPassword = await bcrypt.hash(password, salt);
+
   const { data, error } = await supabase
     .from("profiles")
     .insert([
@@ -122,6 +129,7 @@ export async function createUser(
         full_name,
         email,
         role,
+        password: hashedPassword,
       },
     ])
     .select()
@@ -178,9 +186,11 @@ export async function updateUser(
     email: email.trim(),
   };
 
-  // Only update password if it's not empty
+  // Only update password if it's not empty - BUG FIX: HASH the password.
   if (password.trim().length > 0) {
-    fieldsToUpdate.password = password.trim();
+    const salt = await bcrypt.genSalt(SALT_ROUNDS);
+    const hashedPassword = await bcrypt.hash(password.trim(), salt);
+    fieldsToUpdate.password = hashedPassword;
   }
 
   const { data, error } = await supabase

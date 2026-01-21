@@ -84,24 +84,24 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 20%, transparent);
 }
 
-.filterButton {
+.addButton {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0 1rem;
   height: 2.5rem;
-  background-color: var(--card);
-  border: 1px solid var(--border);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  border: none;
   border-radius: 8px;
-  color: var(--foreground);
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
-.filterButton:hover {
-  background-color: var(--secondary);
+.addButton:hover {
+  background-color: color-mix(in srgb, var(--primary) 90%, black);
 }
 
 /* Layout */
@@ -159,13 +159,17 @@
   cursor: pointer;
 }
 
-.row:hover {
+.row:hover:not(.rowSelected) {
   background-color: color-mix(in srgb, var(--secondary) 30%, transparent);
 }
 
 .rowSelected {
   background-color: color-mix(in srgb, var(--primary) 10%, transparent);
   border-left: 3px solid var(--primary);
+}
+
+.rowSelected:hover {
+  background-color: color-mix(in srgb, var(--primary) 15%, transparent);
 }
 
 .studentInfo {
@@ -186,6 +190,14 @@
   font-weight: 600;
   font-size: 0.9375rem;
   border: 1px solid var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.avatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .studentName {
@@ -421,4 +433,65 @@
   text-align: center;
   color: var(--muted-foreground);
   gap: 1rem;
+}
+
+.loadingCell,
+.errorCell,
+.emptyCell {
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.loadingState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.loaderIcon {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.errorState {
+  color: var(--destructive);
+  font-size: 0.875rem;
+}
+
+.emptyState {
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+.detailAvatarLarge {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 60%, black));
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  box-shadow: 0 8px 20px -6px color-mix(in srgb, var(--primary) 40%, transparent);
+  overflow: hidden;
+}
+
+.detailAvatarImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }

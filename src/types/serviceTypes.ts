@@ -77,7 +77,6 @@ export interface ExtendedSubmission extends Submission {
 export interface StudentEnrollmentSummary {
   course: Course;
   progress: number;
-  final_grade: number | null;
 }
 
 export interface StudentAssignment
@@ -215,7 +214,6 @@ export interface StudentCourseOverview {
   total_assignments: number;
   // Enrollment fields
   progress: number;
-  final_grade: number | null;
   // Instructor fields
   instructor_name: string | null;
   instructor_email: string | null;
@@ -234,7 +232,6 @@ export interface StudentCourseInstructorInfo {
 export interface StudentCourseDetail {
   course: Course;
   progress: number;
-  final_grade: number | null;
   instructor: StudentCourseInstructorInfo | null;
   modules: CourseModule[];
   assignments: StudentAssignment[];
@@ -419,4 +416,26 @@ export interface AdminAiManagementData {
   documents: AdminAiManagementDocuments;
   quality: AdminAiManagementQuality;
   unknownMessages: AdminAiManagementUnknownMessage[];
+}
+
+// Instructor Student Management Types
+export interface EnrolledStudent {
+  enrollment_id: string;
+  student_id: string;
+  student_name: string;
+  student_email: string;
+  student_avatar_url: string | null;
+  progress: number;
+  enrolled_at: string;
+  last_active: string | null;
+  assignments_completed: number;
+  assignments_total: number;
+}
+
+export interface StudentSearchResult {
+  id: string;
+  full_name: string;
+  email: string;
+  avatar_url: string | null;
+  role: string;
 }

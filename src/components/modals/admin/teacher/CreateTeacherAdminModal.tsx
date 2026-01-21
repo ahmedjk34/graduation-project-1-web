@@ -7,7 +7,7 @@ import { BaseModal } from "@/components/modals";
 import axios from "axios";
 import styles from "../student/CreateStudentAdminModal.module.css";
 import {
-  createUserSchema,
+  createTeacherSchema,
   type CreateTeacherSchema,
 } from "@/schema/admin/user";
 
@@ -29,7 +29,7 @@ export function CreateTeacherAdminModal({
     reset,
     setError: setFormError,
   } = useForm<CreateTeacherSchema>({
-    resolver: yupResolver(createUserSchema),
+    resolver: yupResolver(createTeacherSchema),
     mode: "onSubmit",
   });
 

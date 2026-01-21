@@ -150,7 +150,6 @@ export async function getStudentCourseDetail(
   return {
     course: courseOverview,
     progress: courseOverview.progress,
-    final_grade: courseOverview.final_grade,
     instructor: {
       id: courseOverview.instructor_id,
       full_name: courseOverview.instructor_name,

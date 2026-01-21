@@ -10,11 +10,39 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--page-bg);
   color: var(--text-main);
+  background: radial-gradient(
+      circle at top right,
+      rgba(6, 182, 212, 0.14),
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 20% 20%,
+      rgba(34, 197, 94, 0.12),
+      transparent 40%
+    ),
+    var(--page-bg);
+  position: relative;
+  overflow: hidden;
+}
+
+.page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+      transparent 95%,
+      rgba(255, 255, 255, 0.03)
+    ),
+    linear-gradient(90deg, transparent 95%, rgba(255, 255, 255, 0.03));
+  background-size: 220px 220px;
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 .main {
+  position: relative;
+  z-index: 1;
   flex: 1;
   padding: 2rem 1.5rem;
 }

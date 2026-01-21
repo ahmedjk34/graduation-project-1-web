@@ -69,10 +69,8 @@ CREATE TABLE public.course_enrollments (
     course_id   UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
     student_id  UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
     progress    INTEGER NOT NULL DEFAULT 0 CHECK (progress >= 0 AND progress <= 100),
-    final_grade DECIMAL(3,2),
     enrolled_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(course_id, student_id),
-    CHECK (final_grade IS NULL OR (final_grade >= 0 AND final_grade <= 4))
+    UNIQUE(course_id, student_id)
 );
 
 -- Circuit templates
@@ -250,7 +248,6 @@ CREATE INDEX IF NOT EXISTS idx_rag_documents_uploaded_at ON public.rag_documents
 
 CREATE INDEX idx_enrollments_student ON public.course_enrollments(student_id);
 CREATE INDEX idx_enrollments_course ON public.course_enrollments(course_id);
-CREATE INDEX idx_enrollments_final_grade ON public.course_enrollments(final_grade) WHERE final_grade IS NOT NULL;
 
 CREATE INDEX idx_templates_course ON public.circuit_templates(course_id);
 CREATE INDEX idx_templates_created_by ON public.circuit_templates(created_by);

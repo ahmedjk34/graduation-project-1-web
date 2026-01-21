@@ -6,7 +6,7 @@ import { yupResolver } from "@hookform/resolvers/yup";
 import { BaseModal } from "@/components/modals";
 import axios from "axios";
 import styles from "../student/CreateStudentAdminModal.module.css";
-import { editUserSchema, type EditTeacherSchema } from "@/schema/admin/user";
+import { editTeacherSchema, type EditTeacherSchema } from "@/schema/admin/user";
 import { Profile } from "@/types";
 
 export interface EditTeacherAdminModalProps {
@@ -30,7 +30,7 @@ export function EditTeacherAdminModal({
     setValue,
     setError: setFormError,
   } = useForm({
-    resolver: yupResolver(editUserSchema),
+    resolver: yupResolver(editTeacherSchema),
     mode: "onSubmit",
     defaultValues: {
       full_name: "",

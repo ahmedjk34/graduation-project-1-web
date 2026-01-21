@@ -234,13 +234,7 @@ export default function StudentCourses() {
                             <td
                               className={`${styles.tableCell} ${styles.alignCenter}`}
                             >
-                              <span
-                                className={
-                                  course.final_grade !== null
-                                    ? styles.gradeValue
-                                    : styles.gradeMuted
-                                }
-                              >
+                              <span className={styles.gradeMuted}>
                                 {gradeLabel}
                               </span>
                             </td>

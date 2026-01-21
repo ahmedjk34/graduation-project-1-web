@@ -76,7 +76,6 @@ export default function StudentCourseDetailPage() {
     quizzes,
     slide_decks: slideDecks,
     progress: rawProgress,
-    final_grade: finalGrade,
   } = courseData ?? {
     course: null,
     instructor: null,
@@ -85,7 +84,6 @@ export default function StudentCourseDetailPage() {
     quizzes: [],
     slide_decks: [],
     progress: 0,
-    final_grade: null,
   };
 
   // Derived data
@@ -184,15 +182,6 @@ export default function StudentCourseDetailPage() {
                     <div className={styles.progressLabel}>Completion</div>
                   </div>
 
-                  <div className={styles.statCard}>
-                    <span className={styles.statLabel}>Grade to date</span>
-                    <span className={styles.statValue}>
-                      {formatGradeLabel(finalGrade)}
-                    </span>
-                    <span className={styles.statMeta}>
-                      Based on completed work
-                    </span>
-                  </div>
 
                   <div className={styles.statCard}>
                     <span className={styles.statLabel}>
