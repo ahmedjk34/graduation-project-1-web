@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState, use } from "react";
-import { Canvas, Group } from "fabric";
+import React, { useCallback, useEffect, useMemo, useRef, useState, use } from "react";
+import { Canvas, Group, FabricText } from "fabric";
 import axios from "axios";
 import {
   deleteActiveObjectsFromCanvas,
@@ -16,7 +16,7 @@ import {
 import styles from "@/styles/simulation-page.module.css";
 import { FaPlus } from "react-icons/fa";
 import ElectricalSideBar from "@/components/simulation/ElectricalSideBar";
-import { ConnectionPoint } from "@/simulator/electrical/typeClasses";
+import { ConnectionPoint, Resistor } from "@/simulator/electrical/typeClasses";
 import {
   ElectricalWire,
   createElectricalWire,
@@ -34,18 +34,80 @@ import {
   extractCircuitData,
   assignNodesFromWires,
 } from "@/simulator/electrical/circuitExtractor";
-import { runElectricalSimulation } from "@/services/pythonSimulatorService";
+import {
+  runElectricalSimulation,
+  type SimulationResult,
+  type NodeCurrentEntry,
+} from "@/services/pythonSimulatorService";
 import { WireRouteMode } from "@/simulator/shared/wireRouting";
 import type { Circuit } from "@/types";
 
-// Define PageProps properly for Next.js 15
-interface PageProps {
+const NODE_KEY_PATTERN = /^\d+$/;
+
+type NodeLabel = {
+  nodeId: number;
+  voltage: number | null;
+  label: FabricText;
+  connectionPoints: ConnectionPoint[];
+};
+
+type CurrentLabel = {
+  componentName: string;
+  current: number;
+  fromNode: number;
+  toNode: number;
+  label: FabricText;
+  group: Group;
+};
+
+// const LABEL_FONT_FAMILY =
+//   "SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace";
+// const LABEL_BACKGROUND = "rgba(255, 255, 255, 0.92)";
+// const LABEL_STROKE = "rgba(15, 23, 42, 0.18)";
+
+const formatVoltage = (voltage: number) => `${voltage.toFixed(3)} V`;
+const formatNodeId = (nodeId: number) => (nodeId === 0 ? "GND" : `N${nodeId}`);
+const normalizeComponentName = (value: string) => value.trim().toLowerCase();
+
+const formatCurrentMagnitude = (current: number) => {
+  const abs = Math.abs(current);
+  if (abs === 0) return "0 A";
+  if (abs >= 1) return `${abs.toFixed(3)} A`;
+  if (abs >= 1e-3) return `${(abs * 1e3).toFixed(3)} mA`;
+  if (abs >= 1e-6) return `${(abs * 1e6).toFixed(3)} uA`;
+  if (abs >= 1e-9) return `${(abs * 1e9).toFixed(3)} nA`;
+  return `${abs.toExponential(3)} A`;
+};
+
+const getCurrentDirection = (entry: NodeCurrentEntry) => {
+  if (entry.current >= 0) {
+    return { from: entry.from_node, to: entry.to_node };
+  }
+  return { from: entry.to_node, to: entry.from_node };
+};
+
+const buildNodeLabelText = (nodeId: number, voltage: number | null) => {
+  const nodeLabel = formatNodeId(nodeId);
+  if (voltage === null || Number.isNaN(voltage)) {
+    return nodeLabel;
+  }
+  return `${nodeLabel}\n${formatVoltage(voltage)}`;
+};
+
+const buildCurrentLabelText = (name: string, entry: NodeCurrentEntry) => {
+  const direction = getCurrentDirection(entry);
+  return `${name} ${formatCurrentMagnitude(entry.current)}\n${formatNodeId(direction.from)} -> ${formatNodeId(direction.to)}`;
+};
+
+const formatTerminalKey = (key: string) =>
+  key.replace(/_plus$/i, " +").replace(/_/g, " ");
+
+interface Props {
   params: Promise<{ id: string }>;
 }
 
-function Page({ params }: PageProps) {
-  // Use React.use() to unwrap the params promise
-  const resolvedParams = use(params);
+function Page({ params }: Props) {
+  const resolvedParams = use(params); //Apperntly u can use this instead of making the page Async, kind of cool 
   const circuitId = resolvedParams.id;
   
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -73,12 +135,17 @@ function Page({ params }: PageProps) {
     connectionPointMap: new Map(),
     wires: new Set(),
   });
+  const nodeLabelRef = useRef<NodeLabel[]>([]);
+  const currentLabelRef = useRef<CurrentLabel[]>([]);
+  const lastNodeMapRef = useRef<Map<string, number> | null>(null);
 
   // Results state
-  const [simulationResults, setSimulationResults] = useState<{
-    node_voltages: Record<string, number>;
-  } | null>(null);
+  const [simulationResults, setSimulationResults] =
+    useState<SimulationResult | null>(null);
   const [isRunningSimulation, setIsRunningSimulation] = useState(false);
+  const [showNodeLabels, setShowNodeLabels] = useState(true);
+  const [showCurrentLabels, setShowCurrentLabels] = useState(true);
+  const [isResultsStale, setIsResultsStale] = useState(false);
 
   // Fetch circuit data
   useEffect(() => {
@@ -143,6 +210,212 @@ function Page({ params }: PageProps) {
       }
     });
   }, []);
+
+  const markResultsStale = useCallback(() => {
+    if (!simulationResults || isResultsStale) return;
+    setIsResultsStale(true);
+  }, [simulationResults, isResultsStale]);
+
+  const clearSimulationOverlays = useCallback((targetCanvas: Canvas) => {
+    nodeLabelRef.current.forEach(({ label }) => targetCanvas.remove(label));
+    currentLabelRef.current.forEach(({ label }) => targetCanvas.remove(label));
+    nodeLabelRef.current = [];
+    currentLabelRef.current = [];
+  }, []);
+
+  const updateNodeLabelPositions = useCallback(() => {
+    if (!showNodeLabels) return;
+    nodeLabelRef.current.forEach(({ label, connectionPoints, nodeId }) => {
+      const positions = connectionPoints
+        .map((cp) => getConnectionPointPosition(cp))
+        .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
+
+      if (!positions.length) return;
+      const average = positions.reduce(
+        (acc, point) => ({ x: acc.x + point.x, y: acc.y + point.y }),
+        { x: 0, y: 0 }
+      );
+      const offsetY = nodeId === 0 ? 14 : -14;
+      label.set({
+        left: average.x / positions.length,
+        top: average.y / positions.length + offsetY,
+      });
+      label.setCoords();
+    });
+  }, [showNodeLabels]);
+
+  const updateCurrentLabelPositions = useCallback(() => {
+    if (!showCurrentLabels) return;
+    currentLabelRef.current.forEach(({ label, group }) => {
+      if (!group.canvas) return;
+      const rect = group.getBoundingRect();
+      label.set({
+        left: rect.left + rect.width / 2,
+        top: rect.top - 12,
+      });
+      label.setCoords();
+    });
+  }, [showCurrentLabels]);
+
+  const updateOverlayPositions = useCallback(() => {
+    updateNodeLabelPositions();
+    updateCurrentLabelPositions();
+  }, [updateNodeLabelPositions, updateCurrentLabelPositions]);
+
+  const createNodeLabels = useCallback(
+    (
+      targetCanvas: Canvas,
+      nodeMap: Map<string, number>,
+      nodeVoltages: Record<string, number>
+    ) => {
+      const nodeGroups = new Map<number, ConnectionPoint[]>();
+      nodeMap.forEach((nodeId, connectionId) => {
+        const connectionPoint =
+          simStateRef.current.connectionPointMap.get(connectionId);
+        if (!connectionPoint) return;
+        const group = nodeGroups.get(nodeId) ?? [];
+        group.push(connectionPoint);
+        nodeGroups.set(nodeId, group);
+      });
+
+      nodeLabelRef.current = Array.from(nodeGroups.entries()).map(
+        ([nodeId, connectionPoints]) => {
+          const voltage = nodeVoltages[String(nodeId)];
+          const label = new FabricText(
+            buildNodeLabelText(
+              nodeId,
+              typeof voltage === "number" ? voltage : null
+            ),
+            {
+              fontSize: 12,
+              fontWeight: "600",
+              fill: "#0f172a",
+              stroke: "#ffffff",
+              strokeWidth: 3,
+              textAlign: "center",
+              lineHeight: 1.1,
+              selectable: false,
+              evented: false,
+              hasControls: false,
+              hasBorders: false,
+              hoverCursor: "default",
+              objectCaching: false,
+              excludeFromExport: true,
+            }
+          );
+          (label as any).isSimulationOverlay = true;
+
+          return {
+            nodeId,
+            voltage: typeof voltage === "number" ? voltage : null,
+            label,
+            connectionPoints,
+          };
+        }
+      );
+
+      nodeLabelRef.current.forEach(({ label }) => targetCanvas.add(label));
+    },
+    []
+  );
+
+  const createCurrentLabels = useCallback(
+    (targetCanvas: Canvas, nodeCurrents: Record<string, NodeCurrentEntry>) => {
+      const resistorGroups = new Map<string, Group>();
+      targetCanvas.getObjects().forEach((obj) => {
+        const component = (obj as any).electricalComponent;
+        if (component instanceof Resistor) {
+          resistorGroups.set(component.name, obj as Group);
+        }
+      });
+
+      currentLabelRef.current = Object.entries(nodeCurrents)
+        .map(([componentName, entry]) => {
+          const group = resistorGroups.get(componentName);
+          if (!group) return null;
+          const label = new FabricText(
+            buildCurrentLabelText(componentName, entry),
+            {
+              fontSize: 11,
+              fontWeight: "600",
+              fill: entry.current >= 0 ? "#0f766e" : "#b45309",
+              stroke: "#ffffff",
+              strokeWidth: 3,
+              textAlign: "center",
+              lineHeight: 1.1,
+              selectable: false,
+              evented: false,
+              hasControls: false,
+              hasBorders: false,
+              hoverCursor: "default",
+              objectCaching: false,
+              excludeFromExport: true,
+            }
+          );
+          (label as any).isSimulationOverlay = true;
+
+          return {
+            componentName,
+            current: entry.current,
+            fromNode: entry.from_node,
+            toNode: entry.to_node,
+            label,
+            group,
+          };
+        })
+        .filter((entry): entry is CurrentLabel => Boolean(entry));
+
+      currentLabelRef.current.forEach(({ label }) => targetCanvas.add(label));
+    },
+    []
+  );
+
+  const rebuildSimulationOverlays = useCallback(() => {
+    if (!canvas || !simulationResults || isHydratingRef.current) return;
+    const nodeMap = lastNodeMapRef.current;
+    if (!nodeMap) return;
+
+    clearSimulationOverlays(canvas);
+
+    if (showNodeLabels) {
+      createNodeLabels(canvas, nodeMap, simulationResults.node_voltages);
+      updateNodeLabelPositions();
+    }
+
+    if (showCurrentLabels) {
+      createCurrentLabels(canvas, simulationResults.node_currents ?? {});
+      updateCurrentLabelPositions();
+    }
+
+    canvas.requestRenderAll();
+  }, [
+    canvas,
+    simulationResults,
+    showNodeLabels,
+    showCurrentLabels,
+    clearSimulationOverlays,
+    createNodeLabels,
+    createCurrentLabels,
+    updateNodeLabelPositions,
+    updateCurrentLabelPositions,
+  ]);
+
+  const handleClearResults = useCallback(() => {
+    if (!canvas) return;
+    clearSimulationOverlays(canvas);
+    lastNodeMapRef.current = null;
+    setSimulationResults(null);
+    setIsResultsStale(false);
+  }, [canvas, clearSimulationOverlays]);
+
+  useEffect(() => {
+    setSimulationResults(null);
+    setIsResultsStale(false);
+    lastNodeMapRef.current = null;
+    if (canvas) {
+      clearSimulationOverlays(canvas);
+    }
+  }, [circuitId, canvas, clearSimulationOverlays]);
 
   const handleExportJson = () => {
     if (!canvas) return;
@@ -230,6 +503,30 @@ function Page({ params }: PageProps) {
     return () => controller.abort();
   }, [canvas, pendingCircuitData, rebuildSimulationState]);
 
+  useEffect(() => {
+    if (!canvas) return;
+    if (!simulationResults) {
+      clearSimulationOverlays(canvas);
+      return;
+    }
+    rebuildSimulationOverlays();
+  }, [
+    canvas,
+    simulationResults,
+    showNodeLabels,
+    showCurrentLabels,
+    clearSimulationOverlays,
+    rebuildSimulationOverlays,
+  ]);
+
+  useEffect(() => {
+    if (!canvas || !simulationResults) return;
+    const overlayOpacity = isResultsStale ? 0.5 : 1;
+    nodeLabelRef.current.forEach(({ label }) => label.set({ opacity: overlayOpacity }));
+    currentLabelRef.current.forEach(({ label }) => label.set({ opacity: overlayOpacity }));
+    canvas.requestRenderAll();
+  }, [canvas, simulationResults, isResultsStale]);
+
   // Run simulation handler
   const handleRunSimulation = async () => {
     if (!canvas) return;
@@ -257,7 +554,9 @@ function Page({ params }: PageProps) {
       const circuitData = extractCircuitData(canvas);
 
       const results = await runElectricalSimulation(circuitData);
+      lastNodeMapRef.current = nodeMap;
       setSimulationResults(results);
+      setIsResultsStale(false);
     } catch (error) {
       console.error("Simulation failed:", error);
       alert("Simulation failed. Please check your circuit.");
@@ -276,11 +575,13 @@ function Page({ params }: PageProps) {
         rotateActiveObjects(e, canvas, {
           onRotate: (obj) => {
             if (!canvas || !(obj as any).electricalComponent) return;
+            updateOverlayPositions();
             updateWiresForGroup(
               obj as Group,
               canvas,
               simStateRef.current.wires,
             );
+            markResultsStale();
           },
         })
       ) {
@@ -296,7 +597,7 @@ function Page({ params }: PageProps) {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [canvas, toggleRouteMode, shouldIgnoreKeyEvent]);
+  }, [canvas, toggleRouteMode, shouldIgnoreKeyEvent, updateOverlayPositions, markResultsStale]);
 
   // Canvas Event Handlers
   useEffect(() => {
@@ -392,6 +693,7 @@ function Page({ params }: PageProps) {
       if (isHydratingRef.current) return;
       const obj = e.target;
       if (!obj) return;
+      if ((obj as any).isSimulationOverlay) return;
 
       if ((obj as any).electricalComponent) {
         registerGroupConnectionPoints(obj as Group, state.connectionPointMap);
@@ -399,12 +701,14 @@ function Page({ params }: PageProps) {
       if (obj instanceof ElectricalWire) {
         state.wires.add(obj);
       }
+      markResultsStale();
     };
 
     const handleObjectRemoved = (e: any) => {
       if (isHydratingRef.current) return;
       const obj = e.target;
       if (!obj) return;
+      if ((obj as any).isSimulationOverlay) return;
 
       if (obj instanceof ElectricalWire) {
         cleanupWire(obj, state);
@@ -413,13 +717,16 @@ function Page({ params }: PageProps) {
         removeConnectedWires(obj as Group, canvas, state);
         unregisterGroupConnectionPoints(obj as Group, state.connectionPointMap);
       }
+      markResultsStale();
     };
 
     const handleObjectMoving = (e: any) => {
       if (isHydratingRef.current) return;
       const target = e.target;
       if (!target || !(target as any).electricalComponent) return;
+      updateOverlayPositions();
       updateWiresForGroup(target as Group, canvas, state.wires);
+      markResultsStale();
     };
 
     canvas.getObjects().forEach((obj) => {
@@ -448,7 +755,48 @@ function Page({ params }: PageProps) {
       canvas.off("object:scaling", handleObjectMoving);
       canvas.off("object:modified", handleObjectMoving);
     };
-  }, [canvas, isDrawingWire, currentWire, wireStartConnectionPoint, routeMode]);
+  }, [
+    canvas,
+    isDrawingWire,
+    currentWire,
+    wireStartConnectionPoint,
+    routeMode,
+    markResultsStale,
+    updateOverlayPositions,
+  ]);
+
+  const nodeVoltageEntries = useMemo(() => {
+    if (!simulationResults) return [];
+    return Object.entries(simulationResults.node_voltages)
+      .filter(([key]) => NODE_KEY_PATTERN.test(key))
+      .map(([key, voltage]) => ({ nodeId: Number(key), voltage }))
+      .sort((a, b) => a.nodeId - b.nodeId);
+  }, [simulationResults]);
+
+  const terminalVoltageEntries = useMemo(() => {
+    if (!simulationResults) return [];
+    return Object.entries(simulationResults.node_voltages)
+      .filter(([key]) => !NODE_KEY_PATTERN.test(key))
+      .map(([key, voltage]) => ({ key, voltage }))
+      .sort((a, b) =>
+        a.key.localeCompare(b.key, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      );
+  }, [simulationResults]);
+
+  const currentEntries = useMemo(() => {
+    if (!simulationResults) return [];
+    return Object.entries(simulationResults.node_currents ?? {})
+      .map(([name, entry]) => ({ name, ...entry }))
+      .sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      );
+  }, [simulationResults]);
 
   return (
     <div className={styles.container}>
@@ -527,21 +875,141 @@ function Page({ params }: PageProps) {
           </div>
         </div>
         {simulationResults && (
-          <div className={styles.simulationResults}>
-            <h3 className={styles.simulationResultsTitle}>Node Voltages</h3>
-            <div className={styles.simulationResultsList}>
-              {Object.entries(simulationResults.node_voltages).map(
-                ([node, voltage]) => (
-                  <div key={node} className={styles.simulationResultItem}>
-                    <span>Node {node}:</span>
-                    <span className={styles.simulationResultValue}>
-                      {voltage.toFixed(3)}V
-                    </span>
-                  </div>
-                )
+          <aside className={styles.electricalResultsPanel}>
+            <div className={styles.resultsHeader}>
+              <div>
+                <div className={styles.resultsTitle}>Simulation Results</div>
+                <div className={styles.resultsSubtitle}>DC operating point</div>
+              </div>
+              <div className={styles.resultsHeaderActions}>
+                {isResultsStale && (
+                  <span className={styles.resultsBadge}>Stale</span>
+                )}
+                <button
+                  type="button"
+                  className={styles.resultsClearButton}
+                  onClick={handleClearResults}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+            <div className={styles.resultsSummary}>
+              <span className={styles.resultsChip}>
+                Nodes: {nodeVoltageEntries.length}
+              </span>
+              <span className={styles.resultsChip}>
+                Currents: {currentEntries.length}
+              </span>
+              {terminalVoltageEntries.length > 0 && (
+                <span className={styles.resultsChip}>
+                  Terminals: {terminalVoltageEntries.length}
+                </span>
               )}
             </div>
-          </div>
+            <div className={styles.resultsToggles}>
+              <label className={styles.resultsToggle}>
+                <input
+                  type="checkbox"
+                  checked={showNodeLabels}
+                  onChange={(event) => setShowNodeLabels(event.target.checked)}
+                />
+                <span>Show node labels</span>
+              </label>
+              <label className={styles.resultsToggle}>
+                <input
+                  type="checkbox"
+                  checked={showCurrentLabels}
+                  onChange={(event) =>
+                    setShowCurrentLabels(event.target.checked)
+                  }
+                />
+                <span>Show current labels</span>
+              </label>
+            </div>
+            <div className={styles.resultsSection}>
+              <div className={styles.resultsSectionTitle}>Node Voltages</div>
+              <div className={styles.nodeVoltageGrid}>
+                {nodeVoltageEntries.length ? (
+                  nodeVoltageEntries.map(({ nodeId, voltage }) => (
+                    <div key={nodeId} className={styles.nodeVoltageItem}>
+                      <span
+                        className={
+                          nodeId === 0
+                            ? styles.nodeLabelGround
+                            : styles.nodeLabel
+                        }
+                      >
+                        {nodeId === 0 ? "GND" : `N${nodeId}`}
+                      </span>
+                      <span className={styles.nodeVoltageValue}>
+                        {formatVoltage(voltage)}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <div className={styles.resultsEmpty}>
+                    No node voltages returned.
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className={styles.resultsSection}>
+              <div className={styles.resultsSectionTitle}>Resistor Currents</div>
+              <div className={styles.currentList}>
+                {currentEntries.length ? (
+                  currentEntries.map((entry) => {
+                    const direction = getCurrentDirection(entry);
+                    const currentClass =
+                      entry.current >= 0
+                        ? styles.currentValuePositive
+                        : styles.currentValueNegative;
+                    return (
+                      <div key={entry.name} className={styles.currentItem}>
+                        <div className={styles.currentName}>{entry.name}</div>
+                        <div className={styles.currentMeta}>
+                          <span
+                            className={`${styles.currentValue} ${currentClass}`}
+                          >
+                            {formatCurrentMagnitude(entry.current)}
+                          </span>
+                          <span className={styles.currentDirection}>
+                            {direction.from} -&gt; {direction.to}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className={styles.resultsEmpty}>
+                    No resistor currents returned.
+                  </div>
+                )}
+              </div>
+              <div className={styles.resultsNote}>
+                Direction is based on the sign of the current.
+              </div>
+            </div>
+            {terminalVoltageEntries.length > 0 && (
+              <div className={styles.resultsSection}>
+                <div className={styles.resultsSectionTitle}>
+                  Component Terminals
+                </div>
+                <div className={styles.terminalList}>
+                  {terminalVoltageEntries.map(({ key, voltage }) => (
+                    <div key={key} className={styles.terminalItem}>
+                      <span className={styles.terminalKey}>
+                        {formatTerminalKey(key)}
+                      </span>
+                      <span className={styles.terminalValue}>
+                        {formatVoltage(voltage)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </aside>
         )}
       </main>
       <ElectricalSideBar 

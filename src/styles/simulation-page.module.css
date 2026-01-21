@@ -657,3 +657,253 @@
 .simulationResultValue {
   font-weight: bold;
 }
+
+.electricalResultsPanel {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  width: min(360px, calc(100% - 2rem));
+  max-height: calc(100% - 5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 14px;
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+  z-index: 30;
+  overflow-y: auto;
+}
+
+.resultsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.resultsTitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.resultsSubtitle {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.resultsHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.resultsBadge {
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background-color: rgba(234, 179, 8, 0.15);
+  color: #92400e;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.resultsClearButton {
+  border: 1px solid var(--border);
+  background-color: transparent;
+  color: var(--card-foreground);
+  font-size: 0.75rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+}
+
+.resultsClearButton:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.resultsSummary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.resultsChip {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background-color: var(--muted);
+  color: var(--foreground);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.resultsToggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.resultsToggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.resultsToggle input {
+  accent-color: var(--primary);
+}
+
+.resultsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.resultsSectionTitle {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+  font-weight: 700;
+}
+
+.resultsEmpty {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  padding: 0.35rem 0;
+}
+
+.nodeVoltageGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.5rem;
+}
+
+.nodeVoltageItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.6rem;
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.75rem;
+}
+
+.nodeLabel {
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.nodeLabelGround {
+  font-weight: 700;
+  color: #0f766e;
+}
+
+.nodeVoltageValue {
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+}
+
+.currentList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.currentItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.6rem;
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.75rem;
+}
+
+.currentName {
+  font-weight: 700;
+}
+
+.currentMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.currentValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.currentValuePositive {
+  color: #0f766e;
+}
+
+.currentValueNegative {
+  color: #b45309;
+}
+
+.currentDirection {
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+
+.resultsNote {
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+
+.terminalList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 140px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.terminalItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.5rem;
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.75rem;
+}
+
+.terminalKey {
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.terminalValue {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 768px) {
+  .electricalResultsPanel {
+    left: 0.75rem;
+    right: 0.75rem;
+    width: auto;
+    max-height: 45vh;
+  }
+
+  .resultsHeader {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .resultsHeaderActions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

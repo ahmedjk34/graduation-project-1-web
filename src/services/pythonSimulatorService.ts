@@ -38,12 +38,26 @@ export interface CircuitPayload {
   }>;
 }
 
-type SimulationResultResponse = [
+export interface NodeCurrentEntry {
+  current: number;
+  from_node: number;
+  to_node: number;
+}
+
+export interface SimulationResult {
+  status: string;
+  node_voltages: Record<string, number>;
+  node_currents: Record<string, NodeCurrentEntry>;
+  time: number[] | null;
+  frequency: number[] | null;
+}
+
+type LegacySimulationResultResponse = [
   { status: string },
   { node_voltages: Record<string, number> }
 ];
 
-type SimulationResult = { node_voltages: Record<string, number> };
+type SimulationResultResponse = SimulationResult | LegacySimulationResultResponse;
 
 const BASE_SERVER_URL = "http://localhost:5000";
 
@@ -59,15 +73,29 @@ export async function runElectricalSimulation(
       }
     );
 
-    console.log("response", response.data[1]);
+    const data = response.data;
 
-    if (response.data && Array.isArray(response.data)) {
-      return response.data[1] as SimulationResult;
+    if (Array.isArray(data)) {
+      return {
+        status: data[0]?.status ?? "ok",
+        node_voltages: data[1]?.node_voltages ?? {},
+        node_currents: {},
+        time: null,
+        frequency: null,
+      };
     }
 
-    throw new Error(
-      "Invalid response format from circuit simulation python backend"
-    );
+    if (data && typeof data === "object") {
+      return {
+        status: data.status ?? "ok",
+        node_voltages: data.node_voltages ?? {},
+        node_currents: data.node_currents ?? {},
+        time: data.time ?? null,
+        frequency: data.frequency ?? null,
+      };
+    }
+
+    throw new Error("Invalid response format from circuit simulation python backend");
   } catch (error) {
     throw new Error(
       `Failed to run circuit simulation python backend: ${

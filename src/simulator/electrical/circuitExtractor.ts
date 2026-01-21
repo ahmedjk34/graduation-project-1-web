@@ -176,7 +176,6 @@ export function assignNodesFromWires(
     const hasGround = group.some((id) => connectionPointToNode.get(id) === 0);
 
     const nodeId = hasGround ? 0 : nextNodeId++;
-    if (!hasGround) nextNodeId++;
 
     group.forEach((id) => {
       connectionPointToNode.set(id, nodeId);
