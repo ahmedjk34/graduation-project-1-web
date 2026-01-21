@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Canvas } from "fabric";
 import { BaseModal } from "@/components/modals/BaseModal";
-import { VoltageSource } from "@/simulator/electrical/typeClasses";
+import { VoltageSource, ACVoltageSource } from "@/simulator/electrical/typeClasses";
 import {
   extractCircuitData,
   assignNodesFromWires,
@@ -326,8 +326,8 @@ export function DCSweepModal({
               disabled={isLoading || voltageSources.length === 0}
             >
               <option value="">Select voltage source</option>
-              {voltageSources.map((source) => (
-                <option key={source.name} value={source.name}>
+              {voltageSources.map((source, index) => (
+                <option key={`${source.name}-${source.fromNode}-${index}`} value={source.name}>
                   {source.name}
                 </option>
               ))}

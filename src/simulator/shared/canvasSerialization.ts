@@ -10,7 +10,7 @@ import {
 import { COMPONENTS_MAP } from "@/simulator/digital/constants";
 import { ELECTRICAL_COMPONENTS, ElectricalComponentInfo } from "@/simulator/electrical/constants";
 import { createDigitalComponentInstance } from "@/utils/fabricJSUtils";
-import { createElectricalComponentInstance } from "@/simulator/electrical/componentFactory";
+import { createElectricalComponentInstance, initializeComponentCounter } from "@/simulator/electrical/componentFactory";
 
 export type SimulatorType = "digital" | "electrical";
 
@@ -281,6 +281,8 @@ export function hydrateElectricalCanvas(canvas: Canvas) {
     const component = createElectricalComponentInstance(info, {
       name: componentState?.name,
       voltage: componentState?.voltage,
+      amplitude: componentState?.amplitude,
+      frequency: componentState?.frequency,
       resistance: componentState?.resistance,
       capacitance: componentState?.capacitance,
       model: componentState?.model,
@@ -292,4 +294,7 @@ export function hydrateElectricalCanvas(canvas: Canvas) {
     }
     (group as any).electricalComponent = component;
   });
+
+  // Initialize component counter based on existing components to prevent duplicates
+  initializeComponentCounter(canvas);
 }

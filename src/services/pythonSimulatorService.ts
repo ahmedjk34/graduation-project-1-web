@@ -4,11 +4,18 @@ import axios from "axios";
 export interface CircuitPayload {
   name: string;
   nodes: number[];
-  voltage_sources: Array<{
+  dc_voltage_sources: Array<{
     name: string;
     from: number;
     to: number;
     voltage: number;
+  }>;
+  ac_voltage_sources: Array<{
+    name: string;
+    from: number;
+    to: number;
+    amplitude: number;
+    frequency: number;
   }>;
   resistors: Array<{
     name: string;

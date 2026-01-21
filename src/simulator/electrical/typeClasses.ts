@@ -298,6 +298,74 @@ export class VoltageSource extends ElectricalComponent {
   }
 }
 
+export class ACVoltageSource extends ElectricalComponent {
+  amplitude: number;
+  frequency: number;
+
+  constructor(
+    displayName: string,
+    category: string,
+    name: string,
+    amplitude: number = 5,
+    frequency: number = 1000,
+    rectOptions?: any
+  ) {
+    const connectionPoints = [
+      new ConnectionPoint(0, 0), // Positive terminal
+      new ConnectionPoint(0, 0), // Negative terminal
+    ];
+
+    super(displayName, category, connectionPoints, name, {
+      width: 80,
+      height: 60,
+      ...rectOptions,
+    });
+
+    this.amplitude = amplitude;
+    this.frequency = frequency;
+  }
+
+  serializeState(): Record<string, any> {
+    return {
+      name: this.name,
+      fromNode: this.fromNode,
+      toNode: this.toNode,
+      amplitude: this.amplitude,
+      frequency: this.frequency,
+    };
+  }
+
+  deserializeState(state: Record<string, any>, connectionPoints: ConnectionPoint[]): void {
+    if (typeof state.name === "string") {
+      this.name = state.name;
+    }
+    if (typeof state.fromNode === "number") {
+      this.fromNode = state.fromNode;
+    }
+    if (typeof state.toNode === "number") {
+      this.toNode = state.toNode;
+    }
+    if (typeof state.amplitude === "number") {
+      this.amplitude = state.amplitude;
+    }
+    if (typeof state.frequency === "number") {
+      this.frequency = state.frequency;
+    }
+  }
+
+  extractData() {
+    const fromNode = this.connectionPoints[0]?.nodeId ?? this.fromNode ?? 1;
+    const toNode = this.connectionPoints[1]?.nodeId ?? this.toNode ?? 0;
+    return {
+      name: this.name,
+      from: fromNode,
+      to: toNode,
+      amplitude: this.amplitude,
+      frequency: this.frequency,
+    };
+  }
+}
+
 export class Ground extends ElectricalComponent {
   constructor(
     displayName: string,
@@ -602,6 +670,7 @@ classRegistry.setClass(ConnectionPoint);
 // This runs on app initialization
 (function(){
   ElectricalComponent.registerComponentKey(VoltageSource, "VoltageSource");
+  ElectricalComponent.registerComponentKey(ACVoltageSource, "ACVoltageSource");
   ElectricalComponent.registerComponentKey(Ground, "Ground");
   ElectricalComponent.registerComponentKey(Resistor, "Resistor");
   ElectricalComponent.registerComponentKey(Capacitor, "Capacitor");

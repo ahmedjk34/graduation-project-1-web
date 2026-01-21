@@ -34,6 +34,7 @@ import {
   extractCircuitData,
   assignNodesFromWires,
 } from "@/simulator/electrical/circuitExtractor";
+import { initializeComponentCounter } from "@/simulator/electrical/componentFactory";
 import {
   runElectricalSimulation,
   type SimulationResult,
@@ -494,6 +495,8 @@ function Page({ params }: Props) {
       .then((loadedType) => {
         if (loadedType) {
           rebuildSimulationState(canvas);
+          // Initialize component counter after loading to prevent duplicate names
+          initializeComponentCounter(canvas);
         }
       })
       .catch((error) => {

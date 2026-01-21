@@ -1,6 +1,7 @@
 import { Canvas } from "fabric";
 import {
   VoltageSource,
+  ACVoltageSource,
   Ground,
   Resistor,
   Capacitor,
@@ -11,11 +12,18 @@ import {
 export interface CircuitPayload {
   name: string;
   nodes: number[];
-  voltage_sources: Array<{
+  dc_voltage_sources: Array<{
     name: string;
     from: number;
     to: number;
     voltage: number;
+  }>;
+  ac_voltage_sources: Array<{
+    name: string;
+    from: number;
+    to: number;
+    amplitude: number;
+    frequency: number;
   }>;
   resistors: Array<{
     name: string;
@@ -48,7 +56,8 @@ export interface CircuitPayload {
 // Extract circuit data from canvas and build nodes
 export function extractCircuitData(canvas: Canvas): CircuitPayload {
   const nodeSet = new Set<number>();
-  const voltageSources: CircuitPayload["voltage_sources"] = [];
+  const dcVoltageSources: CircuitPayload["dc_voltage_sources"] = [];
+  const acVoltageSources: CircuitPayload["ac_voltage_sources"] = [];
   const resistors: CircuitPayload["resistors"] = [];
   const capacitors: CircuitPayload["capacitors"] = [];
   const diodes: CircuitPayload["diodes"] = [];
@@ -66,8 +75,10 @@ export function extractCircuitData(canvas: Canvas): CircuitPayload {
     component.getNodes().forEach((node: number) => nodeSet.add(node));
 
     // Add to appropriate array based on component type
-    if (component instanceof VoltageSource) {
-      voltageSources.push(data);
+    if (component instanceof ACVoltageSource) {
+      acVoltageSources.push(data);
+    } else if (component instanceof VoltageSource) {
+      dcVoltageSources.push(data);
     } else if (component instanceof Resistor) {
       resistors.push(data);
     } else if (component instanceof Capacitor) {
@@ -92,7 +103,8 @@ export function extractCircuitData(canvas: Canvas): CircuitPayload {
   return {
     name: "circuit",
     nodes,
-    voltage_sources: voltageSources,
+    dc_voltage_sources: dcVoltageSources,
+    ac_voltage_sources: acVoltageSources,
     resistors,
     capacitors,
     diodes,

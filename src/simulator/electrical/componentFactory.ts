@@ -2,6 +2,7 @@ import { Group } from "fabric";
 import { ElectricalComponentInfo, COMPONENT_SIZE } from "./constants";
 import {
   VoltageSource,
+  ACVoltageSource,
   Ground,
   Resistor,
   Capacitor,
@@ -13,6 +14,7 @@ import {
 // Helper to generate component names
 let componentCounter: Record<string, number> = {
   VoltageSource: 0,
+  ACVoltageSource: 0,
   Ground: 0,
   Resistor: 0,
   Capacitor: 0,
@@ -20,19 +22,63 @@ let componentCounter: Record<string, number> = {
   BJT_NPN: 0,
 };
 
+const prefixMap: Record<string, string> = {
+  VoltageSource: "V",
+  ACVoltageSource: "Vac",
+  Ground: "GND",
+  Resistor: "R",
+  Capacitor: "C",
+  Diode: "D",
+  BJT_NPN: "Q",
+};
+
+// Extract number from component name (e.g., "V1" -> 1, "R42" -> 42)
+function extractNumberFromName(name: string, prefix: string): number | null {
+  if (!name.startsWith(prefix)) return null;
+  const numStr = name.slice(prefix.length);
+  const num = parseInt(numStr, 10);
+  return isNaN(num) ? null : num;
+}
+
+// Initialize counter based on existing component names on canvas
+// This prevents duplicate names when loading from DB
+export function initializeComponentCounter(canvas: any): void {
+  if (!canvas) return;
+  
+  // Reset counters
+  componentCounter = {
+    VoltageSource: 0,
+    ACVoltageSource: 0,
+    Ground: 0,
+    Resistor: 0,
+    Capacitor: 0,
+    Diode: 0,
+    BJT_NPN: 0,
+  };
+
+  // Scan all objects on canvas for existing components
+  canvas.getObjects().forEach((obj: any) => {
+    const component = obj.electricalComponent;
+    if (!component) return;
+
+    const componentKey = obj.componentKey as string | undefined;
+    if (!componentKey || !prefixMap[componentKey]) return;
+
+    const prefix = prefixMap[componentKey];
+    const name = component.name;
+    if (!name) return;
+
+    const num = extractNumberFromName(name, prefix);
+    if (num !== null && num > componentCounter[componentKey]) {
+      componentCounter[componentKey] = num;
+    }
+  });
+}
+
 // This is to ensure backend has unique names for each component [and should to be honest use it for display in the future]
 function generateComponentName(key: string): string {
   componentCounter[key] = (componentCounter[key] || 0) + 1;
   const count = componentCounter[key];
-
-  const prefixMap: Record<string, string> = {
-    VoltageSource: "V",
-    Ground: "GND",
-    Resistor: "R",
-    Capacitor: "C",
-    Diode: "D",
-    BJT_NPN: "Q",
-  };
 
   const prefix = prefixMap[key] || "X";
   return `${prefix}${count}`;
@@ -43,6 +89,8 @@ export function createElectricalComponentInstance(
   overrides?: {
     name?: string;
     voltage?: number;
+    amplitude?: number;
+    frequency?: number;
     resistance?: number;
     capacitance?: number;
     model?: string;
@@ -67,6 +115,15 @@ export function createElectricalComponentInstance(
         category,
         resolvedName,
         overrides?.voltage ?? voltage ?? 10
+      );
+
+    case "ACVoltageSource":
+      return new ACVoltageSource(
+        displayName,
+        category,
+        resolvedName,
+        overrides?.amplitude ?? component.amplitude ?? 5,
+        overrides?.frequency ?? component.frequency ?? 1000
       );
 
     case "Ground": {
