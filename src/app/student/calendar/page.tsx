@@ -134,9 +134,9 @@ export default function StudentCalendar() {
       const actionLabel = getQuizAction(quiz, now, status);
       const actionHref =
         quiz.course_id && status === "completed"
-          ? `/student/courses/${quiz.course_id}/quizzes/${quiz.id}/results`
+          ? `/student/courses/${quiz.course_id}/modules/${quiz.id}/quiz/review`
           : quiz.course_id
-          ? `/student/courses/${quiz.course_id}/quizzes/${quiz.id}`
+          ? `/student/courses/${quiz.course_id}/modules/${quiz.id}/quiz`
           : "#";
 
       items.push({

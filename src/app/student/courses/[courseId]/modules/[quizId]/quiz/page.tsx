@@ -12,6 +12,7 @@ import axios from "axios";
 import { useAuth } from "@/context/AuthContext";
 import QuizNotStarted from "./components/QuizNotStarted";
 import QuizFinished from "./components/QuizFinished";
+import QuizLocked from "./components/QuizLocked";
 import { QuizAttempt } from "@/types";
 import { Footer } from "@/components/layout/Footer";
 import styles from "@/styles/student-quiz.module.css";
@@ -101,18 +102,44 @@ function page({}: Props) {
   // 2. Quiz finished (Attempt submitted OR Time ended)
   // If attempt exists and is completed -> Finished
   // If time ended -> Also finished but would have many Null values for score and max score
-  const isFinished =
-    !!attempt?.completed_at || (!!endsAt && currentDate > endsAt);
+  const isFinished = !!attempt?.completed_at;
+  const timeEnded = !!endsAt && currentDate > endsAt;
+  const hasNoAttempt = !attempt || !attempt.started_at;
 
-  if (isFinished) {
+  // If quiz ended and student never started an attempt -> Locked
+  if (timeEnded && hasNoAttempt) {
     return (
-      <QuizFinished
-        score={attempt?.score}
-        maxScore={attempt?.max_score}
-        completedAt={attempt?.completed_at ?? null}
+      <QuizLocked
+        endsAt={endsAt}
         courseId={courseId as string}
       />
     );
+  }
+
+  // If attempt was completed -> Show finished page
+  if (isFinished) {
+      return (
+        <QuizFinished
+          score={attempt?.score}
+          maxScore={attempt?.max_score}
+          completedAt={attempt?.completed_at ?? null}
+          courseId={courseId as string}
+          quizId={quizId as string}
+        />
+      );
+  }
+
+  // If time ended but attempt exists (incomplete) -> Show finished page
+  if (timeEnded) {
+      return (
+        <QuizFinished
+          score={attempt?.score}
+          maxScore={attempt?.max_score}
+          completedAt={attempt?.completed_at ?? null}
+          courseId={courseId as string}
+          quizId={quizId as string}
+        />
+      );
   }
 
   // 3. Quiz available and not finished -> Redirect to first question

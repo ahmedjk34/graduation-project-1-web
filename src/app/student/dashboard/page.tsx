@@ -165,7 +165,7 @@ const buildNextUpItem = (
       course_code: item.course_code,
       course_name: item.course_name,
       type: item.type,
-      actionHref: `/student/courses/${item.course_id}/quizzes/${item.module_id}`,
+      actionHref: `/student/courses/${item.course_id}/modules/${item.module_id}/quiz`,
       statusLabel,
       timeLabel,
       isOverdue,
@@ -326,7 +326,7 @@ export default function StudentDashboard() {
         answered_count: quiz.answered_count ?? 0,
         question_count: quiz.question_count ?? 0,
         started_at: quiz.started_at ?? null,
-        actionHref: `/student/courses/${quiz.course_id}/quizzes/${quiz.quiz_id}`,
+        actionHref: `/student/courses/${quiz.course_id}/modules/${quiz.quiz_id}/quiz`,
       })),
       ...resumeAssignments.map((assignment) => ({
         kind: "assignment" as const,
@@ -362,6 +362,7 @@ export default function StudentDashboard() {
           "/api/student/dashboard",
           { params: { studentId } }
         );
+        console.log("Dashboard data:", response.data);
         setDashboardData(response.data);
       } catch (error) {
         console.error("Error fetching student dashboard data:", error);

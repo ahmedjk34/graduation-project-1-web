@@ -8,6 +8,7 @@ type Props = {
   maxScore?: number | null;
   completedAt?: string | null;
   courseId: string;
+  quizId: string;
 };
 
 export default function QuizFinished({
@@ -15,6 +16,7 @@ export default function QuizFinished({
   maxScore,
   completedAt,
   courseId,
+  quizId,
 }: Props) {
   const hasScore = score !== undefined && score !== null;
   const percentage =
@@ -79,12 +81,23 @@ export default function QuizFinished({
               </div>
             )}
 
-            <Link
-              href={`/student/courses/${courseId}/modules`}
-              className={`${styles.primaryButton} ${styles.finishButton} ${styles.fullWidthButton}`}
-            >
-              Return to Modules <LuArrowRight size={16} />
-            </Link>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", width: "100%" }}>
+              {hasScore && (
+                <Link
+                  href={`/student/courses/${courseId}/modules/${quizId}/quiz/review`}
+                  className={`${styles.primaryButton} ${styles.finishButton} ${styles.fullWidthButton}`}
+                >
+                  View Review <LuArrowRight size={16} />
+                </Link>
+              )}
+              <Link
+                href={`/student/courses/${courseId}/modules`}
+                className={`${styles.primaryButton} ${styles.finishButton} ${styles.fullWidthButton}`}
+                style={hasScore ? { backgroundColor: "var(--muted)", color: "var(--foreground)" } : {}}
+              >
+                Return to Modules <LuArrowRight size={16} />
+              </Link>
+            </div>
           </div>
         </div>
       </main>

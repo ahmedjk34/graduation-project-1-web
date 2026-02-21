@@ -81,7 +81,7 @@ export default function InstructorSubmissions() {
       return `/instructor/submissions/${item.id}`;
     }
     if (item.type === "quiz" && item.quiz_module_id) {
-      return `/instructor/courses/${item.course_id}/quiz/${item.quiz_module_id}`;
+      return `/instructor/courses/${item.course_id}/quiz/${item.quiz_module_id}/submissions`;
     }
     return "#";
   };

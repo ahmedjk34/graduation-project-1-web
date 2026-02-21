@@ -20,8 +20,18 @@
   display: flex;
   flex-direction: column;
   transition: height 0.4s ease;
-  height: 100%;
   min-height: 0;
+}
+
+.chatPage:not(.hasMessages) .chatContainer {
+  height: auto;
+  justify-content: center;
+  gap: 2rem;
+  padding: 2rem 1rem;
+}
+
+.chatPage.hasMessages .chatContainer {
+  height: 100%;
 }
 
 /* Chat header */
@@ -70,8 +80,12 @@
 .chatInputForm {
   display: flex;
   justify-content: center;
-  margin-top: 2rem;
   transition: all 0.4s ease;
+  width: 100%;
+}
+
+.chatPage:not(.hasMessages) .chatInputForm {
+  margin-top: 0;
 }
 
 .chatPage.hasMessages .chatInputForm {

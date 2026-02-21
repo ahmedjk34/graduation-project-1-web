@@ -356,10 +356,11 @@
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
   scrollbar-width: thin;
+  flex-wrap: nowrap;
 }
 
 .categoryTab {
-  padding: 0.5rem 1rem;
+  padding: 0.625rem 1rem;
   border: 1px solid var(--border);
   background-color: var(--background);
   color: var(--foreground);
@@ -369,6 +370,17 @@
   font-weight: 500;
   white-space: nowrap;
   transition: all 0.2s ease-in-out;
+  flex-shrink: 0;
+  flex-grow: 0;
+  flex-basis: auto;
+  width: fit-content;
+  min-width: fit-content;
+  max-width: none;
+  box-sizing: border-box;
+  overflow: visible;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .categoryTab:hover {
@@ -503,8 +515,19 @@
   }
 
   .categoryTab {
-    padding: 0.5rem 0.75rem;
+    padding: 0.625rem 0.75rem;
     font-size: 0.75rem;
+    flex-shrink: 0;
+    flex-grow: 0;
+    flex-basis: auto;
+    width: fit-content;
+    min-width: fit-content;
+    max-width: none;
+    box-sizing: border-box;
+    overflow: visible;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .searchContainer {

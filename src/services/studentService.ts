@@ -492,6 +492,7 @@ export async function finishQuizAttempt(attemptId: string) {
 
   const supabase = await createAnonClient();
 
+  // First, set completed_at
   const { data, error } = await supabase
     .from("quiz_attempts")
     .update({ completed_at: new Date().toISOString() })
@@ -502,5 +503,233 @@ export async function finishQuizAttempt(attemptId: string) {
   if (error) {
     throw new Error("Error finishing quiz attempt: " + error.message);
   }
-  return data;
+
+  // Automatically grade the attempt
+  await autoGradeQuizAttempt(attemptId);
+
+  // Fetch updated attempt with scores
+  const { data: updatedAttempt, error: fetchError } = await supabase
+    .from("quiz_attempts")
+    .select("*")
+    .eq("id", attemptId)
+    .single();
+
+  if (fetchError) {
+    throw new Error("Error fetching updated quiz attempt: " + fetchError.message);
+  }
+
+  return updatedAttempt;
+}
+
+// Automatic grading function for quiz attempts
+export async function autoGradeQuizAttempt(attemptId: string) {
+  if (!attemptId) {
+    throw new Error("attemptId is required");
+  }
+
+  const supabase = await createAnonClient();
+
+  // First, get the attempt to find the module_id
+  const { data: attempt, error: attemptError } = await supabase
+    .from("quiz_attempts")
+    .select("module_id")
+    .eq("id", attemptId)
+    .single();
+
+  if (attemptError || !attempt) {
+    throw new Error("Error fetching quiz attempt: " + attemptError?.message);
+  }
+
+  // Fetch all questions for this quiz (including options for multiple choice)
+  const { data: questions, error: questionsError } = await supabase
+    .from("quiz_questions")
+    .select("id, question_type, correct_answer, points, options")
+    .eq("module_id", attempt.module_id);
+
+  if (questionsError) {
+    throw new Error("Error fetching quiz questions: " + questionsError.message);
+  }
+
+  if (!questions || questions.length === 0) {
+    return; // No questions to grade
+  }
+
+  // Create a map of question_id to question for quick lookup
+  const questionMap = new Map(
+    questions.map((q: any) => [q.id, q])
+  );
+
+  // Fetch all answers for this attempt
+  const { data: answers, error: answersError } = await supabase
+    .from("quiz_answers")
+    .select("id, question_id, student_answer")
+    .eq("attempt_id", attemptId);
+
+  if (answersError) {
+    throw new Error("Error fetching quiz answers: " + answersError.message);
+  }
+
+  if (!answers || answers.length === 0) {
+    return; // No answers to grade
+  }
+
+  // Grade each answer
+  let totalScore = 0;
+
+  for (const answer of answers) {
+    const question = questionMap.get(answer.question_id);
+    if (!question) continue;
+
+    let isCorrect: boolean | null = null;
+    let pointsEarned: number | null = null;
+
+    // Auto-grade multiple_choice and true_false
+    if (question.question_type === "multiple_choice") {
+      // For multiple choice, student_answer is the full option text
+      // We need to map the student's answer to the letter (A, B, C, D)
+      if (question.options && Array.isArray(question.options)) {
+        const options = question.options as string[];
+        const studentAnswerText = (answer.student_answer as string).trim();
+        const studentAnswerIndex = options.findIndex(
+          (opt) => opt.trim() === studentAnswerText
+        );
+        const studentAnswerLetter =
+          studentAnswerIndex >= 0
+            ? String.fromCharCode(65 + studentAnswerIndex)
+            : null;
+        const correctAnswer = (question.correct_answer as string)
+          .trim()
+          .toUpperCase();
+
+        isCorrect = studentAnswerLetter === correctAnswer;
+        pointsEarned = isCorrect ? question.points : 0;
+      }
+    } else if (question.question_type === "true_false") {
+      const studentAnswer = (answer.student_answer as string).trim().toLowerCase();
+      const correctAnswer = (question.correct_answer as string).trim().toLowerCase();
+      isCorrect = studentAnswer === correctAnswer;
+      pointsEarned = isCorrect ? question.points : 0;
+    }
+    // short_answer is left ungraded (isCorrect and pointsEarned remain null)
+
+    // Update the answer
+    if (isCorrect !== null) {
+      const { error: updateError } = await supabase
+        .from("quiz_answers")
+        .update({
+          is_correct: isCorrect,
+          points_earned: pointsEarned,
+        })
+        .eq("id", answer.id);
+
+      if (updateError) {
+        throw new Error(
+          `Error updating answer ${answer.id}: ${updateError.message}`
+        );
+      }
+
+      if (pointsEarned !== null) {
+        totalScore += pointsEarned;
+      }
+    }
+  }
+
+  // Calculate max_score from all questions in the quiz
+  const maxScore = questions.reduce((sum, q: any) => sum + q.points, 0);
+
+  // Update quiz_attempts with calculated scores
+  const { error: updateError } = await supabase
+    .from("quiz_attempts")
+    .update({
+      score: totalScore,
+      max_score: maxScore,
+    })
+    .eq("id", attemptId);
+
+  if (updateError) {
+    throw new Error("Error updating quiz attempt scores: " + updateError.message);
+  }
+}
+
+export async function getStudentQuizReview(
+  courseId: string,
+  quizId: string,
+  studentId: string
+) {
+  if (!courseId || !quizId || !studentId) {
+    throw new Error("courseId, quizId, and studentId are required");
+  }
+
+  const supabase = await createAnonClient();
+
+  // Fetch attempt
+  const { data: attempt, error: attemptError } = await supabase
+    .from("quiz_attempts")
+    .select("*")
+    .eq("module_id", quizId)
+    .eq("student_id", studentId)
+    .maybeSingle();
+
+  if (attemptError) {
+    throw new Error("Error fetching quiz attempt: " + attemptError.message);
+  }
+
+  if (!attempt) {
+    throw new Error("Quiz attempt not found");
+  }
+
+  if (!attempt.show_results) {
+    throw new Error("Quiz results are not yet available");
+  }
+
+  // Fetch quiz module
+  const { data: module, error: moduleError } = await supabase
+    .from("course_modules")
+    .select("*")
+    .eq("id", quizId)
+    .eq("course_id", courseId)
+    .maybeSingle();
+
+  if (moduleError) {
+    throw new Error("Error fetching quiz module: " + moduleError.message);
+  }
+
+  // Fetch questions
+  const { data: questions, error: questionsError } = await supabase
+    .from("quiz_questions")
+    .select("*")
+    .eq("module_id", quizId)
+    .order("order_index", { ascending: true });
+
+  if (questionsError) {
+    throw new Error("Error fetching quiz questions: " + questionsError.message);
+  }
+
+  // Fetch answers
+  const { data: answers, error: answersError } = await supabase
+    .from("quiz_answers")
+    .select("*")
+    .eq("attempt_id", attempt.id)
+    .order("answered_at", { ascending: true });
+
+  if (answersError) {
+    throw new Error("Error fetching quiz answers: " + answersError.message);
+  }
+
+  // Map answers to questions
+  const questionsWithAnswers = (questions || []).map((question: any) => {
+    const answer = (answers || []).find(
+      (a: any) => a.question_id === question.id
+    );
+    return {
+      ...question,
+      answer: answer || null,
+    };
+  });
+
+  return {
+    module,
+    attempt,
+    questions: questionsWithAnswers,
+  };
 }

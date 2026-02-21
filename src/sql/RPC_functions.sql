@@ -415,44 +415,50 @@ BEGIN
 			acm.type,
 			acm.course_code,
 			acm.course_name,
+			acm.ends_at,
 			rml.opened_at
 		FROM resume_module_latest rml
 		JOIN all_course_modules acm ON acm.id = rml.module_id
 	),
 	resume_assignments AS (
+		-- Show all assignments with in_progress submissions (drafts), ordered by most recently updated
 		SELECT
-			NULL::UUID AS submission_id,
-			NULL::UUID AS assignment_id,
-			rmd.course_id,
-			rmd.title,
-			rmd.course_code,
-			rmd.course_name,
-			rmd.opened_at AS updated_at
-		FROM resume_module_details rmd
-		WHERE rmd.type = 'Assignment'
+			aws.submission_id,
+			aws.id AS assignment_id,
+			aws.course_id,
+			aws.title,
+			aws.course_code,
+			aws.course_name,
+			aws.submission_updated_at AS updated_at
+		FROM assignments_with_submission aws
+		WHERE aws.submission_status::TEXT = 'in_progress'
+		  AND aws.submission_id IS NOT NULL
+		ORDER BY aws.submission_updated_at DESC
 	),
 	resume_quizzes AS (
+		-- Show all quizzes with incomplete attempts, ordered by most recently started
 		SELECT
 			qa.id AS attempt_id,
-			rmd.module_id AS quiz_id,
-			rmd.course_id,
-			rmd.title,
-			rmd.course_code,
-			rmd.course_name,
+			qr.id AS quiz_id,
+			qr.course_id,
+			qr.title,
+			qr.course_code,
+			qr.course_name,
 			COALESCE(
 				(SELECT COUNT(*)::INT FROM public.quiz_answers qans WHERE qans.attempt_id = qa.id),
 				0
 			) AS answered_count,
 			COALESCE(
-				(SELECT COUNT(*)::INT FROM public.quiz_questions qq WHERE qq.module_id = rmd.module_id),
+				(SELECT COUNT(*)::INT FROM public.quiz_questions qq WHERE qq.module_id = qr.id),
 				0
 			) AS question_count,
 			qa.started_at
-		FROM resume_module_details rmd
-		LEFT JOIN public.quiz_attempts qa ON qa.module_id = rmd.module_id 
+		FROM quiz_rows qr
+		INNER JOIN public.quiz_attempts qa ON qa.module_id = qr.id 
 		  AND qa.student_id = p_student_id 
 		  AND qa.completed_at IS NULL
-		WHERE rmd.type = 'Quiz'
+		WHERE (qr.ends_at IS NULL OR qr.ends_at >= NOW())  -- Quiz hasn't ended yet
+		ORDER BY qa.started_at DESC
 	),
 	resume_modules AS (
 		-- Resume modules for other types: Lecture, Lab, Slides, etc.
@@ -476,6 +482,7 @@ BEGIN
 	-- 3. Next module per course for OTHER types (Lecture, Lab, Slides, etc.) [based on created_at timestamp from activity_log, NOT order_index]
 	-- =====================================================================
 	-- 1. ALL INCOMPLETE QUIZZES
+	-- Excludes: completed quizzes, quizzes that ended without any attempt
 	next_incomplete_quizzes AS (
 		SELECT
 			qr.id AS module_id,
@@ -496,7 +503,14 @@ BEGIN
 		LEFT JOIN public.quiz_attempts qa ON qa.module_id = qr.id 
 		  AND qa.student_id = p_student_id 
 		  AND qa.completed_at IS NULL
-		WHERE qr.completed_at IS NULL  -- Quiz not completed
+		LEFT JOIN public.quiz_attempts qa_any ON qa_any.module_id = qr.id 
+		  AND qa_any.student_id = p_student_id
+		WHERE qr.completed_at IS NULL  -- Quiz attempt not completed (from quiz_rows)
+		  AND (
+			qr.ends_at IS NULL  -- Quiz has no end time
+			OR qr.ends_at >= NOW()  -- Quiz hasn't ended yet
+			OR (qr.ends_at < NOW() AND qa_any.id IS NOT NULL)  -- OR quiz ended but has at least one attempt (incomplete)
+		  )
 	),
 	-- 2. ALL UNSUBMITTED ASSIGNMENTS
 	next_unsubmitted_assignments AS (

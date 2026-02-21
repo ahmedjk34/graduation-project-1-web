@@ -248,66 +248,115 @@ export default function InstructorCourseDetail() {
                 </div>
 
                 <div className={styles.modules}>
-                  {modules.map((module) => (
-                    <a
-                      href={module.attachment_url ?? undefined}
-                      key={module.id}
-                      className={styles.module}
-                      target="_blank"
-                    >
-                      <div className={styles.moduleHeader}>
-                        <div className={styles.moduleIcon}>
-                          {getModuleIcon(module.type)}
-                        </div>
-                        <span
-                          className={`${styles.moduleStatus} ${
-                            module.status === "Published"
-                              ? styles.moduleStatusPublished
-                              : styles.moduleStatusDraft
-                          }`}
-                        >
-                          {module.status}
-                        </span>
-                      </div>
-                      <div>
-                        <h3 className={styles.moduleTitle}>{module.title}</h3>
-                        <p className={styles.moduleType}>{module.type}</p>
-                      </div>
-                      <div
-                        className={styles.moduleMenuContainer}
-                        onMouseLeave={() => setModuleMenuOpen(null)}
+                  {modules.map((module) => {
+                    // For Quiz modules, determine the appropriate link
+                    let moduleHref: string | undefined;
+                    if (module.type === "Quiz") {
+                      const startsAt = module.starts_at
+                        ? new Date(module.starts_at)
+                        : null;
+                      const now = new Date();
+                      if (startsAt && startsAt > now) {
+                        // Before start time - link to edit page
+                        moduleHref = `/instructor/courses/${courseId}/quiz/${module.id}/edit`;
+                      } else {
+                        // After start time - link to submissions page
+                        moduleHref = `/instructor/courses/${courseId}/quiz/${module.id}/submissions`;
+                      }
+                    } else {
+                      // For other module types, use attachment_url
+                      moduleHref = module.attachment_url ?? undefined;
+                    }
+
+                    return (
+                      <a
+                        href={moduleHref}
+                        key={module.id}
+                        className={styles.module}
+                        target={module.type === "Quiz" ? undefined : "_blank"}
                       >
-                        <button
-                          className={styles.moduleOptions}
-                          onClick={() =>
-                            setModuleMenuOpen(
-                              moduleMenuOpen === module.id ? null : module.id
-                            )
-                          }
-                        >
-                          <LuEllipsis size={18} />
-                        </button>
-                        {moduleMenuOpen === module.id && (
-                          <div className={styles.moduleDropdown}>
-                            <button
-                              onClick={() => handleOpenEditModal(module)}
-                              className={styles.moduleDropdownItem}
-                            >
-                              <LuPencil size={16} />
-                              Edit
-                            </button>
-                            <button
-                              onClick={() => handleOpenDeleteModal(module)}
-                              className={`${styles.moduleDropdownItem} ${styles.moduleDropdownItemDanger}`}
-                            >
-                              <LuTrash2 size={16} />
-                              Delete
-                            </button>
+                        <div className={styles.moduleHeader}>
+                          <div className={styles.moduleIcon}>
+                            {getModuleIcon(module.type)}
                           </div>
-                        )}
-                      </div>
-                    </a>
-                  ))}
+                          <span
+                            className={`${styles.moduleStatus} ${
+                              module.status === "Published"
+                                ? styles.moduleStatusPublished
+                                : styles.moduleStatusDraft
+                            }`}
+                          >
+                            {module.status}
+                          </span>
+                        </div>
+                        <div>
+                          <h3 className={styles.moduleTitle}>{module.title}</h3>
+                          <p className={styles.moduleType}>{module.type}</p>
+                        </div>
+                        <div
+                          className={styles.moduleMenuContainer}
+                          onMouseLeave={() => setModuleMenuOpen(null)}
+                        >
+                          <button
+                            className={styles.moduleOptions}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setModuleMenuOpen(
+                                moduleMenuOpen === module.id ? null : module.id
+                              );
+                            }}
+                          >
+                            <LuEllipsis size={18} />
+                          </button>
+                          {moduleMenuOpen === module.id && (
+                            <div className={styles.moduleDropdown}>
+                              {module.type === "Quiz" ? (
+                                <>
+                                  {module.starts_at &&
+                                  new Date(module.starts_at) > new Date() ? (
+                                    <Link
+                                      href={`/instructor/courses/${courseId}/quiz/${module.id}/edit`}
+                                      className={styles.moduleDropdownItem}
+                                      onClick={() => setModuleMenuOpen(null)}
+                                    >
+                                      <LuPencil size={16} />
+                                      Edit Quiz
+                                    </Link>
+                                  ) : (
+                                    <Link
+                                      href={`/instructor/courses/${courseId}/quiz/${module.id}/submissions`}
+                                      className={styles.moduleDropdownItem}
+                                      onClick={() => setModuleMenuOpen(null)}
+                                    >
+                                      <LuCheck size={16} />
+                                      View Submissions
+                                    </Link>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  <button
+                                    onClick={() => handleOpenEditModal(module)}
+                                    className={styles.moduleDropdownItem}
+                                  >
+                                    <LuPencil size={16} />
+                                    Edit
+                                  </button>
+                                  <button
+                                    onClick={() => handleOpenDeleteModal(module)}
+                                    className={`${styles.moduleDropdownItem} ${styles.moduleDropdownItemDanger}`}
+                                  >
+                                    <LuTrash2 size={16} />
+                                    Delete
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </a>
+                    );
+                  })}
                 </div>
               </section>
 

@@ -102,8 +102,8 @@ function getModuleActionInfo(
       actionLabel = getQuizAction(quiz, now, resolvedStatus);
       actionHref =
         resolvedStatus === "completed"
-          ? `/student/courses/${courseId}/quizzes/${module.id}/results`
-          : `/student/courses/${courseId}/quizzes/${module.id}`;
+          ? `/student/courses/${courseId}/modules/${module.id}/quiz/review`
+          : `/student/courses/${courseId}/modules/${module.id}/quiz`;
     }
   }
 
@@ -423,7 +423,7 @@ function getModuleHref(
   moduleId: string
 ): string {
   if (type === "Quiz")
-    return `/student/courses/${courseId}/quizzes/${moduleId}`;
+    return `/student/courses/${courseId}/modules/${moduleId}/quiz`;
   if (type === "Lab") return `/student/courses/${courseId}/labs/${moduleId}`;
   if (type === "Assignment") return `/student/courses/${courseId}/assignments`;
   return `/student/courses/${courseId}/modules/${moduleId}`;
@@ -525,8 +525,8 @@ export function buildQuizSummary(
   const actionLabel = getQuizAction(quiz, now, quizStatus);
   const actionHref =
     quizStatus === "completed"
-      ? `/student/courses/${courseId}/quizzes/${quiz.id}/results`
-      : `/student/courses/${courseId}/quizzes/${quiz.id}`;
+      ? `/student/courses/${courseId}/modules/${quiz.id}/quiz/review`
+      : `/student/courses/${courseId}/modules/${quiz.id}/quiz`;
 
   const timeLabel = formatEventTimeLabel(eventDate, now, label);
 
@@ -823,7 +823,7 @@ export function getNextItem(
       const href =
         nextUrgent.kind === "assignment"
           ? `/student/courses/${courseId}/assignments/${nextUrgent.id}`
-          : `/student/courses/${courseId}/quizzes/${nextUrgent.id}`;
+          : `/student/courses/${courseId}/modules/${nextUrgent.id}/quiz`;
       const isOverdue =
         nextUrgent.label === "due" && nextUrgent.date.getTime() < now.getTime();
 

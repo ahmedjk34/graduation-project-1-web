@@ -1134,3 +1134,572 @@ export async function searchStudents(
     role: row.role,
   }));
 }
+
+// QUIZ MANAGEMENT FUNCTIONS
+
+export async function getInstructorQuiz(
+  courseId: string,
+  quizId: string,
+  instructorId: string
+): Promise<{ module: CourseModule; questions: any[] }> {
+  const supabase = await createAnonClient();
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to access this course");
+  }
+
+  // Fetch quiz module
+  const { data: module, error: moduleError } = await supabase
+    .from("course_modules")
+    .select("*")
+    .eq("id", quizId)
+    .eq("course_id", courseId)
+    .eq("type", "Quiz")
+    .maybeSingle();
+
+  if (moduleError) {
+    throw new Error("Error fetching quiz module: " + moduleError.message);
+  }
+
+  if (!module) {
+    throw new Error("Quiz not found");
+  }
+
+  // Fetch questions
+  const { data: questions, error: questionsError } = await supabase
+    .from("quiz_questions")
+    .select("*")
+    .eq("module_id", quizId)
+    .order("order_index", { ascending: true });
+
+  if (questionsError) {
+    throw new Error("Error fetching quiz questions: " + questionsError.message);
+  }
+
+  return {
+    module: module as CourseModule,
+    questions: questions || [],
+  };
+}
+
+export async function updateInstructorQuiz(
+  courseId: string,
+  quizId: string,
+  instructorId: string,
+  moduleData: {
+    title: string;
+    status: ModuleStatus;
+    starts_at: string | null;
+    ends_at: string | null;
+    content?: string | null;
+  },
+  questions: any[]
+): Promise<any> {
+  const supabase = await createAnonClient();
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to update this course");
+  }
+
+  // Check if quiz has started
+  const { data: existingModule } = await supabase
+    .from("course_modules")
+    .select("starts_at")
+    .eq("id", quizId)
+    .single();
+
+  if (existingModule?.starts_at) {
+    const startsAt = new Date(existingModule.starts_at);
+    if (startsAt <= new Date()) {
+      throw new Error("Cannot edit quiz after it has started");
+    }
+  }
+
+  // Validate questions
+  if (!Array.isArray(questions) || questions.length === 0) {
+    throw new Error("Questions array is required and cannot be empty");
+  }
+
+  for (const q of questions) {
+    try {
+      await QuizQuestionSchema.validate(q);
+    } catch (err: any) {
+      throw new Error(`Invalid question format: ${JSON.stringify(err.errors)}`);
+    }
+  }
+
+  // Update module
+  const { data: updatedModule, error: moduleError } = await supabase
+    .from("course_modules")
+    .update({
+      title: moduleData.title,
+      status: moduleData.status,
+      starts_at: moduleData.starts_at,
+      ends_at: moduleData.ends_at,
+      content: moduleData.content || null,
+    })
+    .eq("id", quizId)
+    .eq("course_id", courseId)
+    .select("*")
+    .single();
+
+  if (moduleError) {
+    throw new Error("Error updating quiz module: " + moduleError.message);
+  }
+
+  // Get existing question IDs
+  const { data: existingQuestions } = await supabase
+    .from("quiz_questions")
+    .select("id")
+    .eq("module_id", quizId);
+
+  const existingIds = new Set((existingQuestions || []).map((q) => q.id));
+  const newIds = new Set(questions.filter((q) => q.id).map((q) => q.id));
+
+  // Delete removed questions
+  const toDelete = Array.from(existingIds).filter((id) => !newIds.has(id));
+  if (toDelete.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("quiz_questions")
+      .delete()
+      .in("id", toDelete);
+
+    if (deleteError) {
+      throw new Error("Error deleting questions: " + deleteError.message);
+    }
+  }
+
+  // Upsert questions
+  const questionsToUpsert = questions.map((question) => ({
+    id: question.id || undefined,
+    module_id: quizId,
+    question_text: question.question_text,
+    question_type: question.question_type,
+    options:
+      question.question_type === "multiple_choice" ? question.options : null,
+    correct_answer: question.correct_answer,
+    points: question.points,
+    order_index: question.order_index,
+    explanation: question.explanation || null,
+  }));
+
+  for (const question of questionsToUpsert) {
+    if (question.id) {
+      // Update existing
+      const { error: updateError } = await supabase
+        .from("quiz_questions")
+        .update({
+          question_text: question.question_text,
+          question_type: question.question_type,
+          options: question.options,
+          correct_answer: question.correct_answer,
+          points: question.points,
+          order_index: question.order_index,
+          explanation: question.explanation,
+        })
+        .eq("id", question.id);
+
+      if (updateError) {
+        throw new Error(
+          `Error updating question ${question.id}: ${updateError.message}`
+        );
+      }
+    } else {
+      // Insert new
+      const { error: insertError } = await supabase
+        .from("quiz_questions")
+        .insert({
+          module_id: question.module_id,
+          question_text: question.question_text,
+          question_type: question.question_type,
+          options: question.options,
+          correct_answer: question.correct_answer,
+          points: question.points,
+          order_index: question.order_index,
+          explanation: question.explanation,
+        });
+
+      if (insertError) {
+        throw new Error(
+          `Error inserting question: ${insertError.message}`
+        );
+      }
+    }
+  }
+
+  // Fetch updated questions
+  const { data: updatedQuestions, error: questionsError } = await supabase
+    .from("quiz_questions")
+    .select("*")
+    .eq("module_id", quizId)
+    .order("order_index", { ascending: true });
+
+  if (questionsError) {
+    throw new Error("Error fetching updated questions: " + questionsError.message);
+  }
+
+  return {
+    module: updatedModule,
+    questions: updatedQuestions || [],
+  };
+}
+
+export async function getInstructorQuizSubmissions(
+  courseId: string,
+  quizId: string,
+  instructorId: string
+): Promise<any[]> {
+  const supabase = await createAnonClient();
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to access this course");
+  }
+
+  // Fetch all attempts with student info
+  const { data: attempts, error: attemptsError } = await supabase
+    .from("quiz_attempts")
+    .select(
+      `
+      *,
+      profiles!quiz_attempts_student_id_fkey (
+        id,
+        full_name,
+        email
+      )
+    `
+    )
+    .eq("module_id", quizId)
+    .order("started_at", { ascending: false });
+
+  if (attemptsError) {
+    throw new Error("Error fetching quiz attempts: " + attemptsError.message);
+  }
+
+  return (attempts || []).map((attempt: any) => ({
+    id: attempt.id,
+    student_id: attempt.student_id,
+    student_name: attempt.profiles?.full_name || null,
+    student_email: attempt.profiles?.email || null,
+    started_at: attempt.started_at,
+    completed_at: attempt.completed_at,
+    score: attempt.score,
+    max_score: attempt.max_score,
+    show_results: attempt.show_results,
+    status:
+      attempt.completed_at === null
+        ? "in_progress"
+        : attempt.score === null
+        ? "needs_grading"
+        : "graded",
+  }));
+}
+
+export async function getInstructorQuizAttempt(
+  courseId: string,
+  quizId: string,
+  attemptId: string,
+  instructorId: string
+): Promise<any> {
+  const supabase = await createAnonClient();
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to access this course");
+  }
+
+  // Fetch attempt
+  const { data: attempt, error: attemptError } = await supabase
+    .from("quiz_attempts")
+    .select(
+      `
+      *,
+      profiles!quiz_attempts_student_id_fkey (
+        id,
+        full_name,
+        email
+      )
+    `
+    )
+    .eq("id", attemptId)
+    .eq("module_id", quizId)
+    .maybeSingle();
+
+  if (attemptError) {
+    throw new Error("Error fetching quiz attempt: " + attemptError.message);
+  }
+
+  if (!attempt) {
+    throw new Error("Quiz attempt not found");
+  }
+
+  // Fetch quiz module
+  const { data: module, error: moduleError } = await supabase
+    .from("course_modules")
+    .select("*")
+    .eq("id", quizId)
+    .maybeSingle();
+
+  if (moduleError) {
+    throw new Error("Error fetching quiz module: " + moduleError.message);
+  }
+
+  // Fetch questions
+  const { data: questions, error: questionsError } = await supabase
+    .from("quiz_questions")
+    .select("*")
+    .eq("module_id", quizId)
+    .order("order_index", { ascending: true });
+
+  if (questionsError) {
+    throw new Error("Error fetching quiz questions: " + questionsError.message);
+  }
+
+  // Fetch answers
+  const { data: answers, error: answersError } = await supabase
+    .from("quiz_answers")
+    .select("*")
+    .eq("attempt_id", attemptId)
+    .order("answered_at", { ascending: true });
+
+  if (answersError) {
+    throw new Error("Error fetching quiz answers: " + answersError.message);
+  }
+
+  // Map answers to questions
+  const questionsWithAnswers = (questions || []).map((question: any) => {
+    const answer = (answers || []).find(
+      (a: any) => a.question_id === question.id
+    );
+    return {
+      ...question,
+      answer: answer || null,
+    };
+  });
+
+  return {
+    module: module as CourseModule,
+    attempt: {
+      ...attempt,
+      student: attempt.profiles,
+    },
+    questions: questionsWithAnswers,
+  };
+}
+
+export async function gradeQuizAttempt(
+  courseId: string,
+  quizId: string,
+  attemptId: string,
+  instructorId: string,
+  grades: Array<{
+    question_id: string;
+    points_earned: number | null;
+    is_correct: boolean | null;
+  }>,
+  questionWeights?: Array<{ question_id: string; points: number }>,
+  showResults?: boolean
+): Promise<any> {
+  const supabase = await createAnonClient();
+
+  // Verify course ownership
+  const { data: course, error: courseError } = await supabase
+    .from("courses")
+    .select("id, instructor_id")
+    .eq("id", courseId)
+    .maybeSingle();
+
+  if (courseError) {
+    throw new Error("Error verifying course ownership: " + courseError.message);
+  }
+
+  if (!course) {
+    throw new Error("Course not found");
+  }
+
+  if (course.instructor_id !== instructorId) {
+    throw new Error("You are not authorized to grade this quiz");
+  }
+
+  // Update question weights if provided
+  if (questionWeights && questionWeights.length > 0) {
+    for (const weight of questionWeights) {
+      const { error: weightError } = await supabase
+        .from("quiz_questions")
+        .update({ points: weight.points })
+        .eq("id", weight.question_id)
+        .eq("module_id", quizId);
+
+      if (weightError) {
+        throw new Error(
+          `Error updating question weight: ${weightError.message}`
+        );
+      }
+    }
+
+    // Recalculate all attempts if weights changed
+    await recalculateAllQuizAttempts(quizId);
+  }
+
+  // Update answer grades
+  for (const grade of grades) {
+    const { error: answerError } = await supabase
+      .from("quiz_answers")
+      .update({
+        points_earned: grade.points_earned,
+        is_correct: grade.is_correct,
+      })
+      .eq("attempt_id", attemptId)
+      .eq("question_id", grade.question_id);
+
+    if (answerError) {
+      throw new Error(
+        `Error updating answer grade: ${answerError.message}`
+      );
+    }
+  }
+
+  // Recalculate attempt score
+  const { data: answers } = await supabase
+    .from("quiz_answers")
+    .select("points_earned")
+    .eq("attempt_id", attemptId);
+
+  const totalScore =
+    answers?.reduce((sum, a) => sum + (a.points_earned || 0), 0) || 0;
+
+  const { data: allQuestions } = await supabase
+    .from("quiz_questions")
+    .select("points")
+    .eq("module_id", quizId);
+
+  const maxScore = allQuestions?.reduce((sum, q) => sum + q.points, 0) || 0;
+
+  // Update attempt
+  const updateData: any = {
+    score: totalScore,
+    max_score: maxScore,
+  };
+
+  if (showResults !== undefined) {
+    updateData.show_results = showResults;
+  }
+
+  const { data: updatedAttempt, error: attemptError } = await supabase
+    .from("quiz_attempts")
+    .update(updateData)
+    .eq("id", attemptId)
+    .select("*")
+    .single();
+
+  if (attemptError) {
+    throw new Error("Error updating quiz attempt: " + attemptError.message);
+  }
+
+  return updatedAttempt;
+}
+
+export async function recalculateAllQuizAttempts(quizId: string): Promise<void> {
+  const supabase = await createAnonClient();
+
+  // Get all attempts for this quiz
+  const { data: attempts, error: attemptsError } = await supabase
+    .from("quiz_attempts")
+    .select("id")
+    .eq("module_id", quizId);
+
+  if (attemptsError) {
+    throw new Error(
+      "Error fetching quiz attempts: " + attemptsError.message
+    );
+  }
+
+  // Get all questions with their points
+  const { data: questions, error: questionsError } = await supabase
+    .from("quiz_questions")
+    .select("id, points")
+    .eq("module_id", quizId);
+
+  if (questionsError) {
+    throw new Error("Error fetching quiz questions: " + questionsError.message);
+  }
+
+  const maxScore = questions?.reduce((sum, q) => sum + q.points, 0) || 0;
+
+  // Recalculate each attempt
+  for (const attempt of attempts || []) {
+    const { data: answers } = await supabase
+      .from("quiz_answers")
+      .select("points_earned")
+      .eq("attempt_id", attempt.id);
+
+    const totalScore =
+      answers?.reduce((sum, a) => sum + (a.points_earned || 0), 0) || 0;
+
+    await supabase
+      .from("quiz_attempts")
+      .update({
+        score: totalScore,
+        max_score: maxScore,
+      })
+      .eq("id", attempt.id);
+  }
+}

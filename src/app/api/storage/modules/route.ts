@@ -67,6 +67,7 @@ export async function POST(request: Request) {
 
         const fileType: "pdf" | "pptx" =
           mimeType === "application/pdf" ? "pdf" : "pptx";
+
         await ingestSlidesModule(instructorId, typedFile, fileType, publicUrl, courseId);
       }
 

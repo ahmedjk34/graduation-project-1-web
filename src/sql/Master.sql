@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS public.quiz_attempts (
     max_score INTEGER,
     started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     completed_at TIMESTAMPTZ,
+    show_results BOOLEAN NOT NULL DEFAULT FALSE,
     UNIQUE(module_id, student_id)
 );
 

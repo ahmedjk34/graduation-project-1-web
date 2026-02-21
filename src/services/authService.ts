@@ -13,7 +13,7 @@ export async function emailSignIn(email: string, password: string) {
     .from("profiles")
     .select("*")
     .eq("email", email)
-    .single();
+    .maybeSingle();
   if (error) {
     throw new Error("Error signing in: " + error.message);
   }

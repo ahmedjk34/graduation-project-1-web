@@ -604,7 +604,7 @@ export class Clock extends DigitalComponent {
     inputPins: Pin[],
     outputPins: Pin[],
     category: string,
-    clockSpeed: number = 1000000, // Default 1MHz
+    clockSpeed: number = 1, // Default 1MHz
     rectOptions?: any
   ) {
     super(displayName, inputPins, outputPins, category, rectOptions);
